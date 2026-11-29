@@ -13,7 +13,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&display=swap">
-    <link rel="stylesheet" href="/style.css?v=28">
+    <link rel="stylesheet" href="/style.css?v=29">
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -129,18 +129,53 @@
         </header>
 
         <main class="view" id="view-home" data-view-name="home">
-          <section class="hero" id="welcome">
-            <div class="orb" aria-hidden="true">
-              <span class="orb-ring"></span>
-              <span class="orb-bars"><i style="--h:.34"></i><i style="--h:.56"></i><i style="--h:.78"></i><i style="--h:1"></i><i style="--h:.78"></i><i style="--h:.56"></i><i style="--h:.34"></i></span>
+          <section class="hero hero-accueil" id="welcome">
+            <div class="scene">
+              <svg class="scene-art" viewBox="0 0 400 230" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+                <defs>
+                  <linearGradient id="ciel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1e0f06"/><stop offset=".4" stop-color="#6e2d0c"/><stop offset=".72" stop-color="#d8691a"/><stop offset=".9" stop-color="#f4a640"/></linearGradient>
+                  <radialGradient id="soleil" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffe7a3"/><stop offset=".35" stop-color="#ffc552" stop-opacity=".95"/><stop offset="1" stop-color="#ff9a2a" stop-opacity="0"/></radialGradient>
+                </defs>
+                <rect width="400" height="230" fill="url(#ciel)"/>
+                <circle cx="212" cy="176" r="78" fill="url(#soleil)" opacity=".9"/>
+                <circle cx="212" cy="176" r="26" fill="#ffd877"/>
+                <path d="M0 186c50-8 110-9 170-5s140 3 230-7v56H0z" fill="#5a260b" opacity=".75"/>
+                <g fill="#160b05">
+                  <path d="M118 200v-34h188v34z"/>
+                  <path d="M124 168v-7q3-5 6 0v7z"/><path d="M133 168v-7q3-5 6 0v7z"/><path d="M142 168v-7q3-5 6 0v7z"/><path d="M151 168v-7q3-5 6 0v7z"/><path d="M160 168v-7q3-5 6 0v7z"/><path d="M169 168v-7q3-5 6 0v7z"/><path d="M178 168v-7q3-5 6 0v7z"/><path d="M187 168v-7q3-5 6 0v7z"/><path d="M196 168v-7q3-5 6 0v7z"/><path d="M205 168v-7q3-5 6 0v7z"/><path d="M214 168v-7q3-5 6 0v7z"/><path d="M223 168v-7q3-5 6 0v7z"/><path d="M232 168v-7q3-5 6 0v7z"/><path d="M241 168v-7q3-5 6 0v7z"/><path d="M250 168v-7q3-5 6 0v7z"/><path d="M259 168v-7q3-5 6 0v7z"/><path d="M268 168v-7q3-5 6 0v7z"/><path d="M277 168v-7q3-5 6 0v7z"/><path d="M286 168v-7q3-5 6 0v7z"/><path d="M295 168v-7q3-5 6 0v7z"/>
+                  <path d="M140.0 168L143.8 148Q150 132 156.2 148L160.0 168z"/><ellipse cx="150" cy="131" rx="2.6" ry="4.0"/><path d="M137.0 156h26.0" stroke="#160b05" stroke-width="1.6"/><path d="M137.6 165h24.7" stroke="#160b05" stroke-width="1.6"/><path d="M138.3 174h23.5" stroke="#160b05" stroke-width="1.6"/><path d="M138.9 183h22.2" stroke="#160b05" stroke-width="1.6"/><path d="M139.5 192h20.9" stroke="#160b05" stroke-width="1.6"/><path d="M169.0 168L173.18 140Q180 124 186.82 140L191.0 168z"/><ellipse cx="180" cy="123" rx="2.9" ry="4.4"/><path d="M166.0 148h28.0" stroke="#160b05" stroke-width="1.6"/><path d="M166.7 157h26.6" stroke="#160b05" stroke-width="1.6"/><path d="M167.4 166h25.2" stroke="#160b05" stroke-width="1.6"/><path d="M168.1 175h23.8" stroke="#160b05" stroke-width="1.6"/><path d="M168.8 184h22.4" stroke="#160b05" stroke-width="1.6"/><path d="M197.0 168L202.7 122Q212 106 221.3 122L227.0 168z"/><ellipse cx="212" cy="105" rx="3.9" ry="6.0"/><path d="M194.0 130h36.0" stroke="#160b05" stroke-width="1.6"/><path d="M194.9 139h34.1" stroke="#160b05" stroke-width="1.6"/><path d="M195.9 148h32.2" stroke="#160b05" stroke-width="1.6"/><path d="M196.8 157h30.3" stroke="#160b05" stroke-width="1.6"/><path d="M197.8 166h28.4" stroke="#160b05" stroke-width="1.6"/><path d="M233.0 168L237.18 140Q244 124 250.82 140L255.0 168z"/><ellipse cx="244" cy="123" rx="2.9" ry="4.4"/><path d="M230.0 148h28.0" stroke="#160b05" stroke-width="1.6"/><path d="M230.7 157h26.6" stroke="#160b05" stroke-width="1.6"/><path d="M231.4 166h25.2" stroke="#160b05" stroke-width="1.6"/><path d="M232.1 175h23.8" stroke="#160b05" stroke-width="1.6"/><path d="M232.8 184h22.4" stroke="#160b05" stroke-width="1.6"/><path d="M264.0 168L267.8 148Q274 132 280.2 148L284.0 168z"/><ellipse cx="274" cy="131" rx="2.6" ry="4.0"/><path d="M261.0 156h26.0" stroke="#160b05" stroke-width="1.6"/><path d="M261.6 165h24.7" stroke="#160b05" stroke-width="1.6"/><path d="M262.3 174h23.5" stroke="#160b05" stroke-width="1.6"/><path d="M262.9 183h22.2" stroke="#160b05" stroke-width="1.6"/><path d="M263.5 192h20.9" stroke="#160b05" stroke-width="1.6"/>
+                  <path d="M196 200v-16a16 16 0 0 1 32 0v16z" fill="#2b140a"/>
+                  <path d="M34 200c3-22 4-44 5-62h24c1 18 2 40 6 62z"/>
+                  <path d="M43 140c-6-12-16-18-28-20M47 139c-3-14-2-26 2-36M55 139c4-14 10-22 20-26M59 141c10-6 20-8 30-6M50 139c0-10-4-18-10-22" stroke="#160b05" stroke-width="5" stroke-linecap="round" fill="none"/>
+                  <path d="M15 120c-4-2-8-1-10 2M49 103c1-5 4-8 8-8M75 113c3-4 7-5 10-3M89 135c4-2 8 0 9 3" stroke="#160b05" stroke-width="3" stroke-linecap="round" fill="none"/>
+                  <path d="M338 200c2-16 2-30 0-42l4-1c2 12 3 26 2 43z"/>
+                  <path d="M296 156c14-10 40-14 66-12 14 1 24 5 28 10-20 4-44 6-66 6-12 0-22-1-28-4z"/>
+                  <path d="M0 198h400v32H0z"/>
+                  <path d="M86 70l5 3 5-3M104 60l4 2 4-2M302 82l4 2 4-2" stroke="#160b05" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+                </g>
+              </svg>
+              <div class="orb" aria-hidden="true">
+                <span class="orb-ring"></span>
+                <span class="orb-bars"><i style="--h:.34"></i><i style="--h:.56"></i><i style="--h:.78"></i><i style="--h:1"></i><i style="--h:.78"></i><i style="--h:.56"></i><i style="--h:.34"></i></span>
+              </div>
             </div>
-            <h1 class="greeting">I ni ce&nbsp;!</h1>
-            <p class="lede">Je suis Mande-IA, votre assistant intelligent. Posez-moi vos questions en bambara, français ou anglais.</p>
-            <div class="suggestions">
-              <button class="suggestion" data-prompt="Parle-moi de la culture malienne : les traditions, la musique et les grandes figures de l'histoire."><span class="suggestion-icon"><svg><use href="#i-chat"/></svg></span><span>Parle-moi de la culture malienne</span><svg class="chevron"><use href="#i-chevron"/></svg></button>
-              <button class="suggestion" data-prompt="Donne-moi des conseils simples et concrets pour mieux réussir mes études."><span class="suggestion-icon"><svg><use href="#i-bulb"/></svg></span><span>Donne-moi des conseils pour mes études</span><svg class="chevron"><use href="#i-chevron"/></svg></button>
-              <button class="suggestion" data-prompt="Quelles sont les opportunités pour les jeunes au Mali, dans le numérique, l'agriculture et le commerce ?"><span class="suggestion-icon"><svg><use href="#i-chart"/></svg></span><span>Quelles sont les opportunités au Mali&nbsp;?</span><svg class="chevron"><use href="#i-chevron"/></svg></button>
+            <h1 class="titre-accueil">Mande-<span>IA</span></h1>
+            <p class="sous-titre">Votre assistant intelligent, fait au Mali</p>
+            <p class="lede">I ni ce&nbsp;! Posez vos questions en bambara, en français ou en anglais.</p>
+            <div class="langues" role="group" aria-label="Langue des réponses">
+              <button class="langue" type="button" data-lang="bm"><svg viewBox="0 0 30 20" aria-hidden="true"><path fill="#14b53a" d="M0 0h10v20H0z"/><path fill="#fcd116" d="M10 0h10v20H10z"/><path fill="#ce1126" d="M20 0h10v20H20z"/></svg><span>Parle<b>Bambara</b></span></button>
+              <button class="langue" type="button" data-lang="fr"><svg viewBox="0 0 30 20" aria-hidden="true"><path fill="#0055a4" d="M0 0h10v20H0z"/><path fill="#fff" d="M10 0h10v20H10z"/><path fill="#ef4135" d="M20 0h10v20H20z"/></svg><span>Parle<b>Français</b></span></button>
+              <button class="langue" type="button" data-lang="en"><svg viewBox="0 0 30 20" aria-hidden="true"><path fill="#012169" d="M0 0h30v20H0z"/><path stroke="#fff" stroke-width="4" d="M0 0l30 20M30 0L0 20"/><path stroke="#c8102e" stroke-width="1.6" d="M0 0l30 20M30 0L0 20"/><path stroke="#fff" stroke-width="6" d="M15 0v20M0 10h30"/><path stroke="#c8102e" stroke-width="3.4" d="M15 0v20M0 10h30"/></svg><span>Speak<b>English</b></span></button>
             </div>
+            <div class="atouts">
+              <button class="atout" type="button" data-prompt="Que peux-tu faire pour moi ? Donne-moi cinq exemples concrets pour ma vie de tous les jours au Mali."><span class="atout-ico"><svg><use href="#i-sparkle"/></svg></span><span><strong>Réponses intelligentes</strong><small>Études, travail, voyages, entrepreneuriat</small></span><svg class="chevron"><use href="#i-chevron"/></svg></button>
+              <button class="atout" type="button" data-prompt="Donne-moi des conseils simples et concrets pour mieux réussir mes études."><span class="atout-ico"><svg><use href="#i-school"/></svg></span><span><strong>Aide aux études</strong><small>Cours, résumés, explications simples</small></span><svg class="chevron"><use href="#i-chevron"/></svg></button>
+              <button class="atout" type="button" data-prompt="Explique-moi comment créer mon premier site web, étape par étape, pour un débutant au Mali."><span class="atout-ico"><svg><use href="#i-code"/></svg></span><span><strong>Programmation et technologies</strong><small>Sites web, serveurs, IA, Linux</small></span><svg class="chevron"><use href="#i-chevron"/></svg></button>
+              <button class="atout" type="button" data-prompt="Quelles sont les opportunités pour les jeunes au Mali, dans le numérique, l'agriculture et le commerce ?"><span class="atout-ico"><svg><use href="#i-chart"/></svg></span><span><strong>Opportunités au Mali</strong><small>Business, formation, projets</small></span><svg class="chevron"><use href="#i-chevron"/></svg></button>
+            </div>
+            <button class="cta-accueil" type="button" id="start-chat"><svg><use href="#i-chat"/></svg><span>Commencer une conversation</span><svg class="cta-fleche" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+            <a class="produit" href="https://mintaservices.com" target="_blank" rel="noopener"><small>Un produit de</small><span><img src="/icons/minta-services.webp" alt="" width="40" height="40"><b>MINTA SERVICES</b></span><small>Technologie · Formation · IA · Afrique</small></a>
+            <div class="bande-motif" aria-hidden="true"></div>
           </section>
           <section class="messages" id="messages" aria-live="polite" aria-label="Discussion"></section>
         </main>
@@ -379,6 +414,6 @@
       <article class="about-content" id="about-content"></article>
     </dialog>
 
-    <script src="/app.js?v=30"></script>
+    <script src="/app.js?v=31"></script>
   </body>
 </html>
