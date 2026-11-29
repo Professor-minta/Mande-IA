@@ -1582,7 +1582,19 @@ $('#settings-upgrade').onclick = openUpgrade;
 $('#upgrade-link').href = waLink(UPGRADE_MESSAGE);
 $('#upgrade-link').onclick = openUpgrade;
 $('#theme-toggle').onchange = (event) => { preferences.theme = event.target.checked ? 'dark' : 'light'; store.set('mande-theme', preferences.theme); applyPreferences(); };
-$('#language-select').onchange = (event) => { preferences.language = event.target.value; store.set('mande-language', preferences.language); };
+const INVITE = { bm: 'Sɛbɛn yan…', fr: 'Écrivez ici…', en: 'Type here…' };
+function marquerLangue() {
+  $$('.langue').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === preferences.language)));
+  $('#prompt').placeholder = INVITE[preferences.language] || INVITE.fr;
+}
+function choisirLangue(langue) {
+  preferences.language = langue; store.set('mande-language', langue);
+  $('#language-select').value = langue; marquerLangue();
+}
+$('#language-select').onchange = (event) => { choisirLangue(event.target.value); };
+$$('.langue').forEach((b) => { b.addEventListener('click', () => { choisirLangue(b.dataset.lang); $('#prompt').focus(); }); });
+$('#start-chat').addEventListener('click', () => { $('#prompt').focus(); });
+marquerLangue();
 $('#voice-toggle').onchange = (event) => { preferences.voice = event.target.checked; store.set('mande-voice', String(preferences.voice)); };
 $('#share-app').onclick = shareApp;
 $('#support-link').href = waLink("Bonjour, j'ai besoin d'aide avec Mande-IA.");
