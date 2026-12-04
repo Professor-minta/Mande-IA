@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 const path = require('path');
 const Database = require('better-sqlite3');
-const { migrate, isPro } = require('../connectors/paiement');
+const { migrate, isPro, makeActivator, PLANS } = require('../connectors/paiement');
 
 const db = new Database(path.join(__dirname, '..', 'data', 'mande-ia.db'));
 db.pragma('journal_mode = WAL');
@@ -36,6 +36,17 @@ if (command === 'activer') {
   const user = findUser(email);
   if (!user) { console.log(`Aucun compte avec l’adresse ${email || '(vide)'}.`); process.exitCode = 1; }
   else show(user);
+} else if (command === 'attente') {
+  const rows = db.prepare("SELECT p.reference, p.created_at, p.plan, p.amount, u.email FROM payments p LEFT JOIN users u ON u.id = p.user_id WHERE p.status = 'pending' AND p.provider = 'manuel' ORDER BY p.created_at DESC LIMIT 50").all();
+  if (!rows.length) console.log('Aucune demande manuelle en attente.');
+  for (const r of rows) console.log(`${r.reference}  ${frenchDate(r.created_at)}  ${String(r.amount).padStart(6)} FCFA  ${r.plan.padEnd(9)}  ${r.email || '(compte supprimé)'}`);
+} else if (command === 'valider' || command === 'refuser') {
+  const reference = String(email || '').trim().toUpperCase();
+  const note = process.argv.slice(4).join(' ').trim().slice(0, 120) || null;
+  const payment = db.prepare('SELECT * FROM payments WHERE reference = ?').get(reference);
+  if (!payment || payment.status !== 'pending') { console.log(`Aucune demande en attente avec la référence ${reference || '(vide)'}.`); process.exitCode = 1; }
+  else if (command === 'refuser') { db.prepare("UPDATE payments SET status = 'failed', note = COALESCE(?, note) WHERE id = ?").run(note, payment.id); console.log(`${reference} refusé.`); }
+  else { makeActivator(db)(payment, PLANS[payment.plan], note); const user = db.prepare('SELECT id, email, plan, pro_until, call_seconds FROM users WHERE id = ?').get(payment.user_id); if (user) show(user); else console.log(`${reference} validé (compte supprimé).`); }
 } else if (command === 'paiements') {
   const rows = db.prepare('SELECT p.created_at, p.plan, p.amount, p.provider, p.status, u.email FROM payments p LEFT JOIN users u ON u.id = p.user_id ORDER BY p.created_at DESC LIMIT 30').all();
   if (!rows.length) console.log('Aucun paiement pour l’instant.');
@@ -48,7 +59,10 @@ if (command === 'activer') {
     '  sudo -u www node scripts/pro.js activer EMAIL JOURS [MINUTES]   ex. activer ecole@exemple.com 90 180',
     '  sudo -u www node scripts/pro.js voir EMAIL',
     '  sudo -u www node scripts/pro.js retirer EMAIL',
-    '  sudo -u www node scripts/pro.js paiements'
+    '  sudo -u www node scripts/pro.js paiements',
+    '  sudo -u www node scripts/pro.js attente                         demandes manuelles à vérifier',
+    '  sudo -u www node scripts/pro.js valider REFERENCE [NOTE]        ex. valider MIA-7K2Q9P OM 2412041234',
+    '  sudo -u www node scripts/pro.js refuser REFERENCE [NOTE]'
   ].join('\n'));
 }
 db.close();
