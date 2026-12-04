@@ -1,4 +1,6 @@
 const crypto = require('crypto');
+const path = require('path');
+const rateLimit = require('express-rate-limit');
 
 const PLANS = {
   semaine: { id: 'semaine', label: 'Pro Semaine', price: 1000, days: 7, minutes: 15 },
@@ -9,20 +11,57 @@ const PRO_DAILY_QUESTIONS = 100;
 const PUBLIC_URL = (process.env.PUBLIC_URL || 'https://ia.mintaservices.com').replace(/\/+$/, '');
 const PAYDUNYA_BASE = process.env.PAYDUNYA_MODE === 'test' ? 'https://app.paydunya.com/sandbox-api/v1' : 'https://app.paydunya.com/api/v1';
 const CINETPAY_BASE = 'https://api-checkout.cinetpay.com/v2';
+const MANUEL_MOYENS = [
+  { id: 'orange', nom: 'Orange Money', env: 'PAIEMENT_MANUEL_ORANGE' },
+  { id: 'moov', nom: 'Moov Money', env: 'PAIEMENT_MANUEL_MOOV' },
+  { id: 'wave', nom: 'Wave', env: 'PAIEMENT_MANUEL_WAVE' }
+];
+const REFERENCE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const ADMIN_PAGE = path.join(__dirname, 'paiements.html');
 
 function migrate(db) {
   const columns = db.prepare('PRAGMA table_info(users)').all().map((c) => c.name);
   if (!columns.includes('pro_until')) db.exec('ALTER TABLE users ADD COLUMN pro_until TEXT');
   if (!columns.includes('call_seconds')) db.exec('ALTER TABLE users ADD COLUMN call_seconds INTEGER NOT NULL DEFAULT 0');
   db.exec(`CREATE TABLE IF NOT EXISTS payments (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, plan TEXT NOT NULL, amount INTEGER NOT NULL, provider TEXT NOT NULL, reference TEXT UNIQUE, status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending', 'paid', 'failed')), created_at TEXT NOT NULL, paid_at TEXT); CREATE INDEX IF NOT EXISTS payments_user ON payments(user_id);`);
+  const paymentColumns = db.prepare('PRAGMA table_info(payments)').all().map((c) => c.name);
+  if (!paymentColumns.includes('note')) db.exec('ALTER TABLE payments ADD COLUMN note TEXT');
 }
 
 function isPro(user) {
   return user?.plan === 'pro' && (!user.pro_until || user.pro_until > new Date().toISOString());
 }
 
+function manualInfo() {
+  return {
+    moyens: MANUEL_MOYENS.map((m) => ({ id: m.id, nom: m.nom, valeur: String(process.env[m.env] || '').trim() })).filter((m) => m.valeur),
+    nom: String(process.env.PAIEMENT_MANUEL_NOM || 'Minta Services').trim(),
+    whatsapp: String(process.env.PAIEMENT_WHATSAPP || '22377295259').replace(/\D/g, '')
+  };
+}
+
+function manualReference() {
+  let code = '';
+  for (let i = 0; i < 6; i += 1) code += REFERENCE_CHARS[crypto.randomInt(REFERENCE_CHARS.length)];
+  return `MIA-${code}`;
+}
+
+function makeActivator(db, now = () => new Date().toISOString()) {
+  return db.transaction((payment, plan, note) => {
+    const updated = db.prepare("UPDATE payments SET status = 'paid', paid_at = ?, note = COALESCE(?, note) WHERE id = ? AND status != 'paid'").run(now(), note || null, payment.id);
+    if (!updated.changes) return false;
+    const user = db.prepare('SELECT pro_until FROM users WHERE id = ?').get(payment.user_id);
+    if (!user) return true;
+    const start = user.pro_until && user.pro_until > now() ? new Date(user.pro_until) : new Date();
+    const until = new Date(start.getTime() + plan.days * 24 * 60 * 60 * 1000).toISOString();
+    db.prepare("UPDATE users SET plan = 'pro', pro_until = ?, call_seconds = call_seconds + ? WHERE id = ?").run(until, plan.minutes * 60, payment.user_id);
+    return true;
+  });
+}
+
 function provider() {
   const name = String(process.env.PAIEMENT_PROVIDER || '').trim().toLowerCase();
+  if (name === 'manuel' && manualInfo().moyens.length) return 'manuel';
   if (name === 'paydunya' && process.env.PAYDUNYA_MASTER_KEY && process.env.PAYDUNYA_PRIVATE_KEY && process.env.PAYDUNYA_TOKEN) return 'paydunya';
   if (name === 'cinetpay' && process.env.CINETPAY_API_KEY && process.env.CINETPAY_SITE_ID) return 'cinetpay';
   return '';
@@ -105,24 +144,26 @@ const PROVIDERS = {
       const body = req.body || {};
       return body.cpm_trans_id || body.transaction_id || req.query.transaction_id || '';
     }
+  },
+  manuel: {
+    async check() { return { status: 'pending' }; },
+    reference() { return ''; }
   }
 };
 
 function setupPayments(app, { db, getUser, now, id }) {
   migrate(db);
   const active = provider();
-  console.log(active ? `Paiement : ${active}${active === 'paydunya' && process.env.PAYDUNYA_MODE === 'test' ? ' (mode test)' : ''}.` : 'Paiement : désactivé (PAIEMENT_PROVIDER vide ou clés manquantes). « Passer à Pro » ouvre WhatsApp.');
+  console.log(active ? `Paiement : ${active}${active === 'paydunya' && process.env.PAYDUNYA_MODE === 'test' ? ' (mode test)' : ''}${active === 'manuel' ? ` (${manualInfo().moyens.map((m) => m.nom).join(', ')} ; validation sur /admin/paiements)` : ''}.` : 'Paiement : désactivé (PAIEMENT_PROVIDER vide ou clés manquantes). « Passer à Pro » ouvre WhatsApp.');
 
-  const activate = db.transaction((payment, plan) => {
-    const updated = db.prepare("UPDATE payments SET status = 'paid', paid_at = ? WHERE id = ? AND status != 'paid'").run(now(), payment.id);
-    if (!updated.changes) return false;
-    const user = db.prepare('SELECT pro_until FROM users WHERE id = ?').get(payment.user_id);
-    if (!user) return true;
-    const start = user.pro_until && user.pro_until > now() ? new Date(user.pro_until) : new Date();
-    const until = new Date(start.getTime() + plan.days * 24 * 60 * 60 * 1000).toISOString();
-    db.prepare("UPDATE users SET plan = 'pro', pro_until = ?, call_seconds = call_seconds + ? WHERE id = ?").run(until, plan.minutes * 60, payment.user_id);
-    return true;
-  });
+  const activate = makeActivator(db, now);
+  const ownerEmail = () => String(process.env.PAIEMENT_ADMIN || process.env.STATS_PROPRIETAIRE || process.env.GMAIL_PROPRIETAIRE || process.env.DRIVE_PROPRIETAIRE || process.env.META_PROPRIETAIRE || '').trim().toLowerCase();
+  const isOwner = (req) => {
+    const owner = ownerEmail();
+    const user = req.session?.userId ? getUser(req.session.userId) : null;
+    return Boolean(owner && user && String(user.email || '').toLowerCase() === owner);
+  };
+  const adminLimit = rateLimit({ windowMs: 60 * 1000, limit: 60, standardHeaders: true, legacyHeaders: false });
 
   async function confirm(reference) {
     const payment = reference ? db.prepare('SELECT * FROM payments WHERE reference = ?').get(String(reference)) : null;
@@ -140,7 +181,7 @@ function setupPayments(app, { db, getUser, now, id }) {
   }
 
   app.get('/api/paiement/offres', (req, res) => {
-    res.json({ enabled: Boolean(active), plans: Object.values(PLANS), proDailyQuestions: PRO_DAILY_QUESTIONS });
+    res.json({ enabled: Boolean(active), mode: active === 'manuel' ? 'manuel' : active ? 'en-ligne' : null, plans: Object.values(PLANS), proDailyQuestions: PRO_DAILY_QUESTIONS, manuel: active === 'manuel' ? manualInfo() : null });
   });
 
   app.post('/api/paiement/checkout', async (req, res, next) => {
@@ -150,6 +191,17 @@ function setupPayments(app, { db, getUser, now, id }) {
       if (!user) return res.status(401).json({ error: 'Connectez-vous ou créez un compte pour passer à Pro.' });
       const plan = PLANS[req.body?.plan];
       if (!plan) return res.status(400).json({ error: 'Formule inconnue.' });
+      if (active === 'manuel') {
+        const since = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString();
+        let pending = db.prepare("SELECT reference FROM payments WHERE user_id = ? AND plan = ? AND provider = 'manuel' AND status = 'pending' AND created_at > ? ORDER BY created_at DESC").get(user.id, plan.id, since);
+        if (!pending) {
+          const recent = db.prepare("SELECT COUNT(*) AS n FROM payments WHERE user_id = ? AND provider = 'manuel' AND status = 'pending' AND created_at > ?").get(user.id, since).n;
+          if (recent >= 3) return res.status(429).json({ error: 'Vous avez déjà des demandes en attente. Envoyez votre capture sur WhatsApp, nous les vérifions.' });
+          pending = { reference: manualReference() };
+          db.prepare('INSERT INTO payments (id, user_id, plan, amount, provider, reference, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)').run(id(), user.id, plan.id, plan.price, 'manuel', pending.reference, now());
+        }
+        return res.json({ manual: { ...manualInfo(), reference: pending.reference, plan: plan.label, amount: plan.price, email: user.email } });
+      }
       const payment = { id: id(), reference: `MIA${crypto.randomBytes(9).toString('hex').toUpperCase()}` };
       let checkout;
       try { checkout = await PROVIDERS[active].create(payment, plan, user); }
@@ -181,6 +233,62 @@ function setupPayments(app, { db, getUser, now, id }) {
     const reference = Object.values(PROVIDERS).map((p) => p.reference(req)).find(Boolean) || '';
     res.redirect(303, `/?paiement=retour&ref=${encodeURIComponent(reference)}`);
   });
+
+  const adminJson = (req, res, next) => {
+    if (!isOwner(req)) return res.status(404).json({ error: 'introuvable' });
+    res.set('Cache-Control', 'no-store');
+    if (req.method === 'POST' && !req.is('application/json')) return res.status(415).json({ error: 'JSON attendu.' });
+    next();
+  };
+  const cleanNote = (value) => String(value || '').replace(/\s+/g, ' ').trim().slice(0, 120) || null;
+  const paymentRows = (where, ...args) => db.prepare(`SELECT p.id, p.reference, p.plan, p.amount, p.provider, p.status, p.created_at, p.paid_at, p.note, u.email FROM payments p LEFT JOIN users u ON u.id = p.user_id WHERE ${where}`).all(...args);
+
+  app.get('/admin/paiements', adminLimit, (req, res) => {
+    if (!isOwner(req)) return res.redirect('/');
+    res.set('Cache-Control', 'no-store');
+    res.sendFile(ADMIN_PAGE);
+  });
+
+  app.get('/api/admin/paiements', adminLimit, adminJson, (req, res) => {
+    const total = db.prepare("SELECT COALESCE(SUM(amount), 0) AS montant, COUNT(*) AS nombre FROM payments WHERE status = 'paid'").get();
+    res.json({
+      mode: active || null,
+      manuel: manualInfo(),
+      plans: Object.values(PLANS),
+      attente: paymentRows("p.status = 'pending' AND p.provider = 'manuel' ORDER BY p.created_at DESC LIMIT 50"),
+      recents: paymentRows("p.status != 'pending' ORDER BY COALESCE(p.paid_at, p.created_at) DESC LIMIT 30"),
+      total
+    });
+  });
+
+  app.post('/api/admin/paiements/valider', adminLimit, adminJson, (req, res) => {
+    const payment = db.prepare('SELECT * FROM payments WHERE reference = ?').get(String(req.body?.reference || '').trim().toUpperCase());
+    if (!payment) return res.status(404).json({ error: 'Référence introuvable.' });
+    if (payment.status === 'paid') return res.status(409).json({ error: 'Ce paiement est déjà validé.' });
+    activate(payment, PLANS[payment.plan], cleanNote(req.body?.note));
+    const user = getUser(payment.user_id);
+    console.log(`Paiement ${payment.reference} : ${PLANS[payment.plan].label} validé à la main.`);
+    res.json({ ok: true, email: user?.email || null, proUntil: user?.pro_until || null });
+  });
+
+  app.post('/api/admin/paiements/refuser', adminLimit, adminJson, (req, res) => {
+    const updated = db.prepare("UPDATE payments SET status = 'failed', note = COALESCE(?, note) WHERE reference = ? AND status = 'pending'").run(cleanNote(req.body?.note), String(req.body?.reference || '').trim().toUpperCase());
+    if (!updated.changes) return res.status(404).json({ error: 'Aucune demande en attente avec cette référence.' });
+    res.json({ ok: true });
+  });
+
+  app.post('/api/admin/paiements/activer', adminLimit, adminJson, (req, res) => {
+    const plan = PLANS[req.body?.plan];
+    if (!plan) return res.status(400).json({ error: 'Formule inconnue.' });
+    const target = db.prepare('SELECT id FROM users WHERE email = ?').get(String(req.body?.email || '').trim().toLowerCase());
+    if (!target) return res.status(404).json({ error: 'Aucun compte avec cette adresse. La personne doit d’abord créer son compte sur ia.mintaservices.com.' });
+    const payment = { id: id(), user_id: target.id, reference: manualReference() };
+    db.prepare('INSERT INTO payments (id, user_id, plan, amount, provider, reference, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)').run(payment.id, target.id, plan.id, plan.price, 'manuel', payment.reference, now());
+    activate(payment, plan, cleanNote(req.body?.note));
+    const user = getUser(target.id);
+    console.log(`Paiement ${payment.reference} : ${plan.label} enregistré et activé à la main.`);
+    res.json({ ok: true, reference: payment.reference, email: user.email, proUntil: user.pro_until });
+  });
 }
 
-module.exports = { setupPayments, migrate, isPro, PLANS, PRO_DAILY_QUESTIONS };
+module.exports = { setupPayments, migrate, isPro, makeActivator, PLANS, PRO_DAILY_QUESTIONS };

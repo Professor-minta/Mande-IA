@@ -13,7 +13,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&display=swap">
-    <link rel="stylesheet" href="/style.css?v=29">
+    <link rel="stylesheet" href="/style.css?v=30">
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -402,6 +402,19 @@
         <button class="pill-button is-wide is-gold" id="plan-pay" type="submit">Payer avec Orange Money ou Moov</button>
         <p class="legal-note">Paiement sécurisé. Mande-IA ne voit jamais votre code Mobile Money. Pas de renouvellement automatique. Voir les <a href="/conditions" target="_blank" rel="noopener">conditions</a> et la <a href="/remboursement" target="_blank" rel="noopener">politique de remboursement</a>.</p>
       </form>
+      <section class="manual-pay" id="manual-pay" hidden>
+        <p class="manual-amount" id="manual-amount"></p>
+        <ol class="manual-steps">
+          <li>Envoyez <strong id="manual-price"></strong> au nom de <strong id="manual-name"></strong> :
+            <div class="manual-methods" id="manual-methods"></div>
+          </li>
+          <li>Si l’opérateur le permet, écrivez la référence <strong class="manual-ref" id="manual-ref"></strong> dans le motif.</li>
+          <li>Envoyez la capture ou le SMS de confirmation sur WhatsApp.</li>
+        </ol>
+        <a class="pill-button is-wide is-gold" id="manual-whatsapp" target="_blank" rel="noopener">Envoyer la capture sur WhatsApp</a>
+        <p class="legal-note">Pro s’active dès que nous avons vérifié le paiement ; vous recevez la confirmation sur WhatsApp. Ne payez que sur les numéros affichés ici. Minta Services ne vous demandera jamais votre code secret. Voir les <a href="/conditions" target="_blank" rel="noopener">conditions</a> et la <a href="/remboursement" target="_blank" rel="noopener">politique de remboursement</a>.</p>
+        <button class="pill-button is-wide" id="manual-back" type="button">Changer de formule</button>
+      </section>
     </dialog>
 
     <dialog class="sheet" id="about-dialog" aria-labelledby="about-title">
@@ -415,6 +428,6 @@
       <article class="about-content" id="about-content"></article>
     </dialog>
 
-    <script src="/app.js?v=31"></script>
+    <script src="/app.js?v=32"></script>
   </body>
 </html>

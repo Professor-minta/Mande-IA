@@ -411,6 +411,18 @@ body:not([data-view="home"]) .dock { display: none; }
 .plan-price { font-weight: 700; white-space: nowrap; }
 #plan-form .pill-button { white-space: normal; text-align: center; }
 #plan-form > * { min-width: 0; }
+.manual-pay { display: grid; gap: 14px; }
+.manual-amount { margin: 0; font-size: 22px; font-weight: 700; color: var(--gold); }
+.manual-steps { display: grid; gap: 12px; margin: 0; padding-left: 1.3em; }
+.manual-steps li::marker { color: var(--gold); font-weight: 700; }
+.manual-methods { display: grid; gap: 8px; margin-top: 10px; }
+.manual-method { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; border: 1px solid var(--line-strong); border-radius: 16px; background: var(--surface-2); }
+.manual-method span { display: grid; gap: 2px; min-width: 0; }
+.manual-method small { color: var(--muted); font-size: 13px; }
+.manual-method strong { overflow-wrap: anywhere; font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+.manual-method button, .manual-method a { flex: none; padding: 8px 14px; border: 1px solid var(--gold); border-radius: 999px; background: transparent; color: var(--gold); font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; }
+.manual-ref { font-family: ui-monospace, Menlo, monospace; letter-spacing: .04em; }
+.manual-pay .pill-button { white-space: normal; text-align: center; justify-content: center; }
 
 .camera { position: fixed; inset: 0; z-index: 55; display: flex; flex-direction: column; background: #000; color: #f2f6ff; }
 .camera video { flex: 1; width: 100%; min-height: 0; object-fit: contain; background: #000; }

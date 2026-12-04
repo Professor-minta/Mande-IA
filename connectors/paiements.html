@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Mande-IA · Paiements</title>
+<link rel="icon" href="/icon-192.png">
+<style>
+  :root { --bg:#f3f1ec; --carte:#ffffff; --texte:#14222f; --doux:#5b6670; --ligne:#e1ded6; --or:#b7791f; --vert:#1e7a4c; --rouge:#b42318; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#0b1724; --carte:#132535; --texte:#e8edf1; --doux:#9db0bf; --ligne:#24384a; --or:#ffb700; --vert:#5fd38a; --rouge:#ff6b5f; color-scheme: dark; } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--texte); font:15px/1.45 system-ui, Arial, sans-serif; padding:18px max(14px, env(safe-area-inset-left)) 40px max(14px, env(safe-area-inset-right)); }
+  main { max-width:760px; margin:0 auto; }
+  h1 { margin:0 0 4px; font-size:1.5rem; }
+  h2 { margin:26px 0 10px; font-size:1.05rem; }
+  .doux { color:var(--doux); font-size:.88rem; margin:0; }
+  .carte { background:var(--carte); border:1px solid var(--ligne); border-radius:14px; padding:14px; margin-bottom:10px; }
+  .ligne { display:flex; flex-wrap:wrap; justify-content:space-between; gap:6px 12px; align-items:baseline; }
+  .ref { font:700 1.05rem ui-monospace, Menlo, monospace; letter-spacing:.5px; }
+  .montant { font-weight:800; color:var(--or); }
+  .actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+  input, select, button { font:inherit; border-radius:10px; border:1px solid var(--ligne); background:var(--bg); color:var(--texte); padding:10px 12px; min-height:44px; }
+  input { flex:1 1 220px; }
+  button { font-weight:700; cursor:pointer; background:var(--carte); }
+  button.ok { background:var(--vert); color:#fff; border-color:var(--vert); }
+  button.non { color:var(--rouge); }
+  form { display:flex; flex-wrap:wrap; gap:8px; }
+  .etat { font-size:.8rem; font-weight:700; text-transform:uppercase; }
+  .paid { color:var(--vert); } .failed { color:var(--rouge); }
+  #message { min-height:1.4em; font-weight:600; }
+  .vide { color:var(--doux); font-style:italic; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Paiements Mande-IA Pro</h1>
+  <p class="doux" id="resume">Chargement…</p>
+  <p id="message" role="status"></p>
+
+  <h2>En attente de vérification</h2>
+  <p class="doux">Vérifiez d’abord le SMS de l’opérateur : montant exact, puis copiez l’ID de transaction dans la note avant de valider.</p>
+  <div id="attente"></div>
+
+  <h2>Activer sans demande (paiement reçu sur WhatsApp)</h2>
+  <form id="activer" class="carte">
+    <input name="email" type="email" placeholder="E-mail du compte Mande-IA" required autocomplete="off">
+    <select name="plan" id="plans"></select>
+    <input name="note" placeholder="Opérateur + ID de transaction" maxlength="120">
+    <button class="ok" type="submit">Activer Pro</button>
+  </form>
+
+  <h2>Derniers paiements traités</h2>
+  <div id="recents"></div>
+</main>
+<script>
+const fcfa = (n) => `${Number(n).toLocaleString('fr-FR').replace(/ | /g, ' ')} FCFA`;
+const date = (iso) => iso ? new Date(iso).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Bamako' }) : '';
+const el = (tag, props = {}, ...children) => { const node = Object.assign(document.createElement(tag), props); node.append(...children); return node; };
+const message = (text, ok = true) => { const m = document.getElementById('message'); m.textContent = text; m.style.color = ok ? 'var(--vert)' : 'var(--rouge)'; };
+let plans = {};
+
+async function post(url, body) {
+  const res = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify(body) });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || `Erreur ${res.status}`);
+  return data;
+}
+
+function card(p, pending) {
+  const note = el('input', { placeholder: 'Opérateur + ID de transaction', maxLength: 120, value: p.note || '' });
+  const head = el('div', { className: 'ligne' }, el('span', { className: 'ref', textContent: p.reference }), el('span', { className: 'montant', textContent: fcfa(p.amount) }));
+  const info = el('p', { className: 'doux', textContent: `${plans[p.plan]?.label || p.plan} · ${p.email || '(compte supprimé)'} · ${date(p.paid_at || p.created_at)}${!pending && p.note ? ` · ${p.note}` : ''}` });
+  if (!pending) return el('div', { className: 'carte' }, head, info, el('span', { className: `etat ${p.status}`, textContent: p.status === 'paid' ? `Payé · ${p.provider}` : 'Refusé' }));
+  const valider = el('button', { className: 'ok', type: 'button', textContent: 'Valider et activer' });
+  const refuser = el('button', { className: 'non', type: 'button', textContent: 'Refuser' });
+  valider.onclick = async () => {
+    if (!confirm(`Avez-vous bien reçu ${fcfa(p.amount)} pour ${p.reference} ?`)) return;
+    valider.disabled = true;
+    try { const r = await post('/api/admin/paiements/valider', { reference: p.reference, note: note.value }); message(`${p.reference} validé : ${r.email} est Pro jusqu’au ${date(r.proUntil)}.`); load(); }
+    catch (e) { message(e.message, false); valider.disabled = false; }
+  };
+  refuser.onclick = async () => {
+    if (!confirm(`Refuser ${p.reference} ? Pro ne sera pas activé.`)) return;
+    try { await post('/api/admin/paiements/refuser', { reference: p.reference, note: note.value }); message(`${p.reference} refusé.`); load(); }
+    catch (e) { message(e.message, false); }
+  };
+  return el('div', { className: 'carte' }, head, info, el('div', { className: 'actions' }, note, valider, refuser));
+}
+
+async function load() {
+  const res = await fetch('/api/admin/paiements', { credentials: 'same-origin' });
+  if (!res.ok) { document.getElementById('resume').textContent = 'Accès réservé au compte administrateur.'; return; }
+  const data = await res.json();
+  plans = Object.fromEntries(data.plans.map((p) => [p.id, p]));
+  const select = document.getElementById('plans');
+  if (!select.options.length) select.append(...data.plans.map((p, i) => el('option', { value: p.id, textContent: `${p.label} · ${fcfa(p.price)}`, selected: i === 1 })));
+  const moyens = data.manuel.moyens.map((m) => m.nom).join(', ') || 'aucun numéro dans .env';
+  document.getElementById('resume').textContent = `Mode : ${data.mode || 'désactivé'} · Numéros : ${moyens} · Encaissé : ${fcfa(data.total.montant)} (${data.total.nombre})`;
+  const attente = document.getElementById('attente');
+  attente.replaceChildren(...(data.attente.length ? data.attente.map((p) => card(p, true)) : [el('p', { className: 'vide', textContent: 'Aucune demande en attente.' })]));
+  const recents = document.getElementById('recents');
+  recents.replaceChildren(...(data.recents.length ? data.recents.map((p) => card(p, false)) : [el('p', { className: 'vide', textContent: 'Aucun paiement pour l’instant.' })]));
+}
+
+document.getElementById('activer').onsubmit = async (event) => {
+  event.preventDefault();
+  const form = new FormData(event.target);
+  const body = Object.fromEntries(form);
+  if (!confirm(`Activer ${plans[body.plan]?.label} pour ${body.email} ?`)) return;
+  try { const r = await post('/api/admin/paiements/activer', body); message(`${r.reference} : ${r.email} est Pro jusqu’au ${date(r.proUntil)}.`); event.target.reset(); load(); }
+  catch (e) { message(e.message, false); }
+};
+load();
+setInterval(() => { if (!document.activeElement || document.activeElement === document.body) load(); }, 60000);
+</script>
+</body>
+</html>

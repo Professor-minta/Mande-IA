@@ -1427,8 +1427,37 @@ async function openUpgrade(event) {
   }));
   $('#plan-error').textContent = '';
   $('#plan-note').textContent = `Questions illimitées (jusqu’à ${offers.proDailyQuestions} par jour), appels jusqu’à 15 minutes, photos, PDF et voix.`;
-  $('#plan-pay').textContent = state.user ? 'Payer avec Orange Money ou Moov' : 'Se connecter pour payer';
+  const methods = offers.mode === 'manuel' ? offers.manuel.moyens.map((m) => m.nom).join(', ').replace(/, ([^,]*)$/, ' ou $1') : 'Orange Money ou Moov';
+  $('#plan-pay').textContent = state.user ? `Payer avec ${methods}` : 'Se connecter pour payer';
+  $('#plan-pay').disabled = false;
+  showManual(null);
   $('#upgrade-dialog').showModal();
+}
+function showManual(info) {
+  $('#plan-form').hidden = Boolean(info);
+  $('#manual-pay').hidden = !info;
+  if (!info) return;
+  const price = formatFCFA(info.amount);
+  $('#manual-amount').textContent = `${info.plan} : ${price}`;
+  $('#manual-price').textContent = price;
+  $('#manual-name').textContent = info.nom;
+  $('#manual-ref').textContent = info.reference;
+  $('#manual-methods').replaceChildren(...info.moyens.map((method) => {
+    const row = Object.assign(document.createElement('div'), { className: 'manual-method' });
+    const isLink = /^https:\/\//i.test(method.valeur);
+    const text = document.createElement('span');
+    text.append(Object.assign(document.createElement('small'), { textContent: method.nom }), Object.assign(document.createElement('strong'), { textContent: isLink ? 'Lien de paiement' : method.valeur }));
+    let action;
+    if (isLink) action = Object.assign(document.createElement('a'), { href: method.valeur, target: '_blank', rel: 'noopener', textContent: 'Ouvrir' });
+    else {
+      action = Object.assign(document.createElement('button'), { type: 'button', textContent: 'Copier' });
+      action.onclick = () => navigator.clipboard?.writeText(method.valeur.replace(/\s+/g, '')).then(() => { action.textContent = 'Copié'; setTimeout(() => { action.textContent = 'Copier'; }, 2000); });
+    }
+    row.append(text, action);
+    return row;
+  }));
+  const message = `Bonjour, j’ai payé ${price} pour ${info.plan} Mande-IA.\nRéférence : ${info.reference}\nCompte : ${info.email}\nVoici la capture du paiement.`;
+  $('#manual-whatsapp').href = `https://wa.me/${info.whatsapp}?text=${encodeURIComponent(message)}`;
 }
 async function payPlan(event) {
   event.preventDefault();
@@ -1438,6 +1467,7 @@ async function payPlan(event) {
   button.disabled = true;
   try {
     const data = await postJSON('/api/paiement/checkout', { plan });
+    if (data.manual) { showManual(data.manual); button.disabled = false; return; }
     location.href = data.url;
   } catch (error) {
     $('#plan-error').textContent = error.message;
@@ -1557,6 +1587,7 @@ $('#call-upgrade').href = waLink(UPGRADE_MESSAGE);
 $('#call-upgrade').onclick = openUpgrade;
 $('#plan-form').onsubmit = payPlan;
 $('#close-upgrade').onclick = () => $('#upgrade-dialog').close();
+$('#manual-back').onclick = () => showManual(null);
 document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && !$('#call').hidden) hangUp(); });
 $$('[data-prompt]').forEach((el) => { el.addEventListener('click', () => send(el.dataset.prompt)); });
 const setMenu = (open) => { document.body.classList.toggle('menu-open', open); $('#open-history').setAttribute('aria-expanded', String(open)); };
