@@ -18,7 +18,11 @@ const fs = require('fs');
 const { Readable } = require('stream');
 const path = require('path');
 const { setupWhatsApp, isWebhookPath } = require('./connectors/whatsapp');
-const { setupPayments, migrate: migratePayments, isPro, PRO_DAILY_QUESTIONS } = require('./connectors/paiement');
+const { setupPayments, migrate: migratePayments, isPro, manualInfo, PRO_DAILY_QUESTIONS } = require('./connectors/paiement');
+const { setupSites } = require('./connectors/sites');
+const { setupCommandes } = require('./connectors/commandes');
+const { setupParrainage, migrate: migrateParrainage } = require('./connectors/parrainage');
+const { googleClientId, verifyGoogleCredential } = require('./connectors/google-auth');
 const { setupScene, sceneInstructions, SCENE_TOOL } = require('./connectors/scene');
 const { connaissancesPour, derniereQuestion } = require('./connectors/connaissances');
 const { preparerWeb, pageWebPour } = require('./connectors/web');
@@ -58,11 +62,13 @@ fs.mkdirSync(path.join(DATA_DIR, 'backups'), { recursive: true });
 const db = new Database(path.join(DATA_DIR, 'mande-ia.db'));
 db.pragma('journal_mode = WAL');
 db.pragma('foreign_keys = ON');
-db.exec(`CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, email TEXT UNIQUE NOT NULL, password_hash TEXT NOT NULL, plan TEXT NOT NULL DEFAULT 'free' CHECK(plan IN ('free', 'pro')), created_at TEXT NOT NULL); CREATE TABLE IF NOT EXISTS conversations (id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, title TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL); CREATE TABLE IF NOT EXISTS messages (id TEXT PRIMARY KEY, conversation_id TEXT NOT NULL REFERENCES conversations(id) ON DELETE CASCADE, role TEXT NOT NULL CHECK(role IN ('user', 'assistant')), content TEXT NOT NULL, created_at TEXT NOT NULL); CREATE TABLE IF NOT EXISTS daily_usage (identity TEXT NOT NULL, day TEXT NOT NULL, count INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(identity, day)); CREATE TABLE IF NOT EXISTS whatsapp_inbound (message_id TEXT PRIMARY KEY, created_at TEXT NOT NULL);`);
+db.exec(`CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, email TEXT UNIQUE NOT NULL, password_hash TEXT NOT NULL, plan TEXT NOT NULL DEFAULT 'free' CHECK(plan IN ('free', 'pro')), created_at TEXT NOT NULL); CREATE TABLE IF NOT EXISTS conversations (id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, title TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL); CREATE TABLE IF NOT EXISTS messages (id TEXT PRIMARY KEY, conversation_id TEXT NOT NULL REFERENCES conversations(id) ON DELETE CASCADE, role TEXT NOT NULL CHECK(role IN ('user', 'assistant')), content TEXT NOT NULL, created_at TEXT NOT NULL); CREATE TABLE IF NOT EXISTS daily_usage (identity TEXT NOT NULL, day TEXT NOT NULL, count INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(identity, day)); CREATE TABLE IF NOT EXISTS whatsapp_inbound (message_id TEXT PRIMARY KEY, created_at TEXT NOT NULL); CREATE TABLE IF NOT EXISTS signalements (id TEXT PRIMARY KEY, user_id TEXT, conversation_id TEXT, reponse TEXT NOT NULL, raison TEXT, created_at TEXT NOT NULL);`);
 migratePayments(db);
+migrateParrainage(db);
+{ const columns = db.prepare('PRAGMA table_info(users)').all().map((c) => c.name); if (!columns.includes('google_sub')) db.exec('ALTER TABLE users ADD COLUMN google_sub TEXT'); if (!columns.includes('name')) db.exec('ALTER TABLE users ADD COLUMN name TEXT'); if (!columns.includes('password_set')) db.exec('ALTER TABLE users ADD COLUMN password_set INTEGER NOT NULL DEFAULT 1'); db.exec('CREATE UNIQUE INDEX IF NOT EXISTS users_google ON users(google_sub) WHERE google_sub IS NOT NULL'); }
 const now = () => new Date().toISOString(); const day = () => new Date().toISOString().slice(0, 10); const id = () => crypto.randomUUID();
 const emailIsValid = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
-const getUser = (userId) => db.prepare('SELECT id, email, plan, pro_until, call_seconds FROM users WHERE id = ?').get(userId);
+const getUser = (userId) => db.prepare('SELECT id, email, name, plan, pro_until, call_seconds, google_sub, password_set FROM users WHERE id = ?').get(userId);
 const usageIdentity = (req) => { if (req.session.userId) return `user:${req.session.userId}`; if (!req.session.guestId) req.session.guestId = id(); return `guest:${req.session.guestId}`; };
 const countFor = (identity) => db.prepare('SELECT count FROM daily_usage WHERE identity = ? AND day = ?').get(identity, day())?.count || 0;
 const addCount = (identity, delta) => { if (delta > 0) db.prepare('INSERT INTO daily_usage(identity, day, count) VALUES (?, ?, 1) ON CONFLICT(identity, day) DO UPDATE SET count = count + 1').run(identity, day()); else db.prepare('UPDATE daily_usage SET count = MAX(0, count - 1) WHERE identity = ? AND day = ?').run(identity, day()); };
@@ -74,12 +80,13 @@ const limitMessage = (user) => isPro(user) ? `Vous avez posé ${PRO_DAILY_QUESTI
 function purgeOldRecords() {
   db.prepare("DELETE FROM daily_usage WHERE day < date('now', '-30 day')").run();
   db.prepare("DELETE FROM whatsapp_inbound WHERE created_at < strftime('%Y-%m-%dT%H:%M:%S', 'now', '-30 day')").run();
+  db.exec("DELETE FROM signalements WHERE created_at < strftime('%Y-%m-%dT%H:%M:%S', 'now', '-180 day')");
 }
 purgeOldRecords();
 setInterval(purgeOldRecords, 24 * 60 * 60 * 1000).unref();
 
 app.set('trust proxy', 1);
-app.use(helmet({ contentSecurityPolicy: false, crossOriginEmbedderPolicy: false }));
+app.use(helmet({ contentSecurityPolicy: false, crossOriginEmbedderPolicy: false, crossOriginOpenerPolicy: { policy: 'same-origin-allow-popups' } }));
 app.use(express.json({ limit: '1mb', verify: (req, res, buffer) => { if (isWebhookPath(req.originalUrl)) req.rawBody = buffer; }}));
 app.use(express.urlencoded({ extended: false }));
 app.use(session({ store: new (SQLiteStoreFactory(session))({ db: 'sessions.db', dir: DATA_DIR }), secret: SESSION_SECRET, proxy: true, resave: false, saveUninitialized: false, cookie: { httpOnly: true, secure: 'auto', sameSite: 'lax', maxAge: 30 * 24 * 60 * 60 * 1000 } }));
@@ -87,8 +94,15 @@ app.use('/api', rateLimit({ windowMs: 15 * 60 * 1000, limit: 120, standardHeader
 const voiceLimit = rateLimit({ windowMs: 15 * 60 * 1000, limit: 40, standardHeaders: true, legacyHeaders: false });
 const aiLimit = rateLimit({ windowMs: 15 * 60 * 1000, limit: 25, standardHeaders: true, legacyHeaders: false });
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024 } });
+const ownerEmail = () => String(process.env.PAIEMENT_ADMIN || process.env.STATS_PROPRIETAIRE || process.env.GMAIL_PROPRIETAIRE || process.env.DRIVE_PROPRIETAIRE || '').trim().toLowerCase();
+const isOwner = (req) => { const owner = ownerEmail(); const user = req.session?.userId ? getUser(req.session.userId) : null; return Boolean(owner && user && String(user.email || '').toLowerCase() === owner); };
+const parrainage = setupParrainage(app, { db, getUser, now, isOwner });
+const reportLimit = rateLimit({ windowMs: 60 * 60 * 1000, limit: 20, standardHeaders: true, legacyHeaders: false, message: { error: 'Trop de signalements. Réessayez plus tard.' } });
+app.post('/api/signalement', reportLimit, (req, res) => { const reponse = String(req.body?.reponse || '').trim().slice(0, 4000); if (!reponse) return res.status(400).json({ error: 'Réponse manquante.' }); db.prepare('INSERT INTO signalements (id, user_id, conversation_id, reponse, raison, created_at) VALUES (?, ?, ?, ?, ?, ?)').run(id(), req.session.userId || null, String(req.body?.conversationId || '').slice(0, 60) || null, reponse, String(req.body?.raison || '').trim().slice(0, 500) || null, now()); console.log('Réponse signalée par un utilisateur.'); res.json({ ok: true }); });
+app.get('/api/admin/signalements', (req, res) => { if (!isOwner(req)) return res.status(404).json({ error: 'Introuvable.' }); res.set('Cache-Control', 'no-store').json({ signalements: db.prepare('SELECT s.reponse, s.raison, s.created_at, u.email FROM signalements s LEFT JOIN users u ON u.id = s.user_id ORDER BY s.created_at DESC LIMIT 50').all() }); });
+const sites = setupSites(app, { db, getUser, now, id, isPro, consumeQuestion, refundQuestion, usageFor });
 
-function publicUser(user) { if (!user) return null; const pro = isPro(user); return { email: user.email, plan: pro ? 'pro' : 'free', proUntil: pro ? user.pro_until || null : null, callMinutes: pro && user.pro_until ? Math.floor((user.call_seconds || 0) / 60) : null }; }
+function publicUser(user) { if (!user) return null; const pro = isPro(user); return { email: user.email, name: user.name || '', google: Boolean(user.google_sub), hasPassword: user.password_set !== 0, plan: pro ? 'pro' : 'free', proUntil: pro ? user.pro_until || null : null, callMinutes: pro && user.pro_until ? Math.floor((user.call_seconds || 0) / 60) : null }; }
 function sessionInfo(req) { const user = req.session.userId ? getUser(req.session.userId) : null; if (!user && !req.session.guestId) req.session.guestId = id(); const usage = usageFor(req, user); return { success: true, user: publicUser(user), is_guest: !user, usage }; }
 function saveSessionInfo(req, res, next) { req.session.save((error) => { if (error) return next(error); return res.json(sessionInfo(req)); }); }
 
@@ -99,15 +113,17 @@ app.post('/api/auth', async (req, res, next) => {
     if (action === 'delete') {
       const account = req.session.userId ? db.prepare('SELECT * FROM users WHERE id = ?').get(req.session.userId) : null;
       if (!account) return res.status(401).json({ error: 'Connectez-vous pour supprimer votre compte.' });
-      if (!(await bcrypt.compare(password, account.password_hash))) return res.status(401).json({ error: 'Mot de passe incorrect.' });
+      if (account.password_set === 0) { if (String(req.body?.confirm || '').trim().toUpperCase() !== 'SUPPRIMER') return res.status(401).json({ error: 'Écrivez SUPPRIMER pour confirmer.' }); }
+      else if (!(await bcrypt.compare(password, account.password_hash))) return res.status(401).json({ error: 'Mot de passe incorrect.' });
       db.transaction(() => { db.prepare('DELETE FROM daily_usage WHERE identity = ?').run(`user:${account.id}`); db.prepare('DELETE FROM users WHERE id = ?').run(account.id); })();
       console.log('Compte supprimé à la demande de l’utilisateur.');
       return req.session.destroy(() => res.json({ success: true }));
     }
-    if (action === 'register') { if (!emailIsValid(email)) return res.status(400).json({ error: 'Adresse e-mail invalide.' }); if (password.length < 8) return res.status(400).json({ error: 'Le mot de passe doit avoir au moins 8 caractères.' }); if (db.prepare('SELECT 1 FROM users WHERE email = ?').get(email)) return res.status(409).json({ error: 'Cette adresse e-mail existe déjà.' }); const userId = id(); db.prepare('INSERT INTO users (id, email, password_hash, created_at) VALUES (?, ?, ?, ?)').run(userId, email, await bcrypt.hash(password, 12), now()); req.session.userId = userId; return saveSessionInfo(req, res, next); }
-    if (action === 'login') { const account = db.prepare('SELECT * FROM users WHERE email = ?').get(email); if (!account || !(await bcrypt.compare(password, account.password_hash))) return res.status(401).json({ error: 'E-mail ou mot de passe incorrect.' }); req.session.userId = account.id; return saveSessionInfo(req, res, next); }
+    if (action === 'register') { if (!emailIsValid(email)) return res.status(400).json({ error: 'Adresse e-mail invalide.' }); if (password.length < 8) return res.status(400).json({ error: 'Le mot de passe doit avoir au moins 8 caractères.' }); if (db.prepare('SELECT 1 FROM users WHERE email = ?').get(email)) return res.status(409).json({ error: 'Cette adresse e-mail existe déjà.' }); const userId = id(); db.prepare('INSERT INTO users (id, email, password_hash, created_at) VALUES (?, ?, ?, ?)').run(userId, email, await bcrypt.hash(password, 12), now()); req.session.userId = userId; parrainage.rattacher(req, userId); return saveSessionInfo(req, res, next); }
+    if (action === 'google') { const profile = await verifyGoogleCredential(req.body?.credential); let account = db.prepare('SELECT * FROM users WHERE google_sub = ?').get(profile.sub) || db.prepare('SELECT * FROM users WHERE email = ?').get(profile.email); if (account) db.prepare('UPDATE users SET google_sub = ?, name = COALESCE(NULLIF(name, \'\'), ?) WHERE id = ?').run(profile.sub, profile.name || null, account.id); else { account = { id: id() }; db.prepare('INSERT INTO users (id, email, password_hash, created_at, google_sub, name, password_set) VALUES (?, ?, ?, ?, ?, ?, 0)').run(account.id, profile.email, await bcrypt.hash(crypto.randomBytes(32).toString('hex'), 12), now(), profile.sub, profile.name || null); parrainage.rattacher(req, account.id); } return req.session.regenerate((error) => { if (error) return next(error); req.session.userId = account.id; return saveSessionInfo(req, res, next); }); }
+    if (action === 'login') { const account = db.prepare('SELECT * FROM users WHERE email = ?').get(email); if (account && account.password_set === 0) return res.status(401).json({ error: 'Ce compte utilise Google : touchez « Continuer avec Google ».' }); if (!account || !(await bcrypt.compare(password, account.password_hash))) return res.status(401).json({ error: 'E-mail ou mot de passe incorrect.' }); req.session.userId = account.id; return saveSessionInfo(req, res, next); }
     return res.status(400).json({ error: 'Action inconnue.' });
-  } catch (error) { next(error); }
+  } catch (error) { if (error.status && req.body?.action === 'google') return res.status(error.status).json({ error: error.message }); next(error); }
 });
 function requireUser(req, res, next) { const user = req.session.userId ? getUser(req.session.userId) : null; if (!user) return res.status(401).json({ error: 'Connectez-vous pour accéder à vos conversations.' }); req.user = user; next(); }
 app.get('/api/conversations', requireUser, (req, res) => { const rows = db.prepare(`SELECT c.id, c.title, c.created_at, c.updated_at, (SELECT content FROM messages WHERE conversation_id = c.id ORDER BY created_at DESC LIMIT 1) AS preview FROM conversations c WHERE c.user_id = ? ORDER BY c.updated_at DESC`).all(req.user.id); res.json({ conversations: rows }); });
@@ -418,13 +434,14 @@ app.get('/api/voice/stream/:id', async (req, res) => {
 
 setupWhatsApp(app, { db, day, now });
 setupPayments(app, { db, getUser, now, id });
+setupCommandes(app, { db, getUser, now, id, manualInfo, sites });
 setupScene(app, { getUser, isPro });
 const drive = setupDrive(app, { db, getUser, now, secret: SESSION_SECRET });
 const gmail = setupGmail(app, { db, getUser, now });
 const reseaux = setupReseaux(app, { getUser });
 setupStats(app, { db, getUser });
 
-app.get('/api/health', (req, res) => res.json({ status: 'ok', app: 'mande-ia.v3', whatsapp: Boolean((process.env.WHATSAPP_ACCESS_TOKEN || process.env.WHATSAPP_ROOT_TOKEN) && process.env.WHATSAPP_PHONE_NUMBER_ID), multiAgent: true, chatManager: true, ollama: Boolean(OLLAMA_MODEL), stream: true, claude: Boolean(process.env.ANTHROPIC_API_KEY), djelia: Boolean(process.env.DJELIA_API_KEY), files: Boolean(process.env.GEMINI_API_KEY || process.env.ANTHROPIC_API_KEY), live: Boolean(process.env.OPENAI_API_KEY), voice: Boolean(process.env.OPENAI_API_KEY || process.env.DJELIA_API_KEY) }));
+app.get('/api/health', (req, res) => res.json({ status: 'ok', app: 'mande-ia.v3', googleClientId: googleClientId() || null, sites: Boolean(process.env.ANTHROPIC_API_KEY), sitesDomain: String(process.env.SITES_DOMAIN || 'mintaservices.com'), whatsapp: Boolean((process.env.WHATSAPP_ACCESS_TOKEN || process.env.WHATSAPP_ROOT_TOKEN) && process.env.WHATSAPP_PHONE_NUMBER_ID), multiAgent: true, chatManager: true, ollama: Boolean(OLLAMA_MODEL), stream: true, claude: Boolean(process.env.ANTHROPIC_API_KEY), djelia: Boolean(process.env.DJELIA_API_KEY), files: Boolean(process.env.GEMINI_API_KEY || process.env.ANTHROPIC_API_KEY), live: Boolean(process.env.OPENAI_API_KEY), voice: Boolean(process.env.OPENAI_API_KEY || process.env.DJELIA_API_KEY) }));
 app.get('/sitemap.xml', (req, res) => { res.type('application/xml'); res.sendFile(path.join(PUBLIC_DIR, 'sitemap.xml')); });
 app.get('/robots.txt', (req, res) => { res.type('text/plain'); res.sendFile(path.join(PUBLIC_DIR, 'robots.txt')); });
 app.use(express.static(PUBLIC_DIR, { extensions: ['html'] }));

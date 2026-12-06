@@ -1,6 +1,18 @@
 {
-  "version": "2026-11-10-1",
+  "version": "2026-12-06-2",
   "entries": [
+    {
+      "date": "2026-12-06",
+      "titre": "Créez votre site en discutant",
+      "points": [
+        "Touchez « Créer un site », décrivez votre activité : Mande-IA écrit votre site et le met en ligne sur votre-nom.mintaservices.com.",
+        "Nouveau menu : Rechercher, Mes sites, Domaines et serveurs, et vos discussions sur le côté.",
+        "Commandez votre nom de domaine, l'hébergement, un serveur VPS ou des e-mails pro, payés par Orange Money, Moov ou Wave.",
+        "Connexion plus rapide avec « Continuer avec Google ».",
+        "Programme d’affiliation : recommandez Mande-IA avec votre lien et gagnez 15 % des achats de vos filleuls pendant 12 mois (menu du compte).",
+        "Sous chaque réponse : Signaler, si quelque chose ne va pas."
+      ]
+    },
     {
       "date": "2026-11-10",
       "titre": "Une interface plus simple",

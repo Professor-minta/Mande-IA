@@ -16,7 +16,8 @@ const state = {
   installEvent: null, busy: false, streamController: null, attachment: null, drive: { proprietaire: false, connecte: false, dossier: '' }, gmail: { proprietaire: false, connecte: false },
   recorder: null, chunks: [], recordingStartedAt: 0, recordingTimer: null, transcribing: false,
   speechCache: new Map(), activeAudio: null, activeSpeechButton: null, speechLoading: false,
-  audioCtx: null, meterFrame: 0, call: null, camera: null
+  audioCtx: null, meterFrame: 0, call: null, camera: null,
+  composeMode: 'chat', sites: [], siteLimit: 1, siteTarget: null, sitesDomain: 'mintaservices.com', sitesEnabled: false, googleClientId: null, catalogue: null, orders: [], search: ''
 };
 
 const savedLanguage = store.get('mande-language', 'auto');
@@ -176,6 +177,7 @@ function addActions(item, content) {
   const buttons = [actionButton('copy', 'Copier', (button) => copyText(content, button)), actionButton('share', 'Partager', (button) => shareText(content, button))];
   if (state.voiceEnabled) buttons.unshift(actionButton('speaker', 'Écouter', (button) => say(content, button)));
   if (state.drive.connecte) buttons.push(actionButton('cloud', 'Drive', (button) => saveToDrive(content, button)));
+  buttons.push(actionButton('flag', 'Signaler', (button) => reportReply(content, button)));
   actions.append(...buttons);
   body.append(actions);
 }
@@ -251,6 +253,16 @@ async function copyText(content, button) {
     if (button) { setButtonLabel(button, 'check', 'Copié'); setTimeout(() => setButtonLabel(button, 'copy', 'Copier'), 1500); }
   } catch { setStatus('La copie a échoué. Sélectionnez le texte pour le copier.', { timeout: 4000 }); }
 }
+async function reportReply(content, button) {
+  if (button.classList.contains('is-done')) return;
+  const raison = prompt('Qu’est-ce qui ne va pas dans cette réponse ? (facultatif)');
+  if (raison === null) return;
+  try {
+    await postJSON('/api/signalement', { reponse: content.slice(0, 4000), raison: raison.slice(0, 500), conversationId: state.conversationId || '' });
+    button.classList.add('is-done'); setButtonLabel(button, 'check', 'Signalé');
+    setStatus('Merci : la réponse a été signalée à l’équipe Mande-IA.', { timeout: 4000 });
+  } catch (error) { setStatus(error.message, { timeout: 5000 }); }
+}
 async function shareText(content, button) {
   if (navigator.share) {
     try { await navigator.share({ title: 'Mande-IA', text: content }); return; } catch (error) { if (error.name === 'AbortError') return; }
@@ -282,8 +294,7 @@ function renderUsage() {
     upgrade.onclick = openUpgrade;
     line.append(upgrade);
   }
-  const label = state.user ? state.user.email : 'Se connecter';
-  $$('.account-label').forEach((el) => { el.textContent = label; });
+  renderAccount();
   $('#settings-account').textContent = state.user ? state.user.email : 'Invité';
   $('#settings-plan').textContent = isPro ? proSummary() : 'Plan gratuit : 5 questions par jour';
   $('#settings-auth').textContent = state.user ? 'Gérer' : 'Se connecter';
@@ -300,6 +311,10 @@ function applyPreferences() {
   $('#voice-toggle').checked = preferences.voice;
   $('#voice-toggle').disabled = !state.voiceEnabled;
   $('#voice-description').textContent = state.voiceEnabled ? 'Bambara avec Djelia, français et anglais avec une voix naturelle' : 'La voix sera bientôt disponible';
+  $('#am-voice').setAttribute('aria-checked', String(preferences.voice && state.voiceEnabled));
+  $('#am-voice').hidden = !state.voiceEnabled;
+  $('#am-theme-value').textContent = preferences.theme === 'dark' ? 'Sombre' : 'Clair';
+  $('#am-lang-value').textContent = LANG_NAMES[preferences.language] || 'Automatique';
 }
 function applyCapabilities() {
   $('#attach-button').hidden = !state.filesEnabled;
@@ -313,7 +328,49 @@ function showView(name) {
   $$('.view').forEach((view) => { view.hidden = view.dataset.viewName !== name; });
   $$('.tab').forEach((tab) => { if (tab.dataset.target === name) tab.setAttribute('aria-current', 'page'); else tab.removeAttribute('aria-current'); });
   if (name === 'conversations') loadConversations().catch(() => {});
+  if (name === 'sites') loadSites().catch((error) => setStatus(error.message, { timeout: 5000 }));
+  if (name === 'commandes') loadCommandes().catch((error) => setStatus(error.message, { timeout: 5000 }));
   if (name === 'settings') renderUsage();
+  if (name === 'affiliation') loadAffiliation().catch((error) => setStatus(error.message, { timeout: 5000 }));
+}
+
+const REF_KEY = 'mande-ref';
+function savedRef() {
+  const [code, quand] = String(store.get(REF_KEY, '')).split('.');
+  return code && Date.now() - Number(quand) < 30 * 86400000 ? code : undefined;
+}
+const formatFcfa = (n) => `${Number(n || 0).toLocaleString('fr-FR')} FCFA`;
+async function loadAffiliation() {
+  const data = await api('/api/parrainage');
+  state.affiliation = data;
+  $$('[data-aff]').forEach((el) => { el.textContent = data.regle[el.dataset.aff]; });
+  $('#aff-stats').hidden = !data.connecte;
+  $('#aff-payout').hidden = !data.connecte;
+  $('#aff-link').hidden = true;
+  if (!data.connecte) { $('#aff-history-title').hidden = true; $('#aff-history').replaceChildren(); return; }
+  $('#aff-filleuls').textContent = data.filleuls;
+  $('#aff-due').textContent = formatFcfa(data.gains.aRecevoir);
+  $('#aff-recus').textContent = formatFcfa(data.gains.recus);
+  $('#aff-numero').value = data.numero || '';
+  $('#aff-history-title').hidden = !data.commissions.length;
+  $('#aff-history').hidden = !data.commissions.length;
+  $('#aff-history').replaceChildren(...data.commissions.map((c) => {
+    const row = Object.assign(document.createElement('div'), { className: 'row is-static' });
+    const text = Object.assign(document.createElement('span'), { className: 'row-text', textContent: c.source === 'pro' ? 'Mande-IA Pro' : 'Commande Minta Services' });
+    text.append(Object.assign(document.createElement('small'), { textContent: `${formatDay(c.date.slice(0, 10))} · achat de ${formatFcfa(c.achat)} · ${c.statut === 'payee' ? 'payée' : 'à recevoir'}` }));
+    row.append(text, Object.assign(document.createElement('span'), { className: 'aff-amount', textContent: `+${formatFcfa(c.montant)}` }));
+    return row;
+  }));
+}
+function showAffiliateLink() {
+  const data = state.affiliation;
+  if (!data?.connecte) { openAuth(); return; }
+  $('#aff-url').value = data.lien;
+  const message = `Je vous recommande Mande-IA, l’assistant IA du Mali : il répond en bambara, en français et en anglais, et crée votre site gratuitement. ${data.lien}`;
+  $('#aff-whatsapp').href = `https://wa.me/?text=${encodeURIComponent(message)}`;
+  $('#aff-share').onclick = () => shareText(message, null);
+  $('#aff-link').hidden = false;
+  $('#aff-url').select();
 }
 
 async function checkHealth() {
@@ -323,6 +380,11 @@ async function checkHealth() {
   state.canStream = data.stream === true;
   state.filesEnabled = state.canStream && data.files !== false;
   state.liveEnabled = data.live === true;
+  state.googleClientId = data.googleClientId || null;
+  state.sitesEnabled = data.sites === true;
+  if (data.sitesDomain) state.sitesDomain = data.sitesDomain;
+  $('#sites-domain-example').textContent = `votre-nom.${state.sitesDomain}`;
+  $('#site-suffix').textContent = `.${state.sitesDomain}`;
   applyPreferences();
   applyCapabilities();
 }
@@ -398,8 +460,15 @@ function openAuth() {
   $('#auth-title').textContent = signedIn ? 'Mon compte' : 'Gardez vos conversations';
   $('#account-state').textContent = signedIn ? `Connecté avec ${state.user.email}.` : 'Créez un compte gratuit ou connectez-vous. Vous pouvez aussi continuer sans compte.';
   $('#auth-form').hidden = signedIn;
+  $('#google-zone').hidden = signedIn || !state.googleClientId;
+  if (!signedIn && state.googleClientId) renderGoogleButton();
   $('#logout').hidden = !signedIn;
   $('#delete-zone').hidden = !signedIn;
+  const passwordless = signedIn && state.user.hasPassword === false;
+  $('#delete-intro').textContent = passwordless ? 'Votre compte, vos discussions et vos sites seront effacés définitivement. Écrivez SUPPRIMER pour confirmer.' : 'Votre compte, vos discussions et vos sites seront effacés définitivement. Entrez votre mot de passe pour confirmer.';
+  $('#delete-password-label').firstChild.textContent = passwordless ? 'Confirmation' : 'Mot de passe';
+  $('#delete-password').type = passwordless ? 'text' : 'password';
+  $('#delete-password').autocomplete = passwordless ? 'off' : 'current-password';
   $('#delete-form').hidden = true;
   $('#delete-account-open').hidden = false;
   $('#delete-password').value = '';
@@ -411,11 +480,12 @@ async function submitAuth(action) {
   const password = $('#password').value;
   if (!email || !password) { $('#auth-error').textContent = 'Entrez votre adresse e-mail et votre mot de passe.'; return; }
   try {
-    const data = await postJSON('/api/auth', { action, email, password });
+    const data = await postJSON('/api/auth', { action, email, password, ref: savedRef() });
     state.user = data.user; state.usage = data.usage;
     $('#auth-dialog').close();
     renderUsage();
     await loadConversations();
+    loadSites().catch(() => {});
     setStatus(action === 'register' ? 'Compte créé. Vos discussions sont maintenant sauvegardées.' : 'Vous êtes connecté.', { timeout: 4000 });
   } catch (error) { $('#auth-error').textContent = error.message; }
 }
@@ -430,9 +500,10 @@ async function logout() {
 
 async function deleteAccount() {
   const password = $('#delete-password').value;
-  if (!password) { $('#delete-error').textContent = 'Entrez votre mot de passe.'; return; }
+  const passwordless = state.user?.hasPassword === false;
+  if (!password) { $('#delete-error').textContent = passwordless ? 'Écrivez SUPPRIMER.' : 'Entrez votre mot de passe.'; return; }
   try {
-    await postJSON('/api/auth', { action: 'delete', password });
+    await postJSON('/api/auth', passwordless ? { action: 'delete', confirm: password } : { action: 'delete', password });
     $('#auth-dialog').close();
     state.user = null; state.conversationId = null; state.messages = []; state.conversations = [];
     renderMessages();
@@ -452,6 +523,7 @@ function relativeDay(iso) {
   return date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
 }
 function renderConversations() {
+  renderSideChats();
   const list = $('#conversation-list');
   list.replaceChildren();
   const empty = $('#history-empty');
@@ -648,6 +720,7 @@ async function send(prefill, { allowCall = true } = {}) {
   const typed = (fromInput ? $('#prompt').value : prefill).trim();
   const attachment = fromInput ? state.attachment : null;
   if ((!typed && !attachment) || state.busy) return;
+  if (state.composeMode === 'site' && !attachment) { if (fromInput) { $('#prompt').value = ''; autoresize(); } return buildSite(typed); }
   const callIntent = allowCall && !attachment ? parseCallIntent(typed) : null;
   if (callIntent) {
     if (fromInput) { $('#prompt').value = ''; autoresize(); }
@@ -1529,6 +1602,7 @@ function renderNews() {
 }
 function hideNewsBanner() {
   $('#news-banner').hidden = true;
+  $('#notif-dot').hidden = true;
   if (news) store.set(NEWS_KEY, news.version);
 }
 function openNews() {
@@ -1548,6 +1622,7 @@ async function loadNews() {
     $('#news-banner-title').textContent = `Nouveau : ${latest.titre}`;
     $('#news-banner-summary').textContent = latest.points?.[0] || '';
     $('#news-banner').hidden = false;
+    $('#notif-dot').hidden = false;
   }
 }
 
@@ -1591,12 +1666,13 @@ $('#manual-back').onclick = () => showManual(null);
 document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && !$('#call').hidden) hangUp(); });
 $$('[data-prompt]').forEach((el) => { el.addEventListener('click', () => send(el.dataset.prompt)); });
 const setMenu = (open) => { document.body.classList.toggle('menu-open', open); $('#open-history').setAttribute('aria-expanded', String(open)); };
-$$('.tab').forEach((tab) => { tab.onclick = () => { setMenu(false); showView(tab.dataset.target); }; });
+$$('.tab[data-target]').forEach((tab) => { tab.onclick = () => { setMenu(false); showView(tab.dataset.target); }; });
 $('#menu-new').onclick = () => { setMenu(false); newConversation(); };
 $('#menu-scrim').onclick = () => setMenu(false);
 $('.tabbar').addEventListener('click', (event) => { if (event.target.closest('.rail-brand, .rail-account')) setMenu(false); });
 document.addEventListener('keydown', (event) => { if (event.key === 'Escape') setMenu(false); });
-$$('.account-button').forEach((b) => { b.onclick = openAuth; });
+$('#account-card').onclick = (event) => { event.stopPropagation(); setMenu(false); toggleAccountMenu(true, 'side'); };
+$('#account-pill').onclick = (event) => { event.stopPropagation(); toggleAccountMenu(true, 'top'); };
 $('#open-history').onclick = () => setMenu(!document.body.classList.contains('menu-open'));
 $('#new-chat').onclick = newConversation;
 $('#history-new').onclick = newConversation;
@@ -1621,6 +1697,7 @@ function marquerLangue() {
 function choisirLangue(langue) {
   preferences.language = langue; store.set('mande-language', langue);
   $('#language-select').value = langue; marquerLangue();
+  $('#am-lang-value').textContent = LANG_NAMES[langue] || 'Automatique';
 }
 $('#language-select').onchange = (event) => { choisirLangue(event.target.value); };
 $$('.langue').forEach((b) => { b.addEventListener('click', () => { choisirLangue(b.dataset.lang); $('#prompt').focus(); }); });
@@ -1721,6 +1798,480 @@ async function handleLaunchAction() {
   setTimeout(() => $('#dictate-button').classList.remove('is-pulse'), 10000);
 }
 
+const LANG_NAMES = { auto: 'Automatique', bm: 'Bamanankan', fr: 'Français', en: 'English' };
+const ORDER_TYPES = { domaine: { icon: 'search', go: 'Chercher mon domaine' }, hebergement: { icon: 'globe', go: 'Héberger mon site' }, vps: { icon: 'server', go: 'Commander un serveur' }, email: { icon: 'mail', go: 'Créer mes e-mails' } };
+const ORDER_STATUS = { en_attente: 'En attente', payee: 'Payée', livree: 'Livrée', annulee: 'Annulée' };
+
+function displayName() {
+  if (!state.user) return '';
+  if (state.user.name) return state.user.name;
+  const local = state.user.email.split('@')[0].replace(/[._-]+/g, ' ').replace(/\d+/g, ' ').trim();
+  return local ? titleCase(local) : state.user.email;
+}
+function initials(name) {
+  const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return '?';
+  return (parts[0][0] + (parts[1]?.[0] || '')).toUpperCase();
+}
+function renderAccount() {
+  const name = displayName();
+  const pro = state.user?.plan === 'pro';
+  $$('.account-label').forEach((el) => { el.textContent = state.user ? name : 'Invité'; });
+  $$('.account-mail').forEach((el) => { el.textContent = state.user ? state.user.email : 'Se connecter'; });
+  $$('[data-avatar]').forEach((el) => { el.textContent = state.user ? initials(name) : '?'; });
+  $$('[data-plan]').forEach((el) => { el.textContent = pro ? 'Pro' : 'Plan gratuit'; el.classList.toggle('is-pro', pro); el.hidden = !state.user; });
+  $('#account-first').textContent = state.user ? name.split(' ')[0] : 'Se connecter';
+  $('#am-name').textContent = state.user ? name : 'Invité';
+  $('#am-mail').textContent = state.user ? state.user.email : 'Connectez-vous pour garder vos discussions et vos sites';
+  $('#am-auth-label').textContent = state.user ? 'Se déconnecter' : 'Se connecter';
+  $('#am-pro').hidden = pro;
+  const hello = $('#bonjour');
+  hello.hidden = !state.user;
+  hello.textContent = state.user ? `Par où commençons-nous, ${name.split(' ')[0]} ?` : '';
+}
+
+function toggleAccountMenu(open, from = 'top') {
+  const menu = $('#account-menu');
+  menu.hidden = !open;
+  $('#account-scrim').hidden = !open;
+  menu.classList.toggle('from-side', from === 'side');
+  $('#account-pill').setAttribute('aria-expanded', String(open));
+  $('#account-card').setAttribute('aria-expanded', String(open));
+  if (open) { applyPreferences(); renderAccount(); menu.querySelector('button:not([hidden]):not(:disabled)')?.focus({ preventScroll: true }); }
+}
+function menuAction(handler) { return () => { toggleAccountMenu(false); handler(); }; }
+
+function renderSideChats() {
+  const box = $('#side-chats');
+  box.replaceChildren();
+  if (!state.user) {
+    const note = Object.assign(document.createElement('p'), { className: 'side-empty' });
+    const link = Object.assign(document.createElement('button'), { type: 'button', textContent: 'Connectez-vous' });
+    link.onclick = () => { setMenu(false); openAuth(); };
+    note.append(link, ' pour retrouver vos discussions.');
+    box.append(note);
+    return;
+  }
+  const query = foldText(state.search);
+  const list = state.conversations.filter((c) => !query || foldText(`${c.title} ${c.preview || ''}`).includes(query));
+  if (!list.length) { box.append(Object.assign(document.createElement('p'), { className: 'side-empty', textContent: query ? 'Aucune discussion trouvée.' : 'Vos discussions apparaîtront ici.' })); return; }
+  list.slice(0, 60).forEach((conversation) => {
+    const button = Object.assign(document.createElement('button'), { type: 'button', className: `side-chat${conversation.id === state.conversationId ? ' is-active' : ''}` });
+    button.append(Object.assign(document.createElement('span'), { textContent: conversation.title }));
+    button.title = conversation.title;
+    button.onclick = () => { setMenu(false); openConversation(conversation.id).catch((error) => setStatus(error.message, { timeout: 5000 })); };
+    box.append(button);
+  });
+}
+
+function setComposeMode(mode, { focus = true } = {}) {
+  state.composeMode = mode === 'site' ? 'site' : 'chat';
+  const site = state.composeMode === 'site';
+  document.body.classList.toggle('mode-site', site);
+  $('#mode-label').textContent = site ? 'Créer un site' : 'Discussion · Mande-IA';
+  $('#mode-icon use').setAttribute('href', site ? '#i-globe' : '#i-chat');
+  $$('#mode-menu [data-mode]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.mode === state.composeMode)));
+  renderSiteTarget();
+  if (focus) $('#prompt').focus();
+}
+function renderSiteTarget() {
+  const site = state.composeMode === 'site';
+  const target = site && state.siteTarget;
+  $('#site-target').hidden = !target;
+  if (target) $('#site-target-name').textContent = target.slug;
+  $('#prompt').placeholder = site ? (target ? 'Que faut-il changer ?' : 'Décrivez votre activité…') : (INVITE[preferences.language] || INVITE.fr);
+}
+function toggleModeMenu(open) {
+  $('#mode-menu').hidden = !open;
+  $('#mode-chip').setAttribute('aria-expanded', String(open));
+}
+
+function siteCard(site) {
+  const box = document.createElement('div'); box.className = 'site-result';
+  box.append(Object.assign(document.createElement('strong'), { textContent: site.title }));
+  box.append(Object.assign(document.createElement('a'), { className: 'site-link', href: site.url, target: '_blank', rel: 'noopener', textContent: site.url.replace(/^https:\/\//, '') }));
+  const actions = document.createElement('div'); actions.className = 'site-actions';
+  const open = Object.assign(document.createElement('a'), { className: 'pill-button is-gold', href: site.url, target: '_blank', rel: 'noopener' });
+  open.append(icon('external'), 'Ouvrir');
+  const preview = Object.assign(document.createElement('button'), { type: 'button', className: 'pill-button is-ghost' });
+  preview.append(icon('eye'), 'Aperçu');
+  preview.onclick = () => openSite(site.id);
+  const share = Object.assign(document.createElement('button'), { type: 'button', className: 'pill-button is-ghost' });
+  share.append(icon('share'), 'Partager');
+  share.onclick = () => shareText(`${site.title} : ${site.url}`, share);
+  const domain = Object.assign(document.createElement('button'), { type: 'button', className: 'pill-button is-ghost' });
+  domain.append(icon('globe'), 'Mon propre domaine');
+  domain.onclick = () => openOrder('domaine', { site: site.id });
+  actions.append(open, preview, share, domain);
+  box.append(actions);
+  return box;
+}
+
+async function buildSite(text) {
+  if (!state.user) {
+    setStatus('Connectez-vous pour créer votre site : c’est gratuit.', { timeout: 6000 });
+    openAuth();
+    if (!$('#prompt').value) { $('#prompt').value = text; autoresize(); }
+    return;
+  }
+  if (!state.sitesEnabled) { setStatus('Le créateur de sites arrive bientôt.', { timeout: 5000 }); return; }
+  showView('home');
+  stopSpeech();
+  state.busy = true;
+  updateRoundAction();
+  const editing = state.siteTarget;
+  const userItem = addMessage('user', text);
+  const item = addMessage('assistant', '', { pending: true });
+  const md = $('.md', item);
+  md.innerHTML = '';
+  const progress = document.createElement('div'); progress.className = 'site-progress';
+  progress.innerHTML = '<span class="mini-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>';
+  const label = Object.assign(document.createElement('span'), { textContent: editing ? `Mande-IA modifie ${editing.slug}…` : 'Mande-IA écrit votre site…' });
+  progress.append(label);
+  md.append(progress);
+  setMode('thinking');
+  const controller = new AbortController();
+  state.streamController = controller;
+  updateRoundAction();
+  let result = null; let failure = null;
+  try {
+    const response = await fetch(editing ? `/api/sites/${editing.id}/modifier` : '/api/sites', { method: 'POST', credentials: 'same-origin', signal: controller.signal, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ prompt: text }) });
+    if (!response.ok) { let data = {}; try { data = await response.json(); } catch {} throw Object.assign(apiError(data, response.status), { upgrade: data.upgrade }); }
+    await readEvents(response, (event) => {
+      if (event.type === 'progress') label.textContent = `${editing ? 'Modification' : 'Écriture'} du site… ${Math.max(1, Math.round(event.chars / 1024))} Ko`;
+      else if (event.type === 'start' || (event.usage && event.type !== 'error')) { if (event.usage) { state.usage = event.usage; renderUsage(); } }
+      if (event.type === 'done') result = event.site;
+      else if (event.type === 'error') failure = event;
+    });
+  } catch (error) {
+    failure = error.name === 'AbortError' ? { error: 'Création arrêtée.' } : { error: error.message, upgrade: error.upgrade };
+  }
+  state.streamController = null;
+  state.busy = false;
+  setMode('idle');
+  item.classList.remove('pending');
+  md.replaceChildren();
+  if (result) {
+    state.siteTarget = result;
+    md.innerHTML = renderMarkdown(editing ? `C’est fait : **${result.title}** est à jour.` : `Votre site **${result.title}** est en ligne. Dites-moi ce qu’il faut changer : textes, couleurs, prix, horaires…`);
+    md.append(siteCard(result));
+    renderSiteTarget();
+    loadSites().catch(() => {});
+  } else {
+    if (failure?.usage) state.usage = failure.usage;
+    item.classList.add('error');
+    md.textContent = failure?.error || 'La création a échoué. Réessayez.';
+    if (failure?.upgrade) {
+      const upgrade = Object.assign(document.createElement('button'), { type: 'button', className: 'pill-button is-gold', textContent: 'Passer à Pro' });
+      upgrade.onclick = openUpgrade;
+      md.append(document.createElement('br'), upgrade);
+    }
+    if (!$('#prompt').value) { $('#prompt').value = text; autoresize(); }
+    userItem.classList.add('is-failed');
+  }
+  renderUsage();
+  updateRoundAction();
+}
+
+async function loadSites() {
+  if (!state.user) { state.sites = []; renderSites(); return; }
+  const data = await api('/api/sites');
+  state.sites = data.sites || [];
+  state.siteLimit = data.limit || 1;
+  if (data.domain) state.sitesDomain = data.domain;
+  if (state.siteTarget) state.siteTarget = state.sites.find((s) => s.id === state.siteTarget.id) || null;
+  renderSites();
+  renderSiteTarget();
+}
+function renderSites() {
+  const list = $('#site-list');
+  list.replaceChildren();
+  const count = $('#sites-count');
+  count.hidden = !state.sites.length;
+  count.textContent = String(state.sites.length);
+  $('#sites-empty').hidden = state.sites.length > 0;
+  $('#sites-empty-text').textContent = state.user ? 'Vous n’avez pas encore de site. Le premier est gratuit.' : 'Connectez-vous pour créer votre site. Le premier est gratuit.';
+  $('#sites-new').hidden = !state.user || state.sites.length >= state.siteLimit && state.user.plan === 'pro';
+  state.sites.forEach((site) => {
+    const button = Object.assign(document.createElement('button'), { type: 'button', className: 'site-card' });
+    const ico = Object.assign(document.createElement('span'), { className: 'site-card-icon' });
+    ico.append(icon('globe'));
+    const text = Object.assign(document.createElement('span'), { className: 'site-card-text' });
+    text.append(Object.assign(document.createElement('strong'), { textContent: site.title }), Object.assign(document.createElement('small'), { textContent: site.url.replace(/^https:\/\//, '') }));
+    if (site.status === 'suspendu') text.append(Object.assign(document.createElement('span'), { className: 'etat-suspendu', textContent: 'Suspendu' }));
+    const chevron = icon('chevron'); chevron.classList.add('chevron');
+    button.append(ico, text, chevron);
+    button.onclick = () => openSite(site.id);
+    list.append(button);
+  });
+}
+function startNewSite() {
+  if (!state.user) { setStatus('Connectez-vous pour créer votre site : c’est gratuit.', { timeout: 6000 }); openAuth(); return; }
+  if (state.sites.length >= state.siteLimit) {
+    if (state.user.plan !== 'pro') { setStatus('Le plan gratuit permet un site. Modifiez-le en discutant, ou passez à Pro pour en créer plus.', { timeout: 7000 }); openSite(state.sites[0].id); return; }
+    setStatus('Vous avez atteint le nombre maximum de sites.', { timeout: 5000 }); return;
+  }
+  state.siteTarget = null;
+  newConversation();
+  setComposeMode('site');
+}
+let currentSite = null;
+async function openSite(siteId) {
+  const data = await api(`/api/sites/${siteId}/apercu`).catch((error) => { setStatus(error.message, { timeout: 5000 }); return null; });
+  if (!data) return;
+  currentSite = data.site;
+  $('#site-title').textContent = data.site.title;
+  $('#site-url').href = data.site.url;
+  $('#site-url').textContent = data.site.url.replace(/^https:\/\//, '');
+  $('#site-open').href = data.site.url;
+  $('#site-frame').srcdoc = data.html;
+  $('#site-slug').value = data.site.slug;
+  $('#site-error').textContent = '';
+  $('#site-undo').hidden = !data.versions;
+  $('#site-edit').disabled = data.site.status !== 'actif';
+  if (!$('#site-dialog').open) $('#site-dialog').showModal();
+}
+function editSite() {
+  if (!currentSite) return;
+  $('#site-dialog').close();
+  state.siteTarget = currentSite;
+  setMenu(false);
+  showView('home');
+  setComposeMode('site');
+}
+async function renameSite(event) {
+  event.preventDefault();
+  if (!currentSite) return;
+  try {
+    const data = await postJSON(`/api/sites/${currentSite.id}/adresse`, { slug: $('#site-slug').value.trim().toLowerCase() });
+    await loadSites();
+    await openSite(data.site.id);
+    setStatus(`Nouvelle adresse : ${data.site.url.replace(/^https:\/\//, '')}`, { timeout: 6000 });
+  } catch (error) { $('#site-error').textContent = error.message; }
+}
+async function undoSite() {
+  if (!currentSite) return;
+  try { await postJSON(`/api/sites/${currentSite.id}/annuler`, {}); await openSite(currentSite.id); setStatus('La version précédente est de retour.', { timeout: 4000 }); }
+  catch (error) { $('#site-error').textContent = error.message; }
+}
+async function deleteSite() {
+  if (!currentSite || !confirm(`Supprimer définitivement ${currentSite.url.replace(/^https:\/\//, '')} ?`)) return;
+  try {
+    await api(`/api/sites/${currentSite.id}`, { method: 'DELETE' });
+    if (state.siteTarget?.id === currentSite.id) state.siteTarget = null;
+    $('#site-dialog').close();
+    currentSite = null;
+    await loadSites();
+    setStatus('Site supprimé.', { timeout: 4000 });
+  } catch (error) { $('#site-error').textContent = error.message; }
+}
+
+async function loadCatalogue() {
+  if (!state.catalogue) state.catalogue = (await api('/api/commandes/catalogue')).catalogue;
+  return state.catalogue;
+}
+function offerPrice(prix, periode) {
+  return Number.isInteger(prix) ? `${formatFCFA(prix)}${periode ? ` / ${periode}` : ''}` : 'Prix confirmé sur WhatsApp';
+}
+async function loadCommandes() {
+  const catalogue = await loadCatalogue();
+  $('#offer-grid').replaceChildren(...catalogue.map((offer) => {
+    const card = Object.assign(document.createElement('button'), { type: 'button', className: 'offer-card' });
+    const ico = Object.assign(document.createElement('span'), { className: 'offer-icon' });
+    ico.append(icon(ORDER_TYPES[offer.type]?.icon || 'globe'));
+    card.append(ico, Object.assign(document.createElement('strong'), { textContent: offer.titre }), Object.assign(document.createElement('small'), { textContent: offer.description }), Object.assign(document.createElement('span'), { className: 'offer-go', textContent: `${ORDER_TYPES[offer.type]?.go || 'Commander'} →` }));
+    card.onclick = () => openOrder(offer.type);
+    return card;
+  }));
+  state.orders = state.user ? (await api('/api/commandes')).commandes : [];
+  const list = $('#order-list');
+  list.replaceChildren(...state.orders.map((order) => {
+    const row = Object.assign(document.createElement('div'), { className: 'row is-static order-row' });
+    const text = Object.assign(document.createElement('span'), { className: 'row-text', textContent: order.libelle });
+    const meta = document.createElement('small');
+    meta.append(Object.assign(document.createElement('b'), { textContent: order.reference }), ` · ${relativeDay(order.createdAt)}${order.montant ? ` · ${formatFCFA(order.montant)}` : ''}`);
+    text.append(meta);
+    row.append(text, Object.assign(document.createElement('span'), { className: `order-status ${order.statut}`, textContent: ORDER_STATUS[order.statut] || order.statut }));
+    return row;
+  }));
+  list.hidden = !state.orders.length;
+  $('#orders-empty').hidden = state.orders.length > 0;
+  $('#orders-empty').textContent = state.user ? 'Aucune commande pour le moment.' : 'Connectez-vous pour voir vos commandes.';
+}
+let orderType = 'domaine';
+function updateOrderPrice() {
+  const offer = state.catalogue?.find((o) => o.type === orderType);
+  if (!offer) return;
+  if (orderType === 'domaine') {
+    const ext = offer.extensions.find((e) => e.id === $('#order-ext').value);
+    $('#order-price').textContent = ext ? offerPrice(ext.prix, 'an') : '';
+  } else {
+    const formule = offer.formules.find((f) => f.id === $('#order-plan').value);
+    $('#order-price').textContent = formule ? offerPrice(formule.prix, formule.periode) : '';
+  }
+}
+async function openOrder(type, preset = {}) {
+  if (!state.user) { setStatus('Connectez-vous pour passer commande.', { timeout: 5000 }); openAuth(); return; }
+  let catalogue;
+  try { catalogue = await loadCatalogue(); } catch (error) { setStatus(error.message, { timeout: 5000 }); return; }
+  const offer = catalogue.find((o) => o.type === type);
+  if (!offer) return;
+  orderType = type;
+  $('#order-title').textContent = offer.titre;
+  $('#order-intro').textContent = offer.description;
+  const domain = type === 'domaine';
+  $('#order-name-label').hidden = !domain;
+  $('#order-plan-label').hidden = domain;
+  $('#order-existing-label').hidden = type !== 'hebergement' && type !== 'email';
+  $('#order-site-label').hidden = !(domain || type === 'hebergement') || !state.sites.length;
+  $('#order-ext').replaceChildren(...(offer.extensions || []).map((e) => Object.assign(document.createElement('option'), { value: e.id, textContent: e.id })));
+  $('#order-plan').replaceChildren(...(offer.formules || []).map((f) => Object.assign(document.createElement('option'), { value: f.id, textContent: f.nom })));
+  $('#order-site').replaceChildren(Object.assign(document.createElement('option'), { value: '', textContent: 'Aucun' }), ...state.sites.map((s) => Object.assign(document.createElement('option'), { value: s.id, textContent: `${s.title} (${s.slug})` })));
+  $('#order-site').value = preset.site || '';
+  $('#order-name').value = preset.site ? (state.sites.find((s) => s.id === preset.site)?.slug || '') : '';
+  $('#order-name').required = domain;
+  $('#order-error').textContent = '';
+  $('#order-form').hidden = false;
+  $('#order-done').hidden = true;
+  $('#order-submit').disabled = false;
+  updateOrderPrice();
+  setMenu(false);
+  $('#order-dialog').showModal();
+}
+async function submitOrder(event) {
+  event.preventDefault();
+  $('#order-error').textContent = '';
+  $('#order-submit').disabled = true;
+  try {
+    const data = await postJSON('/api/commandes', { type: orderType, nom: $('#order-name').value.trim(), extension: $('#order-ext').value, formule: $('#order-plan').value, domaineExistant: $('#order-existing').value.trim(), site: $('#order-site').value, whatsapp: $('#order-whatsapp').value.trim(), note: $('#order-note').value.trim() });
+    store.set('mande-whatsapp', $('#order-whatsapp').value.trim());
+    const order = data.commande;
+    $('#order-ref').textContent = order.reference;
+    const pay = $('#order-pay');
+    pay.replaceChildren();
+    if (data.paiement && order.montant && order.type !== 'domaine') {
+      const steps = document.createElement('ol'); steps.className = 'manual-steps';
+      const first = document.createElement('li');
+      first.append('Envoyez ', Object.assign(document.createElement('strong'), { textContent: formatFCFA(order.montant) }), ` au nom de ${data.paiement.nom} :`);
+      const methods = document.createElement('div'); methods.className = 'manual-methods';
+      data.paiement.moyens.forEach((m) => methods.append(Object.assign(document.createElement('p'), { textContent: `${m.nom} : ${m.valeur}` })));
+      first.append(methods);
+      const second = Object.assign(document.createElement('li'), { textContent: `Écrivez la référence ${order.reference} dans le motif si possible.` });
+      const third = Object.assign(document.createElement('li'), { textContent: 'Envoyez la capture sur WhatsApp : nous lançons votre commande.' });
+      steps.append(first, second, third);
+      pay.append(steps);
+    } else {
+      pay.append(Object.assign(document.createElement('p'), { className: 'sheet-intro', textContent: order.montant ? `Nous vérifions que ce nom est libre, puis nous vous confirmons sur WhatsApp le paiement de ${formatFCFA(order.montant)}. Ne payez rien avant notre confirmation.` : 'Nous vérifions la disponibilité et vous envoyons le prix sur WhatsApp. Ne payez rien avant notre confirmation.' }));
+    }
+    const message = `Bonjour Minta Services, voici ma commande ${order.reference} : ${order.libelle}.`;
+    $('#order-whatsapp-link').href = `https://wa.me/${data.whatsapp || WHATSAPP}?text=${encodeURIComponent(message)}`;
+    $('#order-form').hidden = true;
+    $('#order-done').hidden = false;
+    if (document.body.dataset.view === 'commandes') loadCommandes().catch(() => {});
+  } catch (error) { $('#order-error').textContent = error.message; }
+  $('#order-submit').disabled = false;
+}
+
+let googleLoading = null;
+function loadGoogleScript() {
+  if (window.google?.accounts?.id) return Promise.resolve();
+  if (!googleLoading) googleLoading = new Promise((resolve, reject) => {
+    const script = Object.assign(document.createElement('script'), { src: 'https://accounts.google.com/gsi/client', async: true, defer: true });
+    script.onload = resolve;
+    script.onerror = () => { googleLoading = null; reject(new Error('Google ne répond pas.')); };
+    document.head.append(script);
+  });
+  return googleLoading;
+}
+async function googleSignedIn(response) {
+  try {
+    const data = await postJSON('/api/auth', { action: 'google', credential: response.credential, ref: savedRef() });
+    state.user = data.user; state.usage = data.usage;
+    if ($('#auth-dialog').open) $('#auth-dialog').close();
+    renderUsage();
+    await loadConversations();
+    loadSites().catch(() => {});
+    setStatus(`Bienvenue, ${displayName().split(' ')[0]}.`, { timeout: 4000 });
+  } catch (error) { $('#auth-error').textContent = error.message; }
+}
+async function renderGoogleButton() {
+  try {
+    await loadGoogleScript();
+    window.google.accounts.id.initialize({ client_id: state.googleClientId, callback: googleSignedIn, ux_mode: 'popup', context: 'signin', itp_support: true });
+    const box = $('#google-button');
+    box.replaceChildren();
+    window.google.accounts.id.renderButton(box, { type: 'standard', theme: preferences.theme === 'dark' ? 'filled_black' : 'outline', size: 'large', text: 'continue_with', shape: 'pill', locale: 'fr', width: Math.min(360, box.clientWidth || 320) });
+  } catch { $('#google-zone').hidden = true; }
+}
+
+function handleModeParam() {
+  const params = new URLSearchParams(location.search);
+  if (params.has('paiement')) return;
+  const mode = params.get('mode');
+  const ref = String(params.get('ref') || '').trim().toLowerCase();
+  if (/^[a-z0-9]{4,16}$/.test(ref) && !savedRef()) store.set(REF_KEY, `${ref}.${Date.now()}`);
+  if (!mode && !ref) return;
+  history.replaceState(null, '', location.pathname);
+  if (mode === 'site') setComposeMode('site', { focus: false });
+  if (['domaine', 'vps', 'hebergement', 'email'].includes(mode)) openOrder(mode).catch(() => {});
+  if (mode === 'affiliation') showView('affiliation');
+}
+
+$('#account-scrim').onclick = () => toggleAccountMenu(false);
+document.addEventListener('keydown', (event) => { if (event.key === 'Escape') { toggleAccountMenu(false); toggleModeMenu(false); } });
+$('#am-voice').onclick = () => { if (!state.voiceEnabled) return; preferences.voice = !preferences.voice; store.set('mande-voice', String(preferences.voice)); applyPreferences(); };
+$('#am-theme').onclick = () => { preferences.theme = preferences.theme === 'dark' ? 'light' : 'dark'; store.set('mande-theme', preferences.theme); applyPreferences(); };
+$('#am-lang').onclick = menuAction(() => { $$('#lang-choices [data-choice]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.choice === preferences.language))); $('#lang-dialog').showModal(); });
+$$('#lang-choices [data-choice]').forEach((b) => { b.onclick = () => { choisirLangue(b.dataset.choice); $('#lang-dialog').close(); }; });
+$('#close-lang').onclick = () => $('#lang-dialog').close();
+$('#am-sites').onclick = menuAction(() => showView('sites'));
+$('#am-orders').onclick = menuAction(() => showView('commandes'));
+$('#am-pro').onclick = menuAction(() => openUpgrade());
+$('#am-affiliation').onclick = menuAction(() => showView('affiliation'));
+$('#aff-get').onclick = () => showAffiliateLink();
+$('#aff-copy').onclick = () => copyText($('#aff-url').value, null).then(() => setStatus('Lien copié.', { timeout: 2500 }));
+$('#aff-payout').onsubmit = async (event) => {
+  event.preventDefault();
+  try { await postJSON('/api/parrainage/numero', { numero: $('#aff-numero').value }); setStatus('Numéro enregistré.', { timeout: 3000 }); }
+  catch (error) { setStatus(error.message, { timeout: 5000 }); }
+};
+$('#menu-notifs').onclick = () => { setMenu(false); if (news) openNews(); else setStatus('Aucune notification pour le moment.', { timeout: 3000 }); };
+$('#am-settings').onclick = menuAction(() => showView('settings'));
+$('#am-auth').onclick = menuAction(() => (state.user ? logout().catch((error) => setStatus(error.message, { timeout: 5000 })) : openAuth()));
+$('#menu-search').onclick = () => {
+  const box = $('#side-search');
+  const open = box.hidden;
+  box.hidden = !open;
+  $('#menu-search').setAttribute('aria-expanded', String(open));
+  if (open) $('#side-search-input').focus();
+  else { $('#side-search-input').value = ''; state.search = ''; renderSideChats(); }
+};
+$('#side-search-input').oninput = (event) => { state.search = event.target.value; renderSideChats(); };
+$('#mode-chip').onclick = (event) => { event.stopPropagation(); toggleModeMenu($('#mode-menu').hidden); };
+$$('#mode-menu [data-mode]').forEach((b) => { b.onclick = () => { toggleModeMenu(false); if (b.dataset.mode === 'site' && !state.siteTarget && state.sites.length >= state.siteLimit) state.siteTarget = state.sites[0] || null; setComposeMode(b.dataset.mode); }; });
+document.addEventListener('click', (event) => { if (!$('#mode-menu').hidden && !event.target.closest('#mode-menu, #mode-chip')) toggleModeMenu(false); });
+$('#site-target-clear').onclick = () => { state.siteTarget = null; if (state.sites.length >= state.siteLimit) setComposeMode('chat'); else renderSiteTarget(); };
+$$('[data-quick]').forEach((b) => { b.onclick = () => { const quick = b.dataset.quick; if (quick === 'site') { if (state.sites.length >= state.siteLimit && state.sites[0]) state.siteTarget = state.sites[0]; setComposeMode('site'); } else openOrder(quick); }; });
+$('#sites-new').onclick = startNewSite;
+$('#sites-empty-action').onclick = startNewSite;
+$('#close-site').onclick = () => $('#site-dialog').close();
+$('#site-dialog').addEventListener('close', () => { $('#site-frame').srcdoc = ''; });
+$('#site-edit').onclick = editSite;
+$('#site-share').onclick = () => currentSite && shareText(`${currentSite.title} : ${currentSite.url}`, $('#site-share'));
+$('#site-domain').onclick = () => { const site = currentSite; $('#site-dialog').close(); if (site) openOrder('domaine', { site: site.id }); };
+$('#site-undo').onclick = undoSite;
+$('#site-delete').onclick = deleteSite;
+$('#site-rename').onsubmit = renameSite;
+$('#site-slug').oninput = (event) => { event.target.value = event.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ''); };
+$('#order-form').onsubmit = submitOrder;
+$('#order-ext').onchange = updateOrderPrice;
+$('#order-plan').onchange = updateOrderPrice;
+$('#order-name').oninput = (event) => { event.target.value = event.target.value.toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/[^a-z0-9.-]/g, ''); };
+$('#order-whatsapp').value = store.get('mande-whatsapp', '');
+$('#close-order').onclick = () => $('#order-dialog').close();
+$('#order-close').onclick = () => $('#order-dialog').close();
+setComposeMode('chat', { focus: false });
+
 applyPreferences();
 applyCapabilities();
 renderMessages();
@@ -1728,5 +2279,5 @@ checkHealth().catch(() => {});
 loadNews().catch(() => {});
 handleLaunchAction().catch(() => {});
 setupInstall().catch(() => {});
-checkAuth().then(handlePaymentReturn).then(handleDriveReturn).catch(() => setStatus('Impossible de joindre le serveur. Vérifiez votre connexion, puis rechargez la page.'));
+checkAuth().then(() => { loadSites().catch(() => {}); handleModeParam(); }).then(handlePaymentReturn).then(handleDriveReturn).catch(() => setStatus('Impossible de joindre le serveur. Vérifiez votre connexion, puis rechargez la page.'));
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/service-worker.js').catch(() => {});
