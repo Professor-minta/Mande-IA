@@ -152,6 +152,7 @@
     for (const el of [entry.node, entry.link]) el.classList.remove('is-working', 'is-done', 'is-error');
     if (mode) { entry.node.classList.add(`is-${mode}`); entry.link.classList.add(`is-${mode}`); }
     entry.status.textContent = text || 'prêt';
+    document.dispatchEvent(new CustomEvent('scene:agent', { detail: { id, mode, text: text || 'prêt' } }));
     if (mode === 'done' || mode === 'error') entry.timer = setTimeout(() => markAgent(id, null), 9000);
   }
 
@@ -174,6 +175,7 @@
     answer.textContent = 'Au travail…';
     item.append(head, ask, answer);
     $('#log').prepend(item);
+    document.dispatchEvent(new CustomEvent('scene:log', { detail: { id: agent.id, nom: agent.nom, demande } }));
     return { item, meta, answer };
   }
 
@@ -203,6 +205,7 @@
   }
 
   function montrer(element, texte, fin = true) {
+    if (fin && texte && texte !== '…') document.dispatchEvent(new CustomEvent('scene:dit', { detail: { qui: element.id === 'said-ai' ? 'ia' : 'vous', texte } }));
     const st = window.sceneSousTitres;
     if (st && element.id === 'said-ai') st.ia(texte, fin);
     else if (st && element.id === 'said-user') st.utilisateur(texte, fin);
@@ -558,6 +561,13 @@
     reply(call, callId, output);
   }
 
+  window.sceneAppel = () => state.call;
+  window.sceneAgents = () => state.agents;
+  window.sceneCommande = (texte) => {
+    if (window.sceneParler(texte)) return;
+    if (state.call) { state.call.enAttente = texte; return; }
+    startCall(texte);
+  };
   window.sceneEnDirect = () => Boolean(state.call?.startedAt && state.call.channel?.readyState === 'open');
   window.sceneParler = (texte) => {
     const call = state.call;
@@ -642,7 +652,7 @@
     delete document.body.dataset.voice;
     $('#wave-source').textContent = 'en attente';
     paintSpectrum(null, 0); paintWave(null); paintVitals(0, 0, 0);
-    $('#call').textContent = 'Démarrer (Espace)';
+    $('#call span').textContent = 'Démarrer';
     $('#mute').disabled = true;
     $('#mute').setAttribute('aria-pressed', 'false');
     $('#lang').disabled = false;
@@ -655,18 +665,18 @@
     if (message) notice(message);
   }
 
-  async function startCall() {
+  async function startCall(texte = '') {
     if (state.call) return;
     if (!state.pro) { await loadAccount(); if (!state.pro) return; }
     notice('');
-    const call = { muted: false, pending: 0, audio: new Audio() };
+    const call = { muted: false, pending: 0, audio: new Audio(), enAttente: texte };
     call.audio.autoplay = true;
     call.audio.playsInline = true;
     state.call = call;
     audioContext();
     setState('connecting', 'Connexion…');
     $('#orb-label').textContent = 'CONNEXION';
-    $('#call').textContent = 'Raccrocher (Espace)';
+    $('#call span').textContent = 'Raccrocher';
     $('#lang').disabled = true;
     try {
       const response = await fetch('/api/live/session', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ language: $('#lang').value, mode: 'scene' }) });
@@ -686,7 +696,13 @@
       call.channel = channel;
       channel.onopen = () => {
         send(call, { type: 'session.update', session: { type: 'realtime', instructions: session.instructions, tools: session.tools || [], tool_choice: 'auto' } });
-        send(call, { type: 'response.create', response: { instructions: 'Salue le public en une ou deux phrases : présente-toi comme Mande-IA, créé au Mali par le Professeur Issa Minta, et dis que ton équipe d’agents est prête.' } });
+        if (call.enAttente) {
+          const texte = call.enAttente;
+          call.enAttente = '';
+          send(call, { type: 'conversation.item.create', item: { type: 'message', role: 'user', content: [{ type: 'input_text', text: `[Écrit] ${texte}` }] } });
+          send(call, { type: 'response.create' });
+          montrer($('#said-user'), texte);
+        } else send(call, { type: 'response.create', response: { instructions: 'Salue le public en une ou deux phrases : présente-toi comme Mande-IA, créé au Mali par le Professeur Issa Minta, et dis que ton équipe d’agents est prête.' } });
       };
       channel.onmessage = (event) => { let data; try { data = JSON.parse(event.data); } catch { return; } onEvent(call, data); };
       pc.onconnectionstatechange = () => { if (state.call === call && pc.connectionState === 'failed') endCall('La connexion a été coupée. Vérifiez le réseau, puis relancez.'); };
@@ -718,6 +734,7 @@
   }
 
   function toggleCall() { if (state.call) endCall(); else startCall(); }
+  window.sceneBasculerAppel = toggleCall;
   function toggleMute() {
     const call = state.call;
     if (!call?.mic) return;
@@ -731,7 +748,7 @@
   }
 
   const onClick = (action) => (event) => { event.currentTarget.blur(); action(); };
-  $('#call').addEventListener('click', onClick(toggleCall));
+  $('#call').addEventListener('click', onClick(() => toggleCall()));
   $('#mute').addEventListener('click', onClick(toggleMute));
   $('#full').addEventListener('click', onClick(toggleFullscreen));
   $('#lang').addEventListener('change', () => { $('#stat-lang').textContent = LANGS[$('#lang').value]; });
@@ -769,5 +786,5 @@
   setInterval(tickClock, 1000);
   loadServices();
   loadAccount();
-  fetch('/api/scene/agents').then((r) => r.json()).then((data) => { state.agents = data.agents || []; drawAgents(state.agents); }).catch(() => notice('Impossible de charger les agents. Rechargez la page.'));
+  fetch('/api/scene/agents').then((r) => r.json()).then((data) => { state.agents = data.agents || []; drawAgents(state.agents); document.dispatchEvent(new CustomEvent('scene:agents', { detail: state.agents })); }).catch(() => notice('Impossible de charger les agents. Rechargez la page.'));
 })();
