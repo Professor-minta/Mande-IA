@@ -23,7 +23,7 @@ const { setupSites } = require('./connectors/sites');
 const { setupCommandes } = require('./connectors/commandes');
 const { setupParrainage, migrate: migrateParrainage } = require('./connectors/parrainage');
 const { googleClientId, verifyGoogleCredential } = require('./connectors/google-auth');
-const { setupScene, sceneInstructions, SCENE_TOOL } = require('./connectors/scene');
+const { setupScene, sceneInstructions, SCENE_TOOL, SITE_TOOL, PROJECTION_TOOL } = require('./connectors/scene');
 const { connaissancesPour, derniereQuestion } = require('./connectors/connaissances');
 const { preparerWeb, pageWebPour } = require('./connectors/web');
 const { setupDrive } = require('./connectors/drive');
@@ -329,7 +329,7 @@ app.post('/api/live/session', aiLimit, async (req, res, next) => {
     catch (error) { refundQuestion(req); releaseLive(req, grant); console.error('Realtime session:', error.message); return res.status(504).json({ error: 'OpenAI ne répond pas. Réessayez dans un instant. (code openai-timeout)', usage: usageFor(req, user) }); }
     const data = await response.json().catch(() => ({}));
     if (!response.ok || !data.value) { refundQuestion(req); releaseLive(req, grant); console.error('Realtime session:', response.status, data?.error?.code || '', data?.error?.message || ''); return res.status(502).json({ error: `L’appel en direct est momentanément indisponible. Réessayez dans un instant. (code openai-${response.status}${data?.error?.code ? `-${data.error.code}` : ''})`, usage: usageFor(req, user) }); }
-    req.session.save(() => res.json({ clientSecret: data.value, callsUrl: `${OPENAI_BASE_URL}/v1/realtime/calls`, instructions: scene ? [sceneInstructions(preference), outilsDrive.instruction, outilsGmail.instruction, outilsReseaux.instruction].filter(Boolean).join(' ') : liveInstructions(preference), tools: scene ? [SCENE_TOOL, ...outilsDrive.tools, ...outilsGmail.tools, ...outilsReseaux.tools] : undefined, maxSeconds: grant.seconds, usage }));
+    req.session.save(() => res.json({ clientSecret: data.value, callsUrl: `${OPENAI_BASE_URL}/v1/realtime/calls`, instructions: scene ? [sceneInstructions(preference), outilsDrive.instruction, outilsGmail.instruction, outilsReseaux.instruction].filter(Boolean).join(' ') : liveInstructions(preference), tools: scene ? [SCENE_TOOL, SITE_TOOL, PROJECTION_TOOL, ...outilsDrive.tools, ...outilsGmail.tools, ...outilsReseaux.tools] : undefined, maxSeconds: grant.seconds, usage }));
   } catch (error) { next(error); }
 });
 

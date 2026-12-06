@@ -322,9 +322,11 @@
       markAgent(agent.id, 'done', `répondu en ${seconds}`);
       log.item.className = '';
       log.meta.textContent = seconds;
-      log.answer.textContent = data.texte;
+      log.answer.textContent = data.code ? `${data.texte}\n\n[code affiché à l’écran]` : data.texte;
       defiler(log.item);
       output = { agent: agent.nom, reponse: data.texte };
+      if (data.code) { window.sceneProjection?.code(`Agent ${agent.nom} · ${data.langage || 'code'}`, data.code, data.langage); output.code_affiche_a_l_ecran = true; output.consigne = 'Le code est affiché à l’écran : ne le lis pas, dis en une phrase ce qu’il fait.'; }
+      if (agent.id === 'donnees') window.sceneProjection?.donnees(data.stats || null, data.texte);
     } catch (error) {
       markAgent(agent.id, 'error', 'indisponible');
       log.item.className = 'is-error';
@@ -462,6 +464,109 @@
     send(call, { type: 'response.create' });
   }
 
+  function claimCall(call, callId) {
+    call.handled = call.handled || new Set();
+    if (call.handled.has(callId)) return false;
+    call.handled.add(callId);
+    return true;
+  }
+  function reply(call, callId, output) {
+    if (state.call !== call) return;
+    send(call, { type: 'conversation.item.create', item: { type: 'function_call_output', call_id: callId, output: JSON.stringify(output) } });
+    send(call, { type: 'response.create' });
+  }
+
+  async function runSite(call, callId, rawArgs) {
+    if (!claimCall(call, callId)) return;
+    let args = {};
+    try { args = JSON.parse(rawArgs || '{}'); } catch {}
+    const description = String(args.description || '').trim();
+    const node = { id: 'sites', nom: 'Sites web' };
+    const log = logEntry(node, `Créer un site : ${description.slice(0, 90)}`);
+    call.pending += 1;
+    setState('working', 'Création du site');
+    markAgent('sites', 'working', 'écrit le site…');
+    const projection = window.sceneProjection;
+    projection?.chantier('Création d’un site vitrine en direct');
+    let output;
+    try {
+      if (description.length < 4) throw new Error('Décrivez l’activité du site.');
+      const started = Date.now();
+      const response = await fetch('/api/sites', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ prompt: description, slug: String(args.adresse || '') }) });
+      if (!response.ok || !response.body) { const data = await response.json().catch(() => ({})); throw new Error(data.error || 'La création du site a échoué.'); }
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+      let site = null;
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        let i;
+        while ((i = buffer.indexOf('\n\n')) !== -1) {
+          const line = buffer.slice(0, i).split('\n').filter((l) => l.startsWith('data:')).map((l) => l.slice(5).trim()).join('');
+          buffer = buffer.slice(i + 2);
+          if (!line) continue;
+          let ev; try { ev = JSON.parse(line); } catch { continue; }
+          if (ev.type === 'progress') { projection?.progression(ev.chars); log.answer.textContent = `${ev.chars.toLocaleString('fr-FR')} caractères écrits…`; }
+          else if (ev.type === 'done') site = ev.site;
+          else if (ev.type === 'error') throw new Error(ev.error);
+        }
+      }
+      if (!site) throw new Error('La création du site a été interrompue.');
+      projection?.progression(99999);
+      const preview = await (await fetch(`/api/sites/${encodeURIComponent(site.id)}/apercu`, { credentials: 'same-origin' })).json().catch(() => ({}));
+      if (preview.html) projection?.site(site, preview.html);
+      const seconds = `${((Date.now() - started) / 1000).toFixed(0)} s`;
+      markAgent('sites', 'done', `site prêt en ${seconds}`);
+      log.item.className = '';
+      log.meta.textContent = seconds;
+      log.answer.textContent = `« ${site.title} » est en ligne : ${site.url}`;
+      output = { cree: true, titre: site.title, adresse: site.url, consigne: 'Annonce que le site est en ligne, donne son adresse et dis qu’on peut le modifier en continuant à écrire dans Mande-IA, menu Créer un site.' };
+    } catch (error) {
+      markAgent('sites', 'error', 'indisponible');
+      log.item.className = 'is-error';
+      log.answer.textContent = error.message;
+      output = { cree: false, erreur: error.message, consigne: 'Dis simplement pourquoi le site n’a pas pu être créé.' };
+    }
+    call.pending -= 1;
+    if (state.call === call && !call.pending) setState('live', 'En direct');
+    reply(call, callId, output);
+  }
+
+  async function runProjection(call, callId, rawArgs) {
+    if (!claimCall(call, callId)) return;
+    let args = {};
+    try { args = JSON.parse(rawArgs || '{}'); } catch {}
+    const log = logEntry({ id: 'projection', nom: 'Projection' }, args.question ? `Regarder : ${String(args.question).slice(0, 80)}` : 'Regarder l’écran');
+    call.pending += 1;
+    setState('working', 'Mande-IA regarde');
+    let output;
+    try {
+      output = await window.sceneProjection.regarder(args.question);
+      log.item.className = '';
+      log.meta.textContent = 'vu';
+      log.answer.textContent = output.analyse || output.nom || output.titre || output.consigne || 'Vu.';
+    } catch (error) {
+      log.item.className = 'is-error';
+      log.answer.textContent = error.message;
+      output = { erreur: error.message, consigne: 'Dis simplement que tu ne peux pas voir l’écran pour le moment.' };
+    }
+    call.pending -= 1;
+    if (state.call === call && !call.pending) setState('live', 'En direct');
+    reply(call, callId, output);
+  }
+
+  window.sceneEnDirect = () => Boolean(state.call?.startedAt && state.call.channel?.readyState === 'open');
+  window.sceneParler = (texte) => {
+    const call = state.call;
+    if (!window.sceneEnDirect()) return false;
+    send(call, { type: 'conversation.item.create', item: { type: 'message', role: 'user', content: [{ type: 'input_text', text: `[Écrit] ${texte}` }] } });
+    send(call, { type: 'response.create' });
+    montrer($('#said-user'), texte);
+    return true;
+  };
+
   function onEvent(call, data) {
     switch (data.type) {
       case 'input_audio_buffer.speech_started':
@@ -489,6 +594,8 @@
         if (data.item?.type === 'function_call' && data.item.name === 'consulter_drive') runDriveLire(call, data.item.call_id, data.item.arguments);
         if (data.item?.type === 'function_call' && data.item.name === 'consulter_gmail') runGmail(call, data.item.call_id, data.item.arguments);
         if (data.item?.type === 'function_call' && data.item.name === 'consulter_reseaux') runReseaux(call, data.item.call_id, data.item.arguments, false);
+        if (data.item?.type === 'function_call' && data.item.name === 'creer_site_vitrine') runSite(call, data.item.call_id, data.item.arguments);
+        if (data.item?.type === 'function_call' && data.item.name === 'regarder_projection') runProjection(call, data.item.call_id, data.item.arguments);
         if (data.item?.type === 'function_call' && data.item.name === 'rapport_pubs') runReseaux(call, data.item.call_id, data.item.arguments, true);
         break;
       case 'response.function_call_arguments.done':
@@ -620,8 +727,24 @@
   $('#full').addEventListener('click', onClick(toggleFullscreen));
   $('#lang').addEventListener('change', () => { $('#stat-lang').textContent = LANGS[$('#lang').value]; });
   ['wheel', 'touchstart', 'pointerdown'].forEach((type) => $('#log').addEventListener(type, stopDefile, { passive: true }));
+  $('#ask').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const field = $('#ask-text');
+    const texte = field.value.trim();
+    if (!texte) return;
+    field.value = '';
+    if (window.sceneParler(texte)) return;
+    montrer($('#said-user'), texte);
+    $('#said-ai').textContent = '';
+    const box = window.sceneProjection;
+    box.chat(texte);
+    try {
+      const reponse = await box.demander(texte, { titre: 'Mande-IA' });
+      montrer($('#said-ai'), reponse);
+    } catch (error) { notice(error.message); }
+  });
   document.addEventListener('keydown', (event) => {
-    if (event.target.closest('select') || event.repeat) return;
+    if (event.target.closest('select, input, textarea') || event.repeat) return;
     if (event.code === 'Space') { event.preventDefault(); toggleCall(); }
     else if (event.key === 'm' || event.key === 'M') toggleMute();
     else if (event.key === 'f' || event.key === 'F') toggleFullscreen();

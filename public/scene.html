@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
-  <link rel="stylesheet" href="/scene.css?v=5">
+  <link rel="stylesheet" href="/scene.css?v=6">
 </head>
 <body>
   <div class="hud" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
@@ -33,7 +33,20 @@
           <p class="vital vital-agents"><span>Agents</span><i><b id="vu-agents"></b></i><em id="vu-agents-val">0</em></p>
         </div>
       </section>
-      <section class="panel">
+      <section class="panel panel-fx" id="fx">
+        <h2>Explorateur <span>local</span></h2>
+        <div class="fx-actions">
+          <button class="fx-btn" id="fx-open" type="button">Dossier</button>
+          <button class="fx-btn" id="fx-files" type="button">Fichiers</button>
+          <button class="fx-btn" id="fx-cam" type="button">Caméra</button>
+        </div>
+        <p class="fx-path" id="fx-path">Ouvrez un dossier ou un disque de cet ordinateur.</p>
+        <ul class="fx-list" id="fx-list"></ul>
+        <p class="fx-note">Les fichiers restent sur cet ordinateur. Rien n’est envoyé sans « Analyser ». Les fichiers cachés et secrets (.env, clés) sont masqués.</p>
+        <input id="fx-input-dir" type="file" webkitdirectory multiple hidden>
+        <input id="fx-input-files" type="file" multiple hidden>
+      </section>
+      <section class="panel panel-services">
         <h2>Services</h2>
         <ul class="services" id="services"></ul>
       </section>
@@ -79,6 +92,18 @@
         <text class="orb-label" id="orb-label" x="500" y="514">EN ATTENTE</text>
         <g id="nodes"></g>
       </svg>
+      <div class="projection" id="projection" hidden>
+        <header class="proj-head">
+          <div><strong id="proj-title"></strong><small id="proj-sub"></small></div>
+          <button class="btn btn-proj" id="proj-analyse" type="button">Analyser avec Mande-IA</button>
+          <button class="btn btn-proj btn-close" id="proj-close" type="button" aria-label="Fermer la projection">Fermer (Échap)</button>
+        </header>
+        <div class="proj-body" id="proj-body"></div>
+        <div class="proj-answer" id="proj-answer" hidden>
+          <span class="who" id="proj-answer-who">Mande-IA</span>
+          <p id="proj-answer-text" aria-live="polite"></p>
+        </div>
+      </div>
     </section>
 
     <aside class="side side-right">
@@ -99,6 +124,10 @@
       <p class="line line-user"><span class="who">Instruction</span><span class="said" id="said-user">Appuyez sur Espace ou sur « Démarrer » pour parler à Mande-IA.</span></p>
       <p class="line line-ai"><span class="who">Mande-IA</span><span class="said" id="said-ai"></span></p>
     </div>
+    <form class="ask" id="ask" autocomplete="off">
+      <input id="ask-text" type="text" maxlength="1500" placeholder="Écrire à Mande-IA : une question, un site à créer, un code à expliquer…" aria-label="Écrire à Mande-IA">
+      <button class="btn" type="submit">Envoyer</button>
+    </form>
     <div class="controls">
       <label class="lang">Langue
         <select id="lang">
@@ -115,7 +144,8 @@
     <p class="notice" id="notice" hidden></p>
   </footer>
 
-  <script src="/scene.js?v=10"></script>
+  <script src="/scene-projection.js?v=1"></script>
+  <script src="/scene.js?v=11"></script>
   <script src="/scene-coeur.js?v=1"></script>
 </body>
 </html>
