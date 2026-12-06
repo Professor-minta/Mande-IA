@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0d0f12">
+  <title>API Mande-IA — documentation et clés pour développeurs</title>
+  <meta name="description" content="L'API Mande-IA : intégrez l'assistant IA en bambara, français et anglais dans vos sites, applications et bots. Compatible OpenAI, réponses en streaming.">
+  <link rel="canonical" href="https://ia.mintaservices.com/api">
+  <link rel="icon" href="/icons/mande-ia.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+  <link rel="stylesheet" href="/api.css?v=1">
+</head>
+<body>
+  <header class="top">
+    <a class="logo" href="/app"><img src="/icons/mande-ia.svg" alt="" width="30" height="30"><span>Mande-IA</span><em>API</em></a>
+    <nav>
+      <a href="#demarrer">Démarrer</a>
+      <a href="#reference">Référence</a>
+      <a href="#essayer">Essayer</a>
+      <a class="btn-ghost" href="/app">Ouvrir le chat</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <p class="tag"><span class="dot"></span>API publique · v1</p>
+      <h1>Mettez Mande-IA dans <span class="grad">vos applications</span></h1>
+      <p class="lead">Une seule route, compatible avec le format OpenAI. Réponses en bambara, en français ou en anglais, envoyées mot par mot en streaming. Pensée pour les petits réseaux d'Afrique de l'Ouest.</p>
+      <div class="hero-cta">
+        <a class="btn" href="#cles">Créer ma clé API</a>
+        <a class="btn-ghost" href="#reference">Lire la référence</a>
+      </div>
+      <div class="hero-code"><pre><code><span class="c-mute">$</span> curl https://ia.mintaservices.com/api/v1/chat/completions \
+  -H <span class="c-str">"Authorization: Bearer $MANDE_IA_KEY"</span> \
+  -H <span class="c-str">"Content-Type: application/json"</span> \
+  -d <span class="c-str">'{"model":"mande-ia-v3","messages":[{"role":"user","content":"I ni ce!"}]}'</span></code></pre></div>
+    </section>
+
+    <section id="cles" class="card">
+      <div class="card-head">
+        <div><h2>Vos clés API</h2><p class="muted" id="quota">Connectez-vous pour créer une clé.</p></div>
+      </div>
+      <div id="cles-invite" class="invite">
+        <p>Les clés sont liées à votre compte Mande-IA. Le quota du jour est partagé avec le chat.</p>
+        <a class="btn" href="/app?connexion">Se connecter sur Mande-IA</a>
+      </div>
+      <div id="cles-zone" hidden>
+        <form id="cle-form" class="row-form">
+          <input id="cle-nom" maxlength="40" placeholder="Nom de la clé (ex. Mon site, Bot WhatsApp)" aria-label="Nom de la clé">
+          <button class="btn" type="submit">Créer une clé</button>
+        </form>
+        <div id="cle-nouvelle" class="secret" hidden>
+          <p><strong>Copiez cette clé maintenant.</strong> Elle ne sera plus jamais affichée.</p>
+          <div class="secret-row"><code id="cle-texte"></code><button class="btn-ghost" id="cle-copier" type="button">Copier</button></div>
+        </div>
+        <ul id="cles-liste" class="keys"></ul>
+      </div>
+    </section>
+
+    <section id="demarrer">
+      <h2>Démarrer en 3 étapes</h2>
+      <ol class="steps">
+        <li><b>1</b><div><h3>Créez une clé</h3><p>Ci-dessus, connecté à votre compte. Gardez-la secrète : côté serveur, dans une variable d'environnement <code>MANDE_IA_KEY</code>.</p></div></li>
+        <li><b>2</b><div><h3>Envoyez des messages</h3><p><code>POST /api/v1/chat/completions</code> avec la liste des messages de la conversation.</p></div></li>
+        <li><b>3</b><div><h3>Affichez la réponse</h3><p>Ajoutez <code>"stream": true</code> pour recevoir le texte mot par mot, comme dans le chat.</p></div></li>
+      </ol>
+    </section>
+
+    <section id="reference">
+      <h2>Référence</h2>
+      <div class="ref">
+        <div class="endpoint"><span class="verb post">POST</span><code>/api/v1/chat/completions</code><p>Génère une réponse. Format compatible OpenAI.</p></div>
+        <div class="endpoint"><span class="verb get">GET</span><code>/api/v1/models</code><p>Liste les modèles accessibles à votre clé.</p></div>
+        <div class="endpoint"><span class="verb get">GET</span><code>/api/v1/usage</code><p>Requêtes utilisées aujourd'hui et quota restant.</p></div>
+      </div>
+
+      <h3>Authentification</h3>
+      <p>Chaque requête porte l'en-tête <code>Authorization: Bearer mia_…</code> (ou <code>X-API-Key: mia_…</code>). URL de base : <code>https://ia.mintaservices.com/api/v1</code>.</p>
+
+      <h3>Corps de la requête</h3>
+      <table>
+        <thead><tr><th>Champ</th><th>Type</th><th>Description</th></tr></thead>
+        <tbody>
+          <tr><td><code>model</code></td><td>texte</td><td><code>mande-ia-v3</code> (défaut), <code>mande-ia-rapide</code>, <code>mande-ia-souverain</code>, <code>mande-ia-pro</code> (Pro), ou un agent : <code>agent:developpeur</code>, <code>agent:bambara</code>, <code>agent:finance</code>…</td></tr>
+          <tr><td><code>messages</code></td><td>liste</td><td>Objets <code>{ role, content }</code>, rôle <code>user</code> ou <code>assistant</code>, le dernier est <code>user</code>. Les 12 derniers sont gardés.</td></tr>
+          <tr><td><code>stream</code></td><td>booléen</td><td><code>true</code> : réponse en Server-Sent Events, un morceau de texte par évènement, puis <code>data: [DONE]</code>.</td></tr>
+          <tr><td><code>language</code></td><td>texte</td><td><code>auto</code> (défaut), <code>bm</code>, <code>fr</code> ou <code>en</code>.</td></tr>
+        </tbody>
+      </table>
+
+      <h3>Exemples</h3>
+      <div class="tabs" role="tablist">
+        <button class="tab is-on" data-tab="js" role="tab">JavaScript (streaming)</button>
+        <button class="tab" data-tab="py" role="tab">Python</button>
+        <button class="tab" data-tab="openai" role="tab">SDK OpenAI</button>
+        <button class="tab" data-tab="rep" role="tab">Réponse</button>
+      </div>
+      <pre class="panel" data-panel="js"><code>const res = await fetch('https://ia.mintaservices.com/api/v1/chat/completions', {
+  method: 'POST',
+  headers: { Authorization: `Bearer ${process.env.MANDE_IA_KEY}`, 'Content-Type': 'application/json' },
+  body: JSON.stringify({ model: 'mande-ia-v3', stream: true, messages: [{ role: 'user', content: 'Explique le cloud en bambara.' }] })
+});
+const reader = res.body.getReader();
+const decoder = new TextDecoder();
+let buffer = '';
+while (true) {
+  const { value, done } = await reader.read();
+  if (done) break;
+  buffer += decoder.decode(value, { stream: true });
+  const events = buffer.split('\n\n'); buffer = events.pop();
+  for (const e of events) {
+    const data = e.replace(/^data: /, '');
+    if (data === '[DONE]') continue;
+    process.stdout.write(JSON.parse(data).choices?.[0]?.delta?.content || '');
+  }
+}</code></pre>
+      <pre class="panel" data-panel="py" hidden><code>import os, requests
+
+r = requests.post(
+    "https://ia.mintaservices.com/api/v1/chat/completions",
+    headers={"Authorization": f"Bearer {os.environ['MANDE_IA_KEY']}"},
+    json={"model": "mande-ia-v3", "language": "fr",
+          "messages": [{"role": "user", "content": "Trois idées de business à Ségou ?"}]},
+    timeout=120,
+)
+print(r.json()["choices"][0]["message"]["content"])</code></pre>
+      <pre class="panel" data-panel="openai" hidden><code>import OpenAI from 'openai';
+
+const client = new OpenAI({ apiKey: process.env.MANDE_IA_KEY, baseURL: 'https://ia.mintaservices.com/api/v1' });
+const stream = await client.chat.completions.create({
+  model: 'agent:bambara', stream: true,
+  messages: [{ role: 'user', content: 'Traduis : bonjour, comment vas-tu ?' }]
+});
+for await (const chunk of stream) process.stdout.write(chunk.choices[0]?.delta?.content || '');</code></pre>
+      <pre class="panel" data-panel="rep" hidden><code>{
+  "id": "chatcmpl-8f1c…",
+  "object": "chat.completion",
+  "model": "mande-ia-v3",
+  "choices": [{ "index": 0, "finish_reason": "stop",
+    "message": { "role": "assistant", "content": "I ni ce ! N bɛ se ka i dɛmɛ cogo di ?" } }],
+  "usage": { "requests_today": 3, "daily_limit": 5 }
+}</code></pre>
+
+      <h3>Limites et erreurs</h3>
+      <table>
+        <thead><tr><th>Code</th><th>Signification</th></tr></thead>
+        <tbody>
+          <tr><td><code>401</code></td><td>Clé absente, invalide ou révoquée.</td></tr>
+          <tr><td><code>400</code></td><td>Modèle inconnu ou messages mal formés.</td></tr>
+          <tr><td><code>429</code></td><td>Quota du jour atteint (même quota que le chat : gratuit ou Pro), ou plus de 20 requêtes par minute pour une clé.</td></tr>
+          <tr><td><code>502</code></td><td>Modèle momentanément indisponible : réessayez.</td></tr>
+        </tbody>
+      </table>
+      <p class="muted">Erreurs au format <code>{ "error": { "message", "type" } }</code>. Plus de requêtes par jour : <a href="/paiement">passez au plan Pro</a>.</p>
+    </section>
+
+    <section id="essayer" class="card">
+      <div class="card-head"><div><h2>Essayer en direct</h2><p class="muted">Collez votre clé : elle reste dans cette page, rien n'est enregistré.</p></div></div>
+      <form id="essai" class="essai">
+        <div class="row-form">
+          <input id="essai-cle" type="password" placeholder="mia_…" autocomplete="off" aria-label="Clé API">
+          <select id="essai-modele" aria-label="Modèle">
+            <option value="mande-ia-v3">mande-ia-v3</option>
+            <option value="mande-ia-rapide">mande-ia-rapide</option>
+            <option value="agent:bambara">agent:bambara</option>
+            <option value="agent:developpeur">agent:developpeur</option>
+          </select>
+        </div>
+        <textarea id="essai-texte" rows="3" aria-label="Message">I ni ce ! Explique-moi ce qu'est une API, simplement.</textarea>
+        <div class="row-form"><button class="btn" type="submit" id="essai-go">Envoyer</button><span class="muted" id="essai-etat"></span></div>
+        <div class="sortie" id="essai-sortie" aria-live="polite"></div>
+      </form>
+    </section>
+  </main>
+
+  <footer class="pied">
+    <span>© Minta Services · Ségou, Mali</span>
+    <a href="/app">Chat</a><a href="/services">Services</a><a href="/conditions">Conditions</a><a href="https://github.com/Professor-minta/Mande-IA" target="_blank" rel="noopener">GitHub</a>
+  </footer>
+  <script src="/api.js?v=1" defer></script>
+</body>
+</html>

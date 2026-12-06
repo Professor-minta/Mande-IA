@@ -101,6 +101,20 @@ Le fichier `.env` ne doit **jamais** être envoyé sur GitHub. Voir [SECURITY.md
 
 ---
 
+## Chat et API séparés
+
+| Route | Rôle |
+|---|---|
+| `/app` | Le chat Mande-IA (même interface que `/`, adresse à partager) |
+| `/api` | Documentation de l'API, création et révocation des clés, essai en direct |
+| `/api/v1/chat/completions` | Réponse de Mande-IA, format OpenAI, `"stream": true` pour le mot à mot |
+| `/api/v1/models` | Modèles accessibles à la clé |
+| `/api/v1/usage` | Quota du jour |
+
+Les clés (`mia_…`) sont créées par chaque utilisateur connecté sur `/api`, 5 au plus. Seule leur empreinte SHA-256 est gardée dans la table `api_keys`. L'API partage le quota du jour du compte (gratuit ou Pro) et limite chaque clé à 20 requêtes par minute. Le SDK OpenAI fonctionne avec `baseURL: 'https://ia.mintaservices.com/api/v1'`.
+
+---
+
 ## Mise en production (aaPanel)
 
 Mande-IA tourne comme **Node.js Project** dans aaPanel (Website → Node.js Project). Réglages du projet :
