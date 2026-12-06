@@ -170,13 +170,22 @@ node scripts/whatsapp.js test             # simule un message « menu » depuis 
 
 ## Mode scène (démonstrations en public)
 
-`https://ia.mintaservices.com/scene` affiche Mande-IA en grand, pour un projecteur ou un écran d'ordinateur. Au centre, Mande-IA réagit à la voix. Autour, ses 9 agents spécialistes : Stratège, Historien, Chercheur, Bambara, Tech, Marketing, Finance, Rédacteur et Agriculture.
+`https://ia.mintaservices.com/scene` affiche Mande-IA en grand, pour un projecteur ou un écran d'ordinateur. Au centre, Mande-IA réagit à la voix. Autour, ses 13 agents spécialistes : Stratège, Historien, Chercheur, Bambara, Formateur, Tech, Marketing, Finance, Rédacteur, Agriculture, Développeur, Sites web et Données.
 
 Pendant l'appel en direct, Mande-IA choisit l'agent adapté et lui confie la tâche avec l'outil `consulter_agent`. Le serveur fait travailler cet agent (Claude, avec son propre rôle, `connectors/scene.js`), puis Mande-IA lit sa réponse à voix haute. À l'écran, le public voit l'agent s'allumer, le journal des agents se remplir, et le texte de l'instruction et de la réponse.
 
 - Réservé aux comptes Pro : connectez-vous sur ia.mintaservices.com avec un compte Pro, puis ouvrez `/scene` dans le même navigateur. Pour activer Pro sur votre compte : `sudo -u www node scripts/pro.js activer EMAIL JOURS MINUTES`.
 - Touches : **Espace** pour démarrer ou raccrocher, **M** pour couper le micro, **F** pour le plein écran.
 - Un appel dure 15 minutes au plus. Relancez pour continuer.
+
+### Explorateur, projection, sites en direct et chat écrit
+
+- **Explorateur local** (colonne de gauche) : « Dossier » ouvre un dossier ou un disque de l'ordinateur qui projette (Chrome et Edge ; ailleurs, le navigateur demande de choisir un dossier), « Fichiers » ouvre des fichiers, « Caméra » projette la webcam. Tout se passe dans le navigateur : rien ne quitte l'ordinateur sans « Analyser ». Les fichiers cachés et secrets (`.env`, clés) et les dossiers `node_modules`/`.git` sont masqués. On peut aussi glisser un fichier sur la scène.
+- **Projection** : photo, vidéo, audio, PDF ou code s'affichent au centre. « Analyser avec Mande-IA » envoie la photo, le PDF ou l'image actuelle de la vidéo ou de la caméra à `/api/ai/stream` (Gemini, sinon Claude) et la réponse s'écrit mot à mot. Pendant l'appel, le bouton demande à la voix d'expliquer l'écran, et Mande-IA peut le faire tout seul avec l'outil `regarder_projection` (« Qu'est-ce que tu vois ? »).
+- **Agent Développeur** : son explication est lue, son code s'affiche à l'écran ligne par ligne.
+- **Agent Sites web** + outil `creer_site_vitrine` : « Crée un site pour la boutique d'Awa à Ségou » crée un vrai site avec le créateur de sites (compte de la personne connectée), montre sa construction puis l'aperçu, et Mande-IA annonce l'adresse nom.mintaservices.com.
+- **Agent Données** : explique la collecte et la valeur des données (`connaissances/valeur-des-donnees.md`) et affiche les vrais chiffres de Data-Collections, lus sur `DATA_COLLECTIONS_URL` (par défaut `http://127.0.0.1:3003`).
+- **Chat écrit** : le champ sous la transcription envoie une question tapée. Pendant l'appel, Mande-IA y répond à voix haute ; sans appel, la réponse s'écrit mot à mot dans la projection.
 
 ### Enregistrer dans Google Drive
 
