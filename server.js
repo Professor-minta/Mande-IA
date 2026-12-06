@@ -87,6 +87,16 @@ setInterval(purgeOldRecords, 24 * 60 * 60 * 1000).unref();
 
 app.set('trust proxy', 1);
 app.use(helmet({ contentSecurityPolicy: false, crossOriginEmbedderPolicy: false, crossOriginOpenerPolicy: { policy: 'same-origin-allow-popups' } }));
+const SITE_ORIGINS = new Set(String(process.env.CORS_ORIGINS || 'https://mintaservices.com,https://www.mintaservices.com').split(',').map((o) => o.trim().replace(/\/+$/, '')).filter(Boolean));
+const CORS_PATHS = new Set(['/api/ai/stream', '/api/health', '/api/commandes/catalogue', '/api/parrainage']);
+app.use((req, res, next) => {
+  const origin = req.get('origin');
+  if (!origin || !SITE_ORIGINS.has(origin) || !CORS_PATHS.has(req.path)) return next();
+  res.set({ 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Credentials': 'true', 'Cross-Origin-Resource-Policy': 'same-site', Vary: 'Origin' });
+  if (req.method !== 'OPTIONS') return next();
+  res.set({ 'Access-Control-Allow-Methods': 'GET, POST', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '86400' });
+  return res.sendStatus(204);
+});
 app.use(express.json({ limit: '1mb', verify: (req, res, buffer) => { if (isWebhookPath(req.originalUrl)) req.rawBody = buffer; }}));
 app.use(express.urlencoded({ extended: false }));
 app.use(session({ store: new (SQLiteStoreFactory(session))({ db: 'sessions.db', dir: DATA_DIR }), secret: SESSION_SECRET, proxy: true, resave: false, saveUninitialized: false, cookie: { httpOnly: true, secure: 'auto', sameSite: 'lax', maxAge: 30 * 24 * 60 * 60 * 1000 } }));

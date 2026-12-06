@@ -2210,9 +2210,11 @@ function handleModeParam() {
   const mode = params.get('mode');
   const ref = String(params.get('ref') || '').trim().toLowerCase();
   if (/^[a-z0-9]{4,16}$/.test(ref) && !savedRef()) store.set(REF_KEY, `${ref}.${Date.now()}`);
-  if (!mode && !ref) return;
+  const texte = String(params.get('texte') || '').trim().slice(0, 1500);
+  if (!mode && !ref && !texte) return;
   history.replaceState(null, '', location.pathname);
   if (mode === 'site') setComposeMode('site', { focus: false });
+  if (texte && (!mode || mode === 'site')) { const prompt = $('#prompt'); prompt.value = texte; prompt.dispatchEvent(new Event('input', { bubbles: true })); }
   if (['domaine', 'vps', 'hebergement', 'email'].includes(mode)) openOrder(mode).catch(() => {});
   if (mode === 'affiliation') showView('affiliation');
 }

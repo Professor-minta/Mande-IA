@@ -6,6 +6,21 @@ const { fichesCours } = require('./cours');
 const DOSSIER = path.join(__dirname, '..', 'connaissances');
 const LIMITE = 12000;
 const RELIRE_MS = 60 * 1000;
+const CATALOGUE = path.join(__dirname, 'catalogue.json');
+const fcfa = (n) => `${Number(n).toLocaleString('fr-FR').replace(/\u202f|\u00a0/g, ' ')} FCFA`;
+
+function ficheCatalogue() {
+  let catalogue;
+  try { catalogue = JSON.parse(fs.readFileSync(CATALOGUE, 'utf8')); } catch { return null; }
+  const lignes = [];
+  for (const offre of Object.values(catalogue)) {
+    lignes.push(`## ${offre.titre}`, offre.description || '');
+    for (const e of offre.extensions || []) lignes.push(`- ${e.id} : ${fcfa(e.prix)} par an`);
+    for (const f of offre.formules || []) lignes.push(`- ${f.nom} : ${fcfa(f.prix)} par ${f.periode}`);
+  }
+  lignes.push('', 'Commande dans Mande-IA, menu « Domaines et serveurs », ou sur https://ia.mintaservices.com/services. Minta Services confirme la disponibilité et le prix sur WhatsApp, puis livre. Paiement par Orange Money, Moov ou Wave.');
+  return { titre: 'Prix Minta Services : domaines, hébergement, VPS et e-mails (FCFA)', corps: lignes.filter((l, i, a) => l || a[i - 1]).join('\n'), mots: ['prix', 'tarif', 'tarifs', 'combien', 'cout', 'coute', 'domaine', 'nom de domaine', 'hebergement', 'heberger', 'vps', 'serveur', 'email', 'e-mail', 'mail pro', 'email pro', 'e-mail professionnel', 'gmail pro', 'google workspace', 'wordpress', '.com', '.ml', '.africa'] };
+}
 
 let cache = { lu: 0, fiches: [] };
 
@@ -34,7 +49,8 @@ function fiches() {
       try { return lireFiche(nom); } catch (erreur) { console.error(`Connaissance ${nom} illisible :`, erreur.message); return null; }
     }).filter(Boolean);
   } catch {}
-  for (const f of fichesCours()) {
+  const catalogue = ficheCatalogue();
+  for (const f of catalogue ? [...fichesCours(), catalogue] : fichesCours()) {
     const mots = f.mots.map((m) => simple(m).trim());
     liste.push({ titre: f.titre, corps: f.corps, mots, motifs: mots.map((m) => new RegExp(`(^|[^a-z0-9])${echapper(m)}`)) });
   }
