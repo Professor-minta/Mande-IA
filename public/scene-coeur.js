@@ -25,6 +25,22 @@
     { r: 222, aplat: 0.52, angle: -2.3, vitesse: -0.06, tete: 1.2, allure: -0.45 }
   ];
   const ondes = [];
+  const visage = (() => {
+    const pts = [];
+    for (let i = 0; i < 420; i += 1) {
+      const u = alea() * 2 - 1;
+      const a = alea() * TAU;
+      const r = Math.sqrt(1 - u * u);
+      const x = r * Math.cos(a);
+      const z = r * Math.sin(a);
+      const y = u;
+      const front = z > 0.25 && Math.abs(x) < 0.82 && y > -0.62 && y < 0.78;
+      pts.push({ x: x * 122, y: y * 168 + (y > 0.4 ? -(y - 0.4) * 30 * (1 - Math.abs(x)) : 0), z: z * 112, t: 0.6 + alea() * 1.4, fort: front ? 0.55 : 1 });
+    }
+    return pts;
+  })();
+  const motifs = [];
+  for (let k = -3; k <= 3; k += 1) motifs.push({ x: k * 14, y: -122 + Math.abs(k) * 6 });
 
   let ech = 1;
   let cx = 0;
@@ -36,6 +52,9 @@
   let rotation = 0;
   let dernier = 0;
   let derniereOnde = 0;
+  let clin = 0;
+  let prochainClin = 2500;
+  let bouche = 0;
 
   function mesurer() {
     const dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -74,7 +93,7 @@
     c.globalCompositeOperation = 'lighter';
 
     const halo = c.createRadialGradient(cx, cy, 90 * ech, cx, cy, (250 + niveau * 90) * ech);
-    halo.addColorStop(0, rgba(teinte, 0.2 + niveau * 0.3));
+    halo.addColorStop(0, rgba(teinte, (0.2 + niveau * 0.3) * (document.body.dataset.forme === 'visage' ? 0.55 : 1)));
     halo.addColorStop(0.45, rgba(teinte, 0.07 + niveau * 0.1));
     halo.addColorStop(1, rgba(teinte, 0));
     c.fillStyle = halo;
@@ -105,6 +124,7 @@
       c.stroke();
     }
 
+    const discret = document.body.dataset.forme === 'visage' ? 0.35 : 1;
     for (const o of orbites) {
       const angle = o.angle + rotation * o.vitesse * 6;
       const cos = Math.cos(angle);
@@ -114,7 +134,7 @@
         const y = Math.sin(t) * o.r * o.aplat;
         return [cx + (x * cos - y * sin) * ech, cy + (x * sin + y * cos) * ech];
       };
-      c.strokeStyle = rgba(teinte, 0.16 + niveau * 0.14);
+      c.strokeStyle = rgba(teinte, (0.16 + niveau * 0.14) * discret);
       c.lineWidth = 1.2 * ech;
       c.beginPath();
       c.ellipse(cx, cy, o.r * ech, o.r * o.aplat * ech, angle, 0, TAU);
@@ -124,7 +144,7 @@
       for (let k = 0; k < 26; k += 1) {
         const [x1, y1] = lieu(tete - sens * k * 0.035);
         const [x2, y2] = lieu(tete - sens * (k + 1) * 0.035);
-        c.strokeStyle = rgba(teinte, (1 - k / 26) * (0.5 + niveau * 0.5));
+        c.strokeStyle = rgba(teinte, (1 - k / 26) * (0.5 + niveau * 0.5) * discret);
         c.lineWidth = (3.2 - k * 0.1) * ech;
         c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke();
       }
@@ -148,7 +168,8 @@
       const z = p.y * gonfle * sb + z0 * cb;
       return [cx + x * ech, cy + y * 0.86 * ech, z];
     };
-    for (const p of points) {
+    if (document.body.dataset.forme === 'visage') dessinerVisage(temps, dt, m);
+    else for (const p of points) {
       const [x, y, z] = projeter(p, 1 + niveau * 0.1 + 0.02 * Math.sin(temps / 900 + p.phase));
       const pres = (z + 230) / 460;
       const couleur = p.mali || teinte;
@@ -163,9 +184,10 @@
     c.font = `500 ${corps}px "JetBrains Mono", ui-monospace, monospace`;
     c.textBaseline = 'middle';
     const pris = [];
-    for (const mot of ech < 0.5 ? [] : mots.map((mot) => ({ mot, lieu: projeter(mot, 1.04) })).sort((a, b) => b.lieu[2] - a.lieu[2])) {
+    const rayonMots = document.body.dataset.forme === 'visage' ? 200 : 150;
+    for (const mot of ech < 0.5 || document.body.dataset.mots === '0' ? [] : mots.map((mot) => ({ mot, lieu: projeter(mot, 1.04) })).sort((a, b) => b.lieu[2] - a.lieu[2])) {
       const [x, y, z] = mot.lieu;
-      if (z < 30 || Math.hypot(x - cx, y - cy) < 150 * ech) continue;
+      if (z < 30 || Math.hypot(x - cx, y - cy) < rayonMots * ech) continue;
       const droite = x >= cx;
       if (pris.some((p) => p.droite === droite && Math.abs(p.y - y) < corps * 1.5)) continue;
       pris.push({ droite, y });
@@ -178,6 +200,166 @@
       c.textAlign = droite ? 'left' : 'right';
       c.fillStyle = `rgba(232, 241, 255, ${0.92 * pres})`;
       c.fillText(mot.mot.texte, x + (droite ? 19 : -19) * ech, y);
+    }
+  }
+
+  function dessinerVisage(temps, dt, m) {
+    const lacet = 0.32 * Math.sin(temps / 2600) + 0.08 * Math.sin(temps / 900);
+    const tangage = 0.05 * Math.sin(temps / 1700) + (m === 'voix' ? niveau * 0.07 * Math.sin(temps / 160) : 0);
+    const cl = Math.cos(lacet);
+    const sl = Math.sin(lacet);
+    const ct = Math.cos(tangage);
+    const st = Math.sin(tangage);
+    const proj = (x, y, z) => {
+      const x1 = x * cl + z * sl;
+      const z1 = -x * sl + z * cl;
+      const y1 = y * ct - z1 * st;
+      const z2 = y * st + z1 * ct;
+      return [cx + x1 * ech, cy - 10 * ech + y1 * ech, z2];
+    };
+    const surface = (x, y) => { const nx = x / 122; const ny = y / 168; return Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny)) * 112 + 4; };
+    const sur = (x, y) => proj(x, y, surface(x, y));
+
+    for (const p of visage) {
+      const [x, y, z] = proj(p.x, p.y, p.z);
+      const pres = (z + 120) / 240;
+      c.fillStyle = rgba(teinte, (0.08 + pres * 0.55) * p.fort * (0.8 + niveau * 0.3));
+      c.beginPath();
+      c.arc(x, y, p.t * (0.5 + pres * 0.8) * ech, 0, TAU);
+      c.fill();
+    }
+
+    c.strokeStyle = rgba(teinte, 0.5 + niveau * 0.3);
+    c.lineWidth = 1.6 * ech;
+    c.beginPath();
+    for (let k = 0; k <= 64; k += 1) {
+      const t = (k / 64) * TAU;
+      const yy = Math.cos(t) * 168;
+      const xx = Math.sin(t) * 122 * (yy > 60 ? 1 - (yy - 60) / 420 : 1);
+      const px = cx + xx * ech;
+      const py = cy - 10 * ech + yy * ct * ech;
+      if (k) c.lineTo(px, py); else c.moveTo(px, py);
+    }
+    c.stroke();
+    c.lineWidth = 1 * ech;
+    for (let ligne = -150; ligne <= 150; ligne += 22) {
+      c.strokeStyle = rgba(teinte, 0.07 + niveau * 0.05);
+      c.beginPath();
+      const lim = 122 * Math.sqrt(Math.max(0, 1 - (ligne / 168) ** 2)) * 0.96;
+      let premier = true;
+      for (let x = -lim; x <= lim; x += 8) {
+        const [px, py, pz] = sur(x, ligne);
+        if (pz < 0) { premier = true; continue; }
+        if (premier) c.moveTo(px, py); else c.lineTo(px, py);
+        premier = false;
+      }
+      c.stroke();
+    }
+
+    if (temps > prochainClin) { clin = 1; prochainClin = temps + 2600 + alea() * 3200; }
+    clin = Math.max(0, clin - dt * 7);
+    const ouvert = m === 'agents' ? 0.35 : 1 - Math.sin(Math.min(1, clin) * Math.PI) * 0.92;
+    const eclatOeil = 0.6 + niveau * 0.4;
+    for (const cote of [-1, 1]) {
+      const ox = cote * 46;
+      const oy = -26;
+      c.strokeStyle = rgba(teinte, 0.9);
+      c.lineWidth = 2.2 * ech;
+      c.beginPath();
+      for (let k = 0; k <= 20; k += 1) {
+        const t = k / 20;
+        const [px, py] = sur(ox + (t - 0.5) * 50, oy - Math.sin(t * Math.PI) * 11 * ouvert);
+        if (k) c.lineTo(px, py); else c.moveTo(px, py);
+      }
+      for (let k = 20; k >= 0; k -= 1) {
+        const t = k / 20;
+        const [px, py] = sur(ox + (t - 0.5) * 50, oy + Math.sin(t * Math.PI) * 8 * ouvert);
+        c.lineTo(px, py);
+      }
+      c.stroke();
+      const regard = m === 'agents' ? Math.sin(temps / 220) * 14 : Math.sin(temps / 1900) * 5;
+      const [ix, iy] = sur(ox + regard, oy);
+      const g = c.createRadialGradient(ix, iy, 0, ix, iy, 18 * ech);
+      g.addColorStop(0, `rgba(255, 255, 255, ${0.95 * ouvert})`);
+      g.addColorStop(0.3, rgba(teinte, 0.9 * ouvert * eclatOeil));
+      g.addColorStop(1, rgba(teinte, 0));
+      c.fillStyle = g;
+      c.beginPath(); c.arc(ix, iy, 18 * ech, 0, TAU); c.fill();
+      c.strokeStyle = rgba(teinte, 0.55);
+      c.lineWidth = 1.6 * ech;
+      c.beginPath();
+      const leve = niveau * 9 + (m === 'agents' ? 6 : 0);
+      for (let k = 0; k <= 12; k += 1) {
+        const t = k / 12;
+        const [px, py] = sur(ox + (t - 0.5) * 56, oy - 22 - leve - Math.sin(t * Math.PI) * 6 + cote * (t - 0.5) * 4);
+        if (k) c.lineTo(px, py); else c.moveTo(px, py);
+      }
+      c.stroke();
+    }
+
+    c.strokeStyle = rgba(teinte, 0.45);
+    c.lineWidth = 1.4 * ech;
+    c.beginPath();
+    const [n1x, n1y] = sur(0, -8);
+    const [n2x, n2y] = sur(0, 36);
+    const [n3x, n3y] = sur(-10, 44);
+    const [n4x, n4y] = sur(10, 44);
+    c.moveTo(n1x, n1y); c.lineTo(n2x, n2y); c.moveTo(n3x, n3y); c.lineTo(n2x, n2y); c.lineTo(n4x, n4y);
+    c.stroke();
+
+    const parle = m === 'voix' ? niveau : m === 'micro' ? niveau * 0.15 : 0;
+    const voulu = parle * (0.55 + 0.45 * Math.abs(Math.sin(temps / 95)));
+    bouche += (voulu - bouche) * Math.min(1, dt * 18);
+    const ouv = 2 + bouche * 30;
+    const larg = 66 + bouche * 10;
+    const lev = (sign) => {
+      const pts = [];
+      for (let k = 0; k <= 24; k += 1) {
+        const t = k / 24;
+        const arc = Math.sin(t * Math.PI);
+        pts.push(sur((t - 0.5) * larg, 84 + sign * arc * ouv * (sign < 0 ? 0.55 : 1) + (sign < 0 ? -arc * 2 : 0)));
+      }
+      return pts;
+    };
+    const haut = lev(-1);
+    const bas = lev(1);
+    c.fillStyle = rgba(teinte, 0.12 + bouche * 0.35);
+    c.beginPath();
+    haut.forEach(([x, y], k) => (k ? c.lineTo(x, y) : c.moveTo(x, y)));
+    for (let k = bas.length - 1; k >= 0; k -= 1) c.lineTo(bas[k][0], bas[k][1]);
+    c.closePath();
+    c.fill();
+    c.strokeStyle = rgba(teinte, 0.95);
+    c.lineWidth = 2.2 * ech;
+    c.stroke();
+    if (bouche > 0.05) {
+      c.strokeStyle = 'rgba(255, 255, 255, .85)';
+      c.lineWidth = 1.4 * ech;
+      c.beginPath();
+      for (let k = 0; k <= 30; k += 1) {
+        const t = k / 30;
+        const [px, py] = sur((t - 0.5) * (larg - 14), 84 + Math.sin(t * 22 + temps / 60) * ouv * 0.32 * Math.sin(t * Math.PI));
+        if (k) c.lineTo(px, py); else c.moveTo(px, py);
+      }
+      c.stroke();
+    }
+
+    c.fillStyle = 'rgba(252, 209, 22, .85)';
+    for (const mo of motifs) {
+      const [px, py, pz] = sur(mo.x, mo.y);
+      if (pz < 0) continue;
+      c.beginPath();
+      c.moveTo(px, py - 4 * ech); c.lineTo(px + 4 * ech, py); c.lineTo(px, py + 4 * ech); c.lineTo(px - 4 * ech, py);
+      c.fill();
+    }
+    for (const cote of [-1, 1]) {
+      c.strokeStyle = 'rgba(252, 209, 22, .55)';
+      c.lineWidth = 1.4 * ech;
+      for (let k = 0; k < 3; k += 1) {
+        const [ax, ay] = sur(cote * 70, 26 + k * 11);
+        const [bx, by] = sur(cote * 88, 22 + k * 11);
+        c.beginPath(); c.moveTo(ax, ay); c.lineTo(bx, by); c.stroke();
+      }
     }
   }
 

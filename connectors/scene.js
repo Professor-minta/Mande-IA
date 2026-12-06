@@ -1,3 +1,5 @@
+const os = require('os');
+const fs = require('fs');
 const { PRESENTATION_MINTA } = require('./minta');
 const rateLimit = require('express-rate-limit');
 const { connaissancesPour } = require('./connaissances');
@@ -151,6 +153,26 @@ function setupScene(app, { getUser, isPro }) {
   const limit = rateLimit({ windowMs: 15 * 60 * 1000, limit: 80, standardHeaders: true, legacyHeaders: false });
 
   app.get('/api/scene/donnees', async (req, res) => res.set('Cache-Control', 'no-store').json({ stats: await statsDonnees() }));
+
+  app.get('/api/scene/systeme', async (req, res) => {
+    const user = req.session.userId ? getUser(req.session.userId) : null;
+    if (!isPro(user)) return res.status(403).json({ error: 'Réservé aux comptes Pro.' });
+    const coeurs = os.cpus().length || 1;
+    const total = os.totalmem();
+    let disque = null;
+    try { const d = await fs.promises.statfs('/'); disque = 1 - d.bavail / d.blocks; } catch {}
+    res.set('Cache-Control', 'no-store').json({
+      cpu: Math.min(1, os.loadavg()[0] / coeurs),
+      ram: total ? 1 - os.freemem() / total : null,
+      disque,
+      coeurs,
+      ramGo: Math.round(total / 1073741824 * 10) / 10,
+      serveurDepuis: Math.round(os.uptime()),
+      appDepuis: Math.round(process.uptime()),
+      appMo: Math.round(process.memoryUsage().rss / 1048576),
+      node: process.version
+    });
+  });
 
   app.get('/api/scene/agents', (req, res) => res.json({ agents: AGENTS.map(({ id, nom, role }) => ({ id, nom, role })) }));
 
