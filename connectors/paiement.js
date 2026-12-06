@@ -291,4 +291,4 @@ function setupPayments(app, { db, getUser, now, id }) {
   });
 }
 
-module.exports = { setupPayments, migrate, isPro, makeActivator, PLANS, PRO_DAILY_QUESTIONS };
+module.exports = { setupPayments, migrate, isPro, manualInfo, makeActivator, PLANS, PRO_DAILY_QUESTIONS };

@@ -13,7 +13,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&display=swap">
-    <link rel="stylesheet" href="/style.css?v=30">
+    <link rel="stylesheet" href="/style.css?v=31">
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -90,6 +90,16 @@
       <symbol id="i-phone-down" viewBox="0 0 24 24"><path d="M3.5 13.5c4.7-4.3 12.3-4.3 17 0l-1.9 2.6-3.4-1.2-.3-2.3a10 10 0 0 0-5.8 0l-.3 2.3-3.4 1.2z"/></symbol>
       <symbol id="i-phone" viewBox="0 0 24 24"><path d="M6.6 3.5h2.6l1.5 4-1.9 1.3a11 11 0 0 0 6.4 6.4l1.3-1.9 4 1.5v2.6a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 4.6 5.7a2 2 0 0 1 2-2.2z"/></symbol>
       <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M12 3.5 13.8 9a2 2 0 0 0 1.2 1.2l5.5 1.8-5.5 1.8a2 2 0 0 0-1.2 1.2L12 20.5 10.2 15A2 2 0 0 0 9 13.8L3.5 12 9 10.2A2 2 0 0 0 10.2 9z"/></symbol>
+      <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/></symbol>
+      <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.4 3.6 5.2 3.6 8.5s-1.2 6.1-3.6 8.5c-2.4-2.4-3.6-5.2-3.6-8.5S9.6 5.9 12 3.5z"/></symbol>
+      <symbol id="i-server" viewBox="0 0 24 24"><rect x="4" y="4.5" width="16" height="6" rx="2"/><rect x="4" y="13.5" width="16" height="6" rx="2"/><path d="M8 7.5h.01M8 16.5h.01M12 7.5h4M12 16.5h4"/></symbol>
+      <symbol id="i-moon" viewBox="0 0 24 24"><path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/></symbol>
+      <symbol id="i-translate" viewBox="0 0 24 24"><path d="M4 5.5h9M8.5 4v1.5c0 4-2 7-4.5 8.5M6 9.5c1 2 3 3.5 5.5 4.5"/><path d="m12.5 20 3.5-8.5 3.5 8.5M13.7 17.2h4.6"/></symbol>
+      <symbol id="i-logout" viewBox="0 0 24 24"><path d="M14 4.5H6.5A1.5 1.5 0 0 0 5 6v12a1.5 1.5 0 0 0 1.5 1.5H14M10 12h10M16.5 8.5 20 12l-3.5 3.5"/></symbol>
+      <symbol id="i-edit" viewBox="0 0 24 24"><path d="M12 5H6.5A1.5 1.5 0 0 0 5 6.5v11A1.5 1.5 0 0 0 6.5 19h11a1.5 1.5 0 0 0 1.5-1.5V12"/><path d="M17.5 4.5a1.8 1.8 0 0 1 2.5 2.5L12.5 14.5l-3.5 1 1-3.5z"/></symbol>
+      <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9.5 6 6 6-6"/></symbol>
+      <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 7.5 4.5 12 9 16.5"/><path d="M4.5 12h10a5 5 0 0 1 0 10H12"/></symbol>
+      <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></symbol>
       <symbol id="i-whatsapp" viewBox="0 0 24 24"><path d="M4 20l1.2-4A8 8 0 1 1 8.3 19z"/><path d="M9 8.5c0 3.4 3 6.5 6.5 6.5l1-1.5-2-1-1 .8c-1-.4-2-1.4-2.5-2.5l.8-1-1-2z"/></symbol>
     </svg>
 
@@ -99,12 +109,18 @@
           <img src="/icons/mande-ia.svg" alt="" width="36" height="36">
           <span>Mande-IA</span>
         </a>
-        <button class="menu-item" id="menu-new" type="button"><svg><use href="#i-plus"/></svg><span>Nouvelle discussion</span></button>
-        <button class="tab" data-target="home" aria-current="page"><svg><use href="#i-home"/></svg><span>Accueil</span></button>
-        <button class="tab" data-target="conversations"><svg><use href="#i-chats"/></svg><span>Conversations</span></button>
-        <button class="tab" data-target="discover"><svg><use href="#i-compass"/></svg><span>Découvrir</span></button>
-        <button class="tab" data-target="settings"><svg><use href="#i-gear"/></svg><span>Paramètres</span></button>
-        <button class="rail-account account-button" type="button"><svg><use href="#i-user"/></svg><span class="account-label">Se connecter</span></button>
+        <button class="side-item" id="menu-new" type="button"><svg><use href="#i-edit"/></svg><span>Nouvelle discussion</span></button>
+        <button class="side-item" id="menu-search" type="button" aria-expanded="false" aria-controls="side-search"><svg><use href="#i-search"/></svg><span>Rechercher</span></button>
+        <label class="side-search" id="side-search" hidden><svg><use href="#i-search"/></svg><input id="side-search-input" type="search" placeholder="Rechercher une discussion" aria-label="Rechercher une discussion" autocomplete="off"></label>
+        <button class="tab" data-target="sites" type="button"><svg><use href="#i-globe"/></svg><span>Mes sites</span><span class="tab-count" id="sites-count" hidden></span></button>
+        <button class="tab" data-target="commandes" type="button"><svg><use href="#i-server"/></svg><span>Domaines et serveurs</span></button>
+        <button class="tab" data-target="discover" type="button"><svg><use href="#i-compass"/></svg><span>Découvrir</span></button>
+        <p class="side-label">Discussions</p>
+        <div class="side-chats" id="side-chats"></div>
+        <button class="rail-account account-card" id="account-card" type="button" aria-haspopup="menu" aria-controls="account-menu">
+          <span class="avatar-initials" data-avatar>?</span>
+          <span class="account-text"><strong class="account-label">Invité</strong><small class="account-mail">Se connecter</small><span class="plan-badge" data-plan>Plan gratuit</span></span>
+        </button>
       </nav>
       <div class="scrim" id="menu-scrim"></div>
 
@@ -123,8 +139,8 @@
             <span class="brand-text"><strong>Mande-IA</strong><small>Votre voix, notre intelligence</small></span>
           </a>
           <div class="topbar-actions">
-            <button class="icon-button" id="new-chat" aria-label="Nouvelle discussion" hidden><svg><use href="#i-plus"/></svg></button>
-            <button class="icon-button account-button only-mobile" aria-label="Mon compte"><svg><use href="#i-user"/></svg></button>
+            <button class="icon-button" id="new-chat" aria-label="Nouvelle discussion" hidden><svg><use href="#i-edit"/></svg></button>
+            <button class="account-pill" id="account-pill" type="button" aria-haspopup="menu" aria-controls="account-menu"><span class="avatar-initials" data-avatar>?</span><span class="account-first" id="account-first">Se connecter</span><svg><use href="#i-down"/></svg></button>
           </div>
         </header>
 
@@ -160,6 +176,7 @@
               </div>
             </div>
             <h1 class="titre-accueil">Mande-<span>IA</span></h1>
+            <p class="bonjour" id="bonjour" hidden></p>
             <p class="sous-titre">Votre assistant intelligent, fait au Mali</p>
             <p class="lede">I ni ce&nbsp;! Posez vos questions en bambara, en français ou en anglais.</p>
             <div class="langues" role="group" aria-label="Langue des réponses">
@@ -261,6 +278,32 @@
           </div>
         </section>
 
+        <section class="view" id="view-sites" data-view-name="sites" hidden>
+          <div class="page">
+            <div class="page-head">
+              <h2>Mes sites</h2>
+              <button class="pill-button" id="sites-new" type="button"><svg><use href="#i-plus"/></svg>Nouveau site</button>
+            </div>
+            <p class="page-intro">Décrivez votre activité comme sur WhatsApp : Mande-IA écrit votre site, avec le texte, la mise en page et la version téléphone. Votre site est en ligne tout de suite à l’adresse <b id="sites-domain-example">votre-nom.mintaservices.com</b>, avec HTTPS.</p>
+            <div class="site-list" id="site-list"></div>
+            <div class="empty" id="sites-empty" hidden>
+              <p id="sites-empty-text">Vous n’avez pas encore de site. Le premier est gratuit.</p>
+              <button class="pill-button is-gold" id="sites-empty-action" type="button"><svg><use href="#i-globe"/></svg>Créer mon site gratuit</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="view" id="view-commandes" data-view-name="commandes" hidden>
+          <div class="page">
+            <div class="page-head"><h2>Domaines et serveurs</h2></div>
+            <p class="page-intro">Minta Services réserve votre nom de domaine, héberge votre site et installe votre serveur. Vous payez par Orange Money, Moov ou Wave, et nous vous confirmons tout sur WhatsApp.</p>
+            <div class="offer-grid" id="offer-grid"></div>
+            <h3 class="group-title">Mes commandes</h3>
+            <div class="list order-list" id="order-list"></div>
+            <p class="empty-line" id="orders-empty">Aucune commande pour le moment.</p>
+          </div>
+        </section>
+
         <div class="dock" id="dock">
           <div class="news-banner" id="news-banner" hidden>
             <span class="news-banner-icon" aria-hidden="true"><svg><use href="#i-sparkle"/></svg></span>
@@ -272,6 +315,15 @@
             <span class="attachment-thumb" id="attachment-thumb"></span>
             <span class="attachment-text"><strong id="attachment-name"></strong><small id="attachment-meta"></small></span>
             <button class="icon-button is-small" id="attachment-remove" type="button" aria-label="Retirer le fichier"><svg><use href="#i-close"/></svg></button>
+          </div>
+          <div class="mode-row" id="mode-row">
+            <button class="mode-chip" id="mode-chip" type="button" aria-haspopup="menu" aria-controls="mode-menu" aria-expanded="false"><svg id="mode-icon"><use href="#i-chat"/></svg><span id="mode-label">Discussion · Mande-IA</span><svg class="mode-caret"><use href="#i-down"/></svg></button>
+            <span class="site-target" id="site-target" hidden><svg><use href="#i-globe"/></svg><span>Modifier <b id="site-target-name"></b></span><button class="site-target-clear" id="site-target-clear" type="button" aria-label="Créer un autre site"><svg><use href="#i-close"/></svg></button></span>
+            <div class="mode-menu" id="mode-menu" role="menu" hidden>
+              <p class="mode-menu-title">Que voulez-vous faire ?</p>
+              <button type="button" role="menuitemradio" data-mode="chat"><svg><use href="#i-chat"/></svg><span><strong>Discussion</strong><small>Posez vos questions en bambara, français ou anglais</small></span><svg class="mode-check"><use href="#i-check"/></svg></button>
+              <button type="button" role="menuitemradio" data-mode="site"><svg><use href="#i-globe"/></svg><span><strong>Créer un site</strong><small>Mande-IA écrit et publie votre site web</small></span><svg class="mode-check"><use href="#i-check"/></svg></button>
+            </div>
           </div>
           <form class="input-row" id="composer" autocomplete="off">
             <div class="composer">
@@ -290,6 +342,11 @@
               <svg class="icon-stop"><use href="#i-stop"/></svg>
             </button>
           </form>
+          <div class="quick-chips" id="quick-chips">
+            <button class="quick-chip" type="button" data-quick="site"><svg><use href="#i-globe"/></svg>Créer un site</button>
+            <button class="quick-chip" type="button" data-quick="domaine"><svg><use href="#i-search"/></svg>Acheter un domaine</button>
+            <button class="quick-chip" type="button" data-quick="vps"><svg><use href="#i-server"/></svg>Serveur VPS</button>
+          </div>
           <input id="file-input" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" hidden>
           <input id="camera-input" type="file" accept="image/*" capture="environment" hidden>
           <div class="gate" id="upgrade-gate" hidden>
@@ -336,20 +393,24 @@
       <button class="icon-button sheet-close" id="close-auth" aria-label="Fermer"><svg><use href="#i-close"/></svg></button>
       <h2 id="auth-title">Gardez vos conversations</h2>
       <p class="sheet-intro" id="account-state">Créez un compte gratuit ou connectez-vous. Vous pouvez aussi continuer sans compte.</p>
+      <div class="google-zone" id="google-zone" hidden>
+        <div class="google-button" id="google-button"></div>
+        <p class="divider"><span>ou avec votre e-mail</span></p>
+      </div>
       <form class="auth-form" id="auth-form">
         <label>Adresse e-mail<input id="email" type="email" autocomplete="email" inputmode="email" required></label>
         <label>Mot de passe<input id="password" type="password" minlength="8" autocomplete="current-password" required><small>8 caractères minimum</small></label>
         <p class="form-error" id="auth-error" role="alert"></p>
         <button class="pill-button is-wide" id="login" type="submit">Se connecter</button>
         <button class="pill-button is-wide is-ghost" id="register" type="button">Créer mon compte</button>
-        <p class="legal-note">En créant un compte, vous acceptez les <a href="/conditions" target="_blank" rel="noopener">conditions d'utilisation</a> et la <a href="/confidentialite" target="_blank" rel="noopener">politique de confidentialité</a>.</p>
+        <p class="legal-note">En continuant avec Google ou avec votre e-mail, vous acceptez les <a href="/conditions" target="_blank" rel="noopener">conditions d'utilisation</a> et la <a href="/confidentialite" target="_blank" rel="noopener">politique de confidentialité</a>.</p>
       </form>
       <button class="pill-button is-wide is-ghost" id="logout" type="button" hidden>Se déconnecter</button>
       <div class="delete-zone" id="delete-zone" hidden>
         <button class="text-danger" id="delete-account-open" type="button">Supprimer mon compte</button>
         <form class="auth-form" id="delete-form" hidden>
-          <p class="sheet-intro">Votre compte et toutes vos discussions seront effacés définitivement. Entrez votre mot de passe pour confirmer.</p>
-          <label>Mot de passe<input id="delete-password" type="password" autocomplete="current-password" required></label>
+          <p class="sheet-intro" id="delete-intro">Votre compte, vos discussions et vos sites seront effacés définitivement. Entrez votre mot de passe pour confirmer.</p>
+          <label id="delete-password-label">Mot de passe<input id="delete-password" type="password" autocomplete="current-password" required></label>
           <p class="form-error" id="delete-error" role="alert"></p>
           <button class="pill-button is-wide is-danger" type="submit">Supprimer définitivement</button>
         </form>
@@ -417,6 +478,75 @@
       </section>
     </dialog>
 
+    <div class="account-menu" id="account-menu" role="menu" hidden>
+      <div class="am-head"><span class="avatar-initials" data-avatar>?</span><span class="am-who"><strong id="am-name">Invité</strong><small id="am-mail">Pas encore connecté</small></span><span class="plan-badge" data-plan>Plan gratuit</span></div>
+      <button type="button" role="menuitemcheckbox" id="am-voice" aria-checked="false"><svg class="am-check"><use href="#i-check"/></svg><span>Lire les réponses à voix haute</span></button>
+      <button type="button" role="menuitem" id="am-theme"><svg><use href="#i-moon"/></svg><span>Apparence · <b id="am-theme-value">Sombre</b></span></button>
+      <button type="button" role="menuitem" id="am-lang"><svg><use href="#i-translate"/></svg><span>Langue · <b id="am-lang-value">Automatique</b></span></button>
+      <button type="button" role="menuitem" id="am-sites"><svg><use href="#i-globe"/></svg><span>Mes sites</span></button>
+      <button type="button" role="menuitem" id="am-orders"><svg><use href="#i-server"/></svg><span>Domaines et serveurs</span></button>
+      <button type="button" role="menuitem" id="am-pro" class="is-gold"><svg><use href="#i-sparkle"/></svg><span>Passer à Pro</span></button>
+      <button type="button" role="menuitem" id="am-settings"><svg><use href="#i-gear"/></svg><span>Paramètres</span></button>
+      <hr>
+      <button type="button" role="menuitem" id="am-auth"><svg><use href="#i-logout"/></svg><span id="am-auth-label">Se connecter</span></button>
+    </div>
+    <div class="menu-scrim" id="account-scrim" hidden></div>
+
+    <dialog class="sheet" id="lang-dialog" aria-labelledby="lang-title">
+      <button class="icon-button sheet-close" id="close-lang" aria-label="Fermer"><svg><use href="#i-close"/></svg></button>
+      <h2 id="lang-title">Langue des réponses</h2>
+      <div class="list choice-list" id="lang-choices">
+        <button class="row" type="button" data-choice="auto"><span class="row-text">Automatique<small>Mande-IA répond dans la langue de votre message</small></span><svg class="choice-check"><use href="#i-check"/></svg></button>
+        <button class="row" type="button" data-choice="bm"><span class="row-text">Bamanankan</span><svg class="choice-check"><use href="#i-check"/></svg></button>
+        <button class="row" type="button" data-choice="fr"><span class="row-text">Français</span><svg class="choice-check"><use href="#i-check"/></svg></button>
+        <button class="row" type="button" data-choice="en"><span class="row-text">English</span><svg class="choice-check"><use href="#i-check"/></svg></button>
+      </div>
+    </dialog>
+
+    <dialog class="sheet site-sheet" id="site-dialog" aria-labelledby="site-title">
+      <button class="icon-button sheet-close" id="close-site" aria-label="Fermer"><svg><use href="#i-close"/></svg></button>
+      <h2 id="site-title">Mon site</h2>
+      <a class="site-url" id="site-url" target="_blank" rel="noopener"></a>
+      <div class="site-frame"><iframe id="site-frame" title="Aperçu du site" sandbox="allow-scripts" referrerpolicy="no-referrer" loading="lazy"></iframe></div>
+      <div class="site-actions">
+        <a class="pill-button is-gold" id="site-open" target="_blank" rel="noopener"><svg><use href="#i-external"/></svg>Ouvrir</a>
+        <button class="pill-button is-ghost" id="site-edit" type="button"><svg><use href="#i-edit"/></svg>Modifier en discutant</button>
+        <button class="pill-button is-ghost" id="site-share" type="button"><svg><use href="#i-share"/></svg>Partager</button>
+        <button class="pill-button is-ghost" id="site-domain" type="button"><svg><use href="#i-globe"/></svg>Mon propre domaine</button>
+        <button class="pill-button is-ghost" id="site-undo" type="button"><svg><use href="#i-undo"/></svg>Annuler la dernière modification</button>
+      </div>
+      <form class="auth-form site-rename" id="site-rename">
+        <label>Adresse du site<span class="slug-field"><input id="site-slug" type="text" inputmode="url" autocomplete="off" spellcheck="false" maxlength="40" required><span class="slug-suffix" id="site-suffix">.mintaservices.com</span></span></label>
+        <p class="form-error" id="site-error" role="alert"></p>
+        <button class="pill-button is-wide is-ghost" type="submit">Changer l’adresse</button>
+      </form>
+      <button class="text-danger" id="site-delete" type="button">Supprimer ce site</button>
+    </dialog>
+
+    <dialog class="sheet" id="order-dialog" aria-labelledby="order-title">
+      <button class="icon-button sheet-close" id="close-order" aria-label="Fermer"><svg><use href="#i-close"/></svg></button>
+      <h2 id="order-title">Commander</h2>
+      <p class="sheet-intro" id="order-intro"></p>
+      <form class="auth-form" id="order-form">
+        <label id="order-name-label">Nom de domaine souhaité<span class="slug-field"><input id="order-name" type="text" inputmode="url" autocomplete="off" spellcheck="false" maxlength="63" placeholder="monentreprise"><select class="select" id="order-ext" aria-label="Extension"></select></span><small>Nous vérifions qu’il est libre et vous répondons sur WhatsApp.</small></label>
+        <label id="order-plan-label">Formule<select class="select is-wide" id="order-plan"></select></label>
+        <label id="order-existing-label" hidden>Votre domaine (si vous en avez déjà un)<input id="order-existing" type="text" inputmode="url" autocomplete="off" maxlength="120" placeholder="monentreprise.com"></label>
+        <label id="order-site-label" hidden>Site Mande-IA à mettre sur ce domaine<select class="select is-wide" id="order-site"></select></label>
+        <label>Votre numéro WhatsApp<input id="order-whatsapp" type="tel" inputmode="tel" autocomplete="tel" placeholder="+223 77 00 00 00" required></label>
+        <label>Précisions (facultatif)<textarea id="order-note" rows="2" maxlength="600"></textarea></label>
+        <p class="order-price" id="order-price"></p>
+        <p class="form-error" id="order-error" role="alert"></p>
+        <button class="pill-button is-wide is-gold" type="submit" id="order-submit">Envoyer ma commande</button>
+        <p class="legal-note">Paiement par Orange Money, Moov ou Wave. Ne payez que sur les numéros affichés dans Mande-IA. Voir les <a href="/conditions" target="_blank" rel="noopener">conditions</a> et la <a href="/remboursement" target="_blank" rel="noopener">politique de remboursement</a>.</p>
+      </form>
+      <section class="order-done" id="order-done" hidden>
+        <p class="manual-amount">Commande <span class="manual-ref" id="order-ref"></span> reçue</p>
+        <div id="order-pay"></div>
+        <a class="pill-button is-wide is-gold" id="order-whatsapp-link" target="_blank" rel="noopener"><svg><use href="#i-whatsapp"/></svg>Confirmer sur WhatsApp</a>
+        <button class="pill-button is-wide is-ghost" id="order-close" type="button">Fermer</button>
+      </section>
+    </dialog>
+
     <dialog class="sheet" id="about-dialog" aria-labelledby="about-title">
       <button class="icon-button sheet-close" id="close-about" aria-label="Fermer"><svg><use href="#i-close"/></svg></button>
       <h2 id="about-title">À propos de Mande-IA</h2>
@@ -428,6 +558,6 @@
       <article class="about-content" id="about-content"></article>
     </dialog>
 
-    <script src="/app.js?v=32"></script>
+    <script src="/app.js?v=33"></script>
   </body>
 </html>
