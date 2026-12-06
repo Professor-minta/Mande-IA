@@ -1,38 +1,39 @@
 {
   "domaine": {
     "titre": "Nom de domaine",
-    "description": "Votre adresse sur Internet, par exemple monentreprise.com. Réservé pour 1 an, renouvelable.",
+    "description": "Votre adresse sur Internet, par exemple monentreprise.com. Réservé pour 1 an à votre nom, renouvelable.",
     "extensions": [
-      { "id": ".com", "prix": null },
-      { "id": ".net", "prix": null },
-      { "id": ".org", "prix": null },
-      { "id": ".africa", "prix": null },
-      { "id": ".ml", "prix": null }
+      { "id": ".com", "prix": 12500 },
+      { "id": ".net", "prix": 14000 },
+      { "id": ".org", "prix": 14000 },
+      { "id": ".africa", "prix": 15000 },
+      { "id": ".ml", "prix": 20000 }
     ]
   },
   "hebergement": {
     "titre": "Hébergement de site",
     "description": "Votre site Mande-IA ou WordPress sur votre propre domaine, avec certificat HTTPS.",
     "formules": [
-      { "id": "site-mande-ia", "nom": "Site Mande-IA sur votre domaine", "prix": null, "periode": "an" },
-      { "id": "wordpress", "nom": "WordPress", "prix": null, "periode": "mois" }
+      { "id": "site-mande-ia", "nom": "Site Mande-IA sur votre domaine", "prix": 15000, "periode": "an" },
+      { "id": "wordpress", "nom": "WordPress", "prix": 2500, "periode": "mois" }
     ]
   },
   "vps": {
     "titre": "Serveur VPS",
     "description": "Un serveur à vous, installé et sécurisé par Minta Services, avec aaPanel.",
     "formules": [
-      { "id": "vps-1", "nom": "VPS 1 · 1 Go de mémoire", "prix": null, "periode": "mois" },
-      { "id": "vps-2", "nom": "VPS 2 · 2 Go de mémoire", "prix": null, "periode": "mois" },
-      { "id": "vps-4", "nom": "VPS 4 · 4 Go de mémoire", "prix": null, "periode": "mois" }
+      { "id": "vps-1", "nom": "VPS 1 · 1 Go de mémoire", "prix": 6000, "periode": "mois" },
+      { "id": "vps-2", "nom": "VPS 2 · 2 Go de mémoire", "prix": 11000, "periode": "mois" },
+      { "id": "vps-4", "nom": "VPS 4 · 4 Go de mémoire", "prix": 20000, "periode": "mois" }
     ]
   },
   "email": {
     "titre": "E-mail professionnel",
     "description": "contact@votre-entreprise.com, sur téléphone et ordinateur.",
     "formules": [
-      { "id": "email-1", "nom": "1 boîte e-mail", "prix": null, "periode": "an" },
-      { "id": "email-5", "nom": "5 boîtes e-mail", "prix": null, "periode": "an" }
+      { "id": "email-1", "nom": "1 boîte e-mail", "prix": 6000, "periode": "an" },
+      { "id": "email-5", "nom": "5 boîtes e-mail", "prix": 20000, "periode": "an" },
+      { "id": "google-workspace", "nom": "Google Workspace (Gmail pro) · 1 utilisateur", "prix": 5000, "periode": "mois" }
     ]
   }
 }

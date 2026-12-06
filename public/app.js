@@ -2149,7 +2149,7 @@ async function submitOrder(event) {
     $('#order-ref').textContent = order.reference;
     const pay = $('#order-pay');
     pay.replaceChildren();
-    if (data.paiement && order.montant) {
+    if (data.paiement && order.montant && order.type !== 'domaine') {
       const steps = document.createElement('ol'); steps.className = 'manual-steps';
       const first = document.createElement('li');
       first.append('Envoyez ', Object.assign(document.createElement('strong'), { textContent: formatFCFA(order.montant) }), ` au nom de ${data.paiement.nom} :`);
@@ -2161,7 +2161,7 @@ async function submitOrder(event) {
       steps.append(first, second, third);
       pay.append(steps);
     } else {
-      pay.append(Object.assign(document.createElement('p'), { className: 'sheet-intro', textContent: 'Nous vérifions la disponibilité et vous envoyons le prix sur WhatsApp. Ne payez rien avant notre confirmation.' }));
+      pay.append(Object.assign(document.createElement('p'), { className: 'sheet-intro', textContent: order.montant ? `Nous vérifions que ce nom est libre, puis nous vous confirmons sur WhatsApp le paiement de ${formatFCFA(order.montant)}. Ne payez rien avant notre confirmation.` : 'Nous vérifions la disponibilité et vous envoyons le prix sur WhatsApp. Ne payez rien avant notre confirmation.' }));
     }
     const message = `Bonjour Minta Services, voici ma commande ${order.reference} : ${order.libelle}.`;
     $('#order-whatsapp-link').href = `https://wa.me/${data.whatsapp || WHATSAPP}?text=${encodeURIComponent(message)}`;
