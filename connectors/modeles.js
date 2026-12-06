@@ -37,7 +37,7 @@ function catalogueModeles({ ollama = false, pro = false } = {}) {
       modeles: [
         { id: 'mande-ia-v3', nom: 'Mande-IA v3', detail: 'Le plus complet, en bambara, français et anglais', defaut: true },
         { id: 'mande-ia-rapide', nom: 'Mande-IA Rapide', detail: 'Réponses courtes, idéal sur petit réseau' },
-        { id: 'mande-ia-souverain', nom: 'Mande-IA v3 Souverain', detail: 'Notre modèle local, sans service étranger', disponible: ollama },
+        { id: 'mande-ia-souverain', nom: 'Mande-IA v3 Souverain', detail: 'Notre modèle local, tout reste sur nos serveurs (texte seulement)', disponible: ollama },
         { id: 'mande-ia-pro', nom: 'Mande-IA Pro', detail: 'Raisonnement plus poussé, réponses longues', pro: true, verrouille: !pro }
       ].filter((m) => m.disponible !== false)
     },

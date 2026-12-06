@@ -265,8 +265,11 @@ app.post('/api/ai', aiLimit, async (req, res, next) => {
 
 async function* streamClaudeStandard(args) { yield* streamClaude({ ...args, reglages: { ...args.reglages, claude: null, maxTokens: Math.min(args.reglages?.maxTokens || 1500, 2000) } }); }
 function sourcesPour(reglages, file) {
+  if (reglages.localDabord) {
+    if (file) throw httpError('Mande-IA Souverain ne lit pas encore les photos ni les PDF : retirez le fichier, ou choisissez Mande-IA v3.', 400);
+    return [streamOllama];
+  }
   if (file) return process.env.GEMINI_API_KEY ? [streamGemini, streamClaude] : [streamClaude];
-  if (reglages.localDabord && OLLAMA_MODEL) return [streamOllama, streamClaude];
   const claude = reglages.claude ? [streamClaude, streamClaudeStandard] : [streamClaude];
   return OLLAMA_MODEL ? [...claude, streamOllama] : claude;
 }
