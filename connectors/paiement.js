@@ -1,4 +1,5 @@
 const crypto = require('crypto');
+const { crediter } = require('./parrainage');
 const path = require('path');
 const rateLimit = require('express-rate-limit');
 
@@ -55,6 +56,7 @@ function makeActivator(db, now = () => new Date().toISOString()) {
     const start = user.pro_until && user.pro_until > now() ? new Date(user.pro_until) : new Date();
     const until = new Date(start.getTime() + plan.days * 24 * 60 * 60 * 1000).toISOString();
     db.prepare("UPDATE users SET plan = 'pro', pro_until = ?, call_seconds = call_seconds + ? WHERE id = ?").run(until, plan.minutes * 60, payment.user_id);
+    crediter(db, { userId: payment.user_id, source: 'pro', ref: payment.reference || payment.id, achat: payment.amount ?? plan.price }, now);
     return true;
   });
 }

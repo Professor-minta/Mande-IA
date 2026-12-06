@@ -661,3 +661,28 @@ body.has-chat .quick-chips { display: none; }
 @media (min-width: 640px) { .quick-chips { justify-content: center; } }
 .site-actions .pill-button { min-height: 40px; padding: 8px 14px; font-size: 14.5px; }
 .order-done .pill-button + .pill-button { margin-top: 8px; }
+.pill-button.is-light { background: #fff; color: #14110a; }
+.pill-button.is-light:hover { background: #f1ece0; }
+.aff-card { display: grid; gap: 10px; justify-items: start; padding: 22px 20px; border: 1px solid var(--line-strong); border-radius: 20px; background: linear-gradient(160deg, color-mix(in srgb, var(--gold) 9%, var(--surface)), var(--surface) 60%); }
+.aff-card h3 { margin: 4px 0 0; font-size: 19px; line-height: 1.25; }
+.aff-card p { margin: 0; color: var(--muted); font-size: 15px; line-height: 1.5; }
+.aff-card .aff-rule { color: var(--ink); font-weight: 600; }
+.aff-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; background: color-mix(in srgb, var(--gold) 18%, transparent); color: var(--gold); }
+.aff-icon svg { width: 24px; height: 24px; }
+.aff-link { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; width: 100%; }
+.aff-link input { width: 100%; min-height: 44px; padding: 10px 14px; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--surface-2); color: var(--ink); font: 600 14.5px ui-monospace, Menlo, monospace; }
+.aff-link-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.aff-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 14px; }
+.aff-stats div { display: grid; gap: 2px; padding: 14px 12px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); text-align: center; }
+.aff-stats strong { font-size: 17px; color: var(--ink); }
+.aff-stats small { color: var(--muted); font-size: 12.5px; }
+.aff-payout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin-top: 14px; padding: 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
+.aff-payout label { font-weight: 600; font-size: 14.5px; }
+.aff-payout small { color: var(--muted); font-size: 13px; }
+.aff-payout-row { display: flex; gap: 8px; }
+.aff-payout-row input { flex: 1; min-width: 0; min-height: 40px; padding: 8px 12px; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--surface-2); color: var(--ink); font: inherit; }
+.aff-fine { margin-top: 16px; font-size: 13px; }
+.aff-amount { margin-left: auto; font-weight: 700; color: var(--gold); white-space: nowrap; }
+.notif-dot { width: 8px; height: 8px; margin-left: auto; border-radius: 50%; background: var(--gold); }
+.disclaimer { margin: 6px 6px 0; color: var(--muted); font-size: 12px; text-align: center; opacity: .8; }
+.msg-action.is-done { color: var(--gold); }

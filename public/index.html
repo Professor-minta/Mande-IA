@@ -13,7 +13,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&display=swap">
-    <link rel="stylesheet" href="/style.css?v=31">
+    <link rel="stylesheet" href="/style.css?v=32">
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -100,6 +100,9 @@
       <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9.5 6 6 6-6"/></symbol>
       <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 7.5 4.5 12 9 16.5"/><path d="M4.5 12h10a5 5 0 0 1 0 10H12"/></symbol>
       <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+      <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 2h-14z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></symbol>
+      <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5.5 21V4.5M5.5 4.5h11l-2 4 2 4h-11"/></symbol>
+      <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
       <symbol id="i-whatsapp" viewBox="0 0 24 24"><path d="M4 20l1.2-4A8 8 0 1 1 8.3 19z"/><path d="M9 8.5c0 3.4 3 6.5 6.5 6.5l1-1.5-2-1-1 .8c-1-.4-2-1.4-2.5-2.5l.8-1-1-2z"/></symbol>
     </svg>
 
@@ -112,6 +115,7 @@
         <button class="side-item" id="menu-new" type="button"><svg><use href="#i-edit"/></svg><span>Nouvelle discussion</span></button>
         <button class="side-item" id="menu-search" type="button" aria-expanded="false" aria-controls="side-search"><svg><use href="#i-search"/></svg><span>Rechercher</span></button>
         <label class="side-search" id="side-search" hidden><svg><use href="#i-search"/></svg><input id="side-search-input" type="search" placeholder="Rechercher une discussion" aria-label="Rechercher une discussion" autocomplete="off"></label>
+        <button class="side-item" id="menu-notifs" type="button"><svg><use href="#i-bell"/></svg><span>Notifications</span><span class="notif-dot" id="notif-dot" hidden></span></button>
         <button class="tab" data-target="sites" type="button"><svg><use href="#i-globe"/></svg><span>Mes sites</span><span class="tab-count" id="sites-count" hidden></span></button>
         <button class="tab" data-target="commandes" type="button"><svg><use href="#i-server"/></svg><span>Domaines et serveurs</span></button>
         <button class="tab" data-target="discover" type="button"><svg><use href="#i-compass"/></svg><span>Découvrir</span></button>
@@ -229,6 +233,7 @@
             </div>
             <h3 class="group-title">Minta Services</h3>
             <div class="list">
+              <a class="row" href="/services"><span class="row-icon is-gold"><svg><use href="#i-server"/></svg></span><span class="row-text">Sites, VPS, domaines et e-mail pro<small>Tous les services Minta Services et leurs détails</small></span><svg class="chevron"><use href="#i-chevron"/></svg></a>
               <a class="row" href="https://data.mintaservices.com" target="_blank" rel="noopener"><span class="row-icon is-gold"><svg><use href="#i-wave"/></svg></span><span class="row-text">Aider Mande-IA<small>Envoyez une phrase ou votre voix en bambara</small></span><svg class="chevron"><use href="#i-external"/></svg></a>
               <a class="row" href="https://mintaservices.com/academy/" target="_blank" rel="noopener"><span class="row-icon"><svg><use href="#i-academy"/></svg></span><span class="row-text">Rejoindre Minta Academy<small>Formations en direct : tech et anglais</small></span><svg class="chevron"><use href="#i-external"/></svg></a>
               <a class="row" href="https://mintaservices.com/entrepreneuriat/" target="_blank" rel="noopener"><span class="row-icon"><svg><use href="#i-handshake"/></svg></span><span class="row-text">Minta Entrepreneuriat</span><svg class="chevron"><use href="#i-external"/></svg></a>
@@ -304,6 +309,40 @@
           </div>
         </section>
 
+        <section class="view" id="view-affiliation" data-view-name="affiliation" hidden>
+          <div class="page">
+            <div class="page-head"><h2>Programme d’affiliation</h2></div>
+            <div class="aff-card">
+              <span class="aff-icon"><svg><use href="#i-handshake"/></svg></span>
+              <h3>Recommandez Mande-IA, gagnez des commissions</h3>
+              <p>Partagez votre lien : toute personne qui crée son compte dans les <b data-aff="jours">30</b> jours devient votre filleul, et ses achats vous rapportent une commission.</p>
+              <p class="aff-rule">Règle actuelle : <b data-aff="taux">15</b> % des achats pendant <b data-aff="mois">12</b> mois</p>
+              <button class="pill-button is-light" id="aff-get" type="button"><svg><use href="#i-link"/></svg>Obtenir mon lien</button>
+              <div class="aff-link" id="aff-link" hidden>
+                <input id="aff-url" type="text" readonly aria-label="Votre lien d’affiliation">
+                <div class="aff-link-actions">
+                  <button class="pill-button is-small" id="aff-copy" type="button"><svg><use href="#i-copy"/></svg>Copier</button>
+                  <a class="pill-button is-small" id="aff-whatsapp" target="_blank" rel="noopener"><svg><use href="#i-whatsapp"/></svg>WhatsApp</a>
+                  <button class="pill-button is-small" id="aff-share" type="button"><svg><use href="#i-share"/></svg>Partager</button>
+                </div>
+              </div>
+            </div>
+            <div class="aff-stats" id="aff-stats" hidden>
+              <div><strong id="aff-filleuls">0</strong><small>Filleuls</small></div>
+              <div><strong id="aff-due">0 FCFA</strong><small>À recevoir</small></div>
+              <div><strong id="aff-recus">0 FCFA</strong><small>Déjà reçu</small></div>
+            </div>
+            <form class="aff-payout" id="aff-payout" hidden>
+              <label for="aff-numero">Numéro Orange Money, Moov ou Wave pour recevoir vos gains</label>
+              <div class="aff-payout-row"><input id="aff-numero" type="tel" inputmode="tel" placeholder="+223 …" autocomplete="tel"><button class="pill-button is-small" type="submit">Enregistrer</button></div>
+              <small>Minta Services vous paie chaque mois les commissions confirmées.</small>
+            </form>
+            <h3 class="group-title" id="aff-history-title" hidden>Dernières commissions</h3>
+            <div class="list" id="aff-history"></div>
+            <p class="page-intro aff-fine">Les commissions comptent sur Mande-IA Pro et sur les domaines, hébergements, VPS et e-mails payés à Minta Services. Une commande annulée ou remboursée n’en donne pas. Votre propre compte ne peut pas être votre filleul.</p>
+          </div>
+        </section>
+
         <div class="dock" id="dock">
           <div class="news-banner" id="news-banner" hidden>
             <span class="news-banner-icon" aria-hidden="true"><svg><use href="#i-sparkle"/></svg></span>
@@ -354,6 +393,7 @@
             <a class="pill-button is-gold" id="upgrade-link" target="_blank" rel="noopener">Passer à Pro</a>
           </div>
           <p class="usage" id="usage"></p>
+          <p class="disclaimer">Mande-IA peut se tromper. Vérifiez les informations importantes.</p>
         </div>
       </div>
     </div>
@@ -485,6 +525,7 @@
       <button type="button" role="menuitem" id="am-lang"><svg><use href="#i-translate"/></svg><span>Langue · <b id="am-lang-value">Automatique</b></span></button>
       <button type="button" role="menuitem" id="am-sites"><svg><use href="#i-globe"/></svg><span>Mes sites</span></button>
       <button type="button" role="menuitem" id="am-orders"><svg><use href="#i-server"/></svg><span>Domaines et serveurs</span></button>
+      <button type="button" role="menuitem" id="am-affiliation"><svg><use href="#i-handshake"/></svg><span>Programme d’affiliation</span></button>
       <button type="button" role="menuitem" id="am-pro" class="is-gold"><svg><use href="#i-sparkle"/></svg><span>Passer à Pro</span></button>
       <button type="button" role="menuitem" id="am-settings"><svg><use href="#i-gear"/></svg><span>Paramètres</span></button>
       <hr>
@@ -558,6 +599,6 @@
       <article class="about-content" id="about-content"></article>
     </dialog>
 
-    <script src="/app.js?v=33"></script>
+    <script src="/app.js?v=34"></script>
   </body>
 </html>

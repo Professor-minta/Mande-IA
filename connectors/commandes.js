@@ -2,6 +2,7 @@ const crypto = require('crypto');
 const path = require('path');
 const rateLimit = require('express-rate-limit');
 const CATALOGUE = require('./catalogue.json');
+const { crediter, annuler } = require('./parrainage');
 
 const ADMIN_PAGE = path.join(__dirname, 'commandes.html');
 const STATUTS = ['en_attente', 'payee', 'livree', 'annulee'];
@@ -84,8 +85,13 @@ CREATE INDEX IF NOT EXISTS commandes_user ON commandes(user_id);`);
     const statut = String(req.body?.statut || '');
     if (!STATUTS.includes(statut)) return res.status(400).json({ error: 'Statut inconnu.' });
     const note = String(req.body?.note || '').trim().slice(0, 300) || null;
-    const updated = db.prepare('UPDATE commandes SET statut = ?, note = COALESCE(?, note), updated_at = ? WHERE reference = ?').run(statut, note, now(), String(req.body?.reference || '').trim().toUpperCase());
+    const montant = Number.parseInt(String(req.body?.montant ?? '').replace(/\D/g, ''), 10);
+    const reference = String(req.body?.reference || '').trim().toUpperCase();
+    const updated = db.prepare('UPDATE commandes SET statut = ?, note = COALESCE(?, note), montant = COALESCE(montant, ?), updated_at = ? WHERE reference = ?').run(statut, note, Number.isInteger(montant) && montant > 0 ? montant : null, now(), reference);
     if (!updated.changes) return res.status(404).json({ error: 'Commande introuvable.' });
+    const commande = db.prepare('SELECT user_id, montant FROM commandes WHERE reference = ?').get(reference);
+    if (statut === 'payee' || statut === 'livree') crediter(db, { userId: commande.user_id, source: 'commande', ref: reference, achat: commande.montant }, now);
+    if (statut === 'annulee') annuler(db, 'commande', reference);
     res.json({ ok: true });
   });
 

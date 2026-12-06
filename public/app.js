@@ -177,6 +177,7 @@ function addActions(item, content) {
   const buttons = [actionButton('copy', 'Copier', (button) => copyText(content, button)), actionButton('share', 'Partager', (button) => shareText(content, button))];
   if (state.voiceEnabled) buttons.unshift(actionButton('speaker', 'Écouter', (button) => say(content, button)));
   if (state.drive.connecte) buttons.push(actionButton('cloud', 'Drive', (button) => saveToDrive(content, button)));
+  buttons.push(actionButton('flag', 'Signaler', (button) => reportReply(content, button)));
   actions.append(...buttons);
   body.append(actions);
 }
@@ -252,6 +253,16 @@ async function copyText(content, button) {
     if (button) { setButtonLabel(button, 'check', 'Copié'); setTimeout(() => setButtonLabel(button, 'copy', 'Copier'), 1500); }
   } catch { setStatus('La copie a échoué. Sélectionnez le texte pour le copier.', { timeout: 4000 }); }
 }
+async function reportReply(content, button) {
+  if (button.classList.contains('is-done')) return;
+  const raison = prompt('Qu’est-ce qui ne va pas dans cette réponse ? (facultatif)');
+  if (raison === null) return;
+  try {
+    await postJSON('/api/signalement', { reponse: content.slice(0, 4000), raison: raison.slice(0, 500), conversationId: state.conversationId || '' });
+    button.classList.add('is-done'); setButtonLabel(button, 'check', 'Signalé');
+    setStatus('Merci : la réponse a été signalée à l’équipe Mande-IA.', { timeout: 4000 });
+  } catch (error) { setStatus(error.message, { timeout: 5000 }); }
+}
 async function shareText(content, button) {
   if (navigator.share) {
     try { await navigator.share({ title: 'Mande-IA', text: content }); return; } catch (error) { if (error.name === 'AbortError') return; }
@@ -320,6 +331,46 @@ function showView(name) {
   if (name === 'sites') loadSites().catch((error) => setStatus(error.message, { timeout: 5000 }));
   if (name === 'commandes') loadCommandes().catch((error) => setStatus(error.message, { timeout: 5000 }));
   if (name === 'settings') renderUsage();
+  if (name === 'affiliation') loadAffiliation().catch((error) => setStatus(error.message, { timeout: 5000 }));
+}
+
+const REF_KEY = 'mande-ref';
+function savedRef() {
+  const [code, quand] = String(store.get(REF_KEY, '')).split('.');
+  return code && Date.now() - Number(quand) < 30 * 86400000 ? code : undefined;
+}
+const formatFcfa = (n) => `${Number(n || 0).toLocaleString('fr-FR')} FCFA`;
+async function loadAffiliation() {
+  const data = await api('/api/parrainage');
+  state.affiliation = data;
+  $$('[data-aff]').forEach((el) => { el.textContent = data.regle[el.dataset.aff]; });
+  $('#aff-stats').hidden = !data.connecte;
+  $('#aff-payout').hidden = !data.connecte;
+  $('#aff-link').hidden = true;
+  if (!data.connecte) { $('#aff-history-title').hidden = true; $('#aff-history').replaceChildren(); return; }
+  $('#aff-filleuls').textContent = data.filleuls;
+  $('#aff-due').textContent = formatFcfa(data.gains.aRecevoir);
+  $('#aff-recus').textContent = formatFcfa(data.gains.recus);
+  $('#aff-numero').value = data.numero || '';
+  $('#aff-history-title').hidden = !data.commissions.length;
+  $('#aff-history').hidden = !data.commissions.length;
+  $('#aff-history').replaceChildren(...data.commissions.map((c) => {
+    const row = Object.assign(document.createElement('div'), { className: 'row is-static' });
+    const text = Object.assign(document.createElement('span'), { className: 'row-text', textContent: c.source === 'pro' ? 'Mande-IA Pro' : 'Commande Minta Services' });
+    text.append(Object.assign(document.createElement('small'), { textContent: `${formatDay(c.date.slice(0, 10))} · achat de ${formatFcfa(c.achat)} · ${c.statut === 'payee' ? 'payée' : 'à recevoir'}` }));
+    row.append(text, Object.assign(document.createElement('span'), { className: 'aff-amount', textContent: `+${formatFcfa(c.montant)}` }));
+    return row;
+  }));
+}
+function showAffiliateLink() {
+  const data = state.affiliation;
+  if (!data?.connecte) { openAuth(); return; }
+  $('#aff-url').value = data.lien;
+  const message = `Je vous recommande Mande-IA, l’assistant IA du Mali : il répond en bambara, en français et en anglais, et crée votre site gratuitement. ${data.lien}`;
+  $('#aff-whatsapp').href = `https://wa.me/?text=${encodeURIComponent(message)}`;
+  $('#aff-share').onclick = () => shareText(message, null);
+  $('#aff-link').hidden = false;
+  $('#aff-url').select();
 }
 
 async function checkHealth() {
@@ -429,7 +480,7 @@ async function submitAuth(action) {
   const password = $('#password').value;
   if (!email || !password) { $('#auth-error').textContent = 'Entrez votre adresse e-mail et votre mot de passe.'; return; }
   try {
-    const data = await postJSON('/api/auth', { action, email, password });
+    const data = await postJSON('/api/auth', { action, email, password, ref: savedRef() });
     state.user = data.user; state.usage = data.usage;
     $('#auth-dialog').close();
     renderUsage();
@@ -1550,6 +1601,7 @@ function renderNews() {
 }
 function hideNewsBanner() {
   $('#news-banner').hidden = true;
+  $('#notif-dot').hidden = true;
   if (news) store.set(NEWS_KEY, news.version);
 }
 function openNews() {
@@ -1569,6 +1621,7 @@ async function loadNews() {
     $('#news-banner-title').textContent = `Nouveau : ${latest.titre}`;
     $('#news-banner-summary').textContent = latest.points?.[0] || '';
     $('#news-banner').hidden = false;
+    $('#notif-dot').hidden = false;
   }
 }
 
@@ -2131,7 +2184,7 @@ function loadGoogleScript() {
 }
 async function googleSignedIn(response) {
   try {
-    const data = await postJSON('/api/auth', { action: 'google', credential: response.credential });
+    const data = await postJSON('/api/auth', { action: 'google', credential: response.credential, ref: savedRef() });
     state.user = data.user; state.usage = data.usage;
     if ($('#auth-dialog').open) $('#auth-dialog').close();
     renderUsage();
@@ -2153,10 +2206,13 @@ async function renderGoogleButton() {
 function handleModeParam() {
   const params = new URLSearchParams(location.search);
   const mode = params.get('mode');
-  if (!mode && !params.get('ref')) return;
+  const ref = String(params.get('ref') || '').trim().toLowerCase();
+  if (/^[a-z0-9]{4,16}$/.test(ref) && !savedRef()) store.set(REF_KEY, `${ref}.${Date.now()}`);
+  if (!mode && !ref) return;
   history.replaceState(null, '', location.pathname);
   if (mode === 'site') setComposeMode('site', { focus: false });
-  if (mode === 'domaine' || mode === 'vps') openOrder(mode).catch(() => {});
+  if (['domaine', 'vps', 'hebergement', 'email'].includes(mode)) openOrder(mode).catch(() => {});
+  if (mode === 'affiliation') showView('affiliation');
 }
 
 $('#account-scrim').onclick = () => toggleAccountMenu(false);
@@ -2169,6 +2225,15 @@ $('#close-lang').onclick = () => $('#lang-dialog').close();
 $('#am-sites').onclick = menuAction(() => showView('sites'));
 $('#am-orders').onclick = menuAction(() => showView('commandes'));
 $('#am-pro').onclick = menuAction(() => openUpgrade());
+$('#am-affiliation').onclick = menuAction(() => showView('affiliation'));
+$('#aff-get').onclick = () => showAffiliateLink();
+$('#aff-copy').onclick = () => copyText($('#aff-url').value, null).then(() => setStatus('Lien copié.', { timeout: 2500 }));
+$('#aff-payout').onsubmit = async (event) => {
+  event.preventDefault();
+  try { await postJSON('/api/parrainage/numero', { numero: $('#aff-numero').value }); setStatus('Numéro enregistré.', { timeout: 3000 }); }
+  catch (error) { setStatus(error.message, { timeout: 5000 }); }
+};
+$('#menu-notifs').onclick = () => { setMenu(false); if (news) openNews(); else setStatus('Aucune notification pour le moment.', { timeout: 3000 }); };
 $('#am-settings').onclick = menuAction(() => showView('settings'));
 $('#am-auth').onclick = menuAction(() => (state.user ? logout().catch((error) => setStatus(error.message, { timeout: 5000 })) : openAuth()));
 $('#menu-search').onclick = () => {

@@ -35,6 +35,11 @@
   <p class="doux">Domaines, hébergement, VPS et e-mails commandés dans Mande-IA, et les sites créés par les clients.</p>
   <h2>Commandes</h2>
   <div id="commandes"><p class="doux">Chargement…</p></div>
+  <h2>Commissions d’affiliation à payer</h2>
+  <p class="doux" id="regle"></p>
+  <div id="affilies"></div>
+  <h2>Réponses signalées</h2>
+  <div id="signalements"></div>
   <h2>Sites des clients</h2>
   <div id="sites"></div>
 </main>
@@ -57,7 +62,7 @@ async function charger() {
     const actions = el('div', { className: 'actions' });
     for (const statut of ['payee', 'livree', 'annulee']) {
       if (statut === c.statut) continue;
-      actions.append(el('button', { className: statut === 'annulee' ? 'non' : 'ok', textContent: `Marquer ${LIBELLES[statut].toLowerCase()}`, onclick: async () => { try { await post('/api/admin/commandes/statut', { reference: c.reference, statut }); charger(); } catch (e) { alert(e.message); } } }));
+      actions.append(el('button', { className: statut === 'annulee' ? 'non' : 'ok', textContent: `Marquer ${LIBELLES[statut].toLowerCase()}`, onclick: async () => { try { let montant; if (statut === 'payee' && !c.montant) { montant = prompt(`Montant payé par le client pour ${c.reference}, en FCFA (sert au calcul de la commission d’affiliation) :`); if (montant === null) return; } await post('/api/admin/commandes/statut', { reference: c.reference, statut, montant }); charger(); } catch (e) { alert(e.message); } } }));
     }
     const wa = el('a', { href: `https://wa.me/${c.whatsapp.replace(/\D/g, '')}?text=${encodeURIComponent(`Bonjour, ici Minta Services. À propos de votre commande ${c.reference} (${c.libelle}) :`)}`, target: '_blank', rel: 'noopener', textContent: `WhatsApp ${c.whatsapp}` });
     return el('div', { className: 'carte' },
@@ -74,6 +79,16 @@ async function charger() {
     el('p', { className: 'doux', textContent: `${s.title} · ${s.email} · ${new Date(s.updated_at).toLocaleString('fr-FR')}` }),
     el('div', { className: 'actions' }, el('button', { className: s.status === 'actif' ? 'non' : 'ok', textContent: s.status === 'actif' ? 'Suspendre' : 'Réactiver', onclick: async () => { try { await post('/api/admin/sites/statut', { id: s.id, statut: s.status === 'actif' ? 'suspendu' : 'actif' }); charger(); } catch (e) { alert(e.message); } } }))));
   $('#sites').replaceChildren(...(sites.length ? sites : [el('p', { className: 'doux', textContent: 'Aucun site pour le moment.' })]));
+  const sig = await fetch('/api/admin/signalements').then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  if (sig) $('#signalements').replaceChildren(...(sig.signalements.length ? sig.signalements.map((x) => el('div', { className: 'carte' }, el('p', { className: 'doux', textContent: `${x.email || 'Invité'} · ${new Date(x.created_at).toLocaleString('fr-FR')}${x.raison ? ` · « ${x.raison} »` : ''}` }), el('pre', { textContent: x.reponse }))) : [el('p', { className: 'doux', textContent: 'Aucune réponse signalée.' })]));
+  const aff = await fetch('/api/admin/parrainage').then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  if (!aff) return;
+  $('#regle').textContent = `Règle : ${aff.regle.taux} % des achats des filleuls pendant ${aff.regle.mois} mois. Payez par Orange Money, Moov ou Wave, puis marquez comme payé.`;
+  const affilies = aff.aPayer.map((a) => el('div', { className: 'carte' },
+    el('div', { className: 'ligne' }, el('strong', { textContent: a.email }), el('span', { className: 'montant', textContent: `${a.montant.toLocaleString('fr-FR')} FCFA` })),
+    el('p', { className: 'doux', textContent: `${a.nombre} achat(s) · ${a.numero ? `Numéro de paiement : ${a.numero}` : 'Pas encore de numéro de paiement'}` }),
+    el('div', { className: 'actions' }, el('button', { className: 'ok', textContent: 'Marquer payé', onclick: async () => { if (!confirm(`Confirmer le paiement de ${a.montant.toLocaleString('fr-FR')} FCFA à ${a.email} ?`)) return; try { await post('/api/admin/parrainage/payer', { email: a.email }); charger(); } catch (e) { alert(e.message); } } }))));
+  $('#affilies').replaceChildren(...(affilies.length ? affilies : [el('p', { className: 'doux', textContent: 'Rien à payer pour le moment.' })]));
 }
 charger();
 </script>
