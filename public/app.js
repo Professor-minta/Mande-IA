@@ -17,7 +17,7 @@ const state = {
   recorder: null, chunks: [], recordingStartedAt: 0, recordingTimer: null, transcribing: false,
   speechCache: new Map(), activeAudio: null, activeSpeechButton: null, speechLoading: false,
   audioCtx: null, meterFrame: 0, call: null, camera: null,
-  composeMode: 'chat', sites: [], siteLimit: 1, siteTarget: null, sitesDomain: 'mintaservices.com', sitesEnabled: false, googleClientId: null, catalogue: null, orders: [], search: ''
+  composeMode: 'chat', modele: store.get('mande-modele', 'mande-ia-v3'), modeles: null, modelesPro: null, sites: [], siteLimit: 1, siteTarget: null, sitesDomain: 'mintaservices.com', sitesEnabled: false, googleClientId: null, catalogue: null, orders: [], search: ''
 };
 
 const savedLanguage = store.get('mande-language', 'auto');
@@ -761,12 +761,13 @@ async function send(prefill, { allowCall = true } = {}) {
         const form = new FormData();
         form.append('messages', JSON.stringify(state.messages));
         form.append('language', preferences.language);
+        form.append('modele', state.modele);
         if (state.conversationId) form.append('conversationId', state.conversationId);
         form.append('file', attachment.blob, attachment.name);
         options.body = form;
       } else {
         options.headers = { 'content-type': 'application/json' };
-        options.body = JSON.stringify({ messages: state.messages, conversationId: state.conversationId, language: preferences.language });
+        options.body = JSON.stringify({ messages: state.messages, conversationId: state.conversationId, language: preferences.language, modele: state.modele });
       }
       const response = await fetch('/api/ai/stream', options);
       if (!response.ok) { let data = {}; try { data = await response.json(); } catch {} throw apiError(data, response.status); }
@@ -1825,6 +1826,8 @@ function renderAccount() {
   $('#am-mail').textContent = state.user ? state.user.email : 'Connectez-vous pour garder vos discussions et vos sites';
   $('#am-auth-label').textContent = state.user ? 'Se déconnecter' : 'Se connecter';
   $('#am-pro').hidden = pro;
+  document.body.classList.toggle('is-pro', pro);
+  if (state.modelesPro !== pro) { state.modelesPro = pro; loadModeles(); }
   const hello = $('#bonjour');
   hello.hidden = !state.user;
   hello.textContent = state.user ? `Par où commençons-nous, ${name.split(' ')[0]} ?` : '';
@@ -1868,9 +1871,12 @@ function setComposeMode(mode, { focus = true } = {}) {
   state.composeMode = mode === 'site' ? 'site' : 'chat';
   const site = state.composeMode === 'site';
   document.body.classList.toggle('mode-site', site);
-  $('#mode-label').textContent = site ? 'Créer un site' : 'Discussion · Mande-IA';
-  $('#mode-icon use').setAttribute('href', site ? '#i-globe' : '#i-chat');
-  $$('#mode-menu [data-mode]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.mode === state.composeMode)));
+  const choisi = modeleChoisi();
+  const agent = state.modele.startsWith('agent:');
+  $('#mode-label').textContent = site ? 'Design · Créateur de sites' : `${agent ? 'Agent' : 'Discussion'} · ${choisi ? choisi.nom.replace(/^Agent /, '') : 'Mande-IA v3'}`;
+  $('#mode-icon use').setAttribute('href', site ? '#i-globe' : agent ? '#i-bot' : '#i-chat');
+  $('#mode-chip').classList.toggle('is-pro', !site && Boolean(choisi?.pro));
+  $$('#mode-menu [data-mode]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.mode === state.composeMode && (b.dataset.mode === 'site' || !b.dataset.modele || b.dataset.modele === state.modele))));
   renderSiteTarget();
   if (focus) $('#prompt').focus();
 }
@@ -1880,6 +1886,62 @@ function renderSiteTarget() {
   $('#site-target').hidden = !target;
   if (target) $('#site-target-name').textContent = target.slug;
   $('#prompt').placeholder = site ? (target ? 'Que faut-il changer ?' : 'Décrivez votre activité…') : (INVITE[preferences.language] || INVITE.fr);
+}
+function modeleChoisi() {
+  for (const section of state.modeles || []) for (const m of section.modeles) if (m.id === state.modele) return m;
+  return null;
+}
+function choisirModele(modele) {
+  toggleModeMenu(false);
+  if (modele.verrouille) { openUpgrade(); return; }
+  if (modele.mode === 'site') {
+    if (!state.siteTarget && state.sites.length >= state.siteLimit) state.siteTarget = state.sites[0] || null;
+    setComposeMode('site');
+    return;
+  }
+  state.modele = modele.id;
+  store.set('mande-modele', modele.id);
+  setComposeMode('chat');
+}
+function renderModeMenu() {
+  const menu = $('#mode-menu');
+  if (!state.modeles) return;
+  const parts = [Object.assign(document.createElement('p'), { className: 'mode-menu-title', textContent: 'L’IA qui construit votre projet' })];
+  state.modeles.forEach((section) => {
+    const head = document.createElement('div');
+    head.className = 'mode-section';
+    head.append(Object.assign(document.createElement('strong'), { textContent: section.titre }), Object.assign(document.createElement('small'), { textContent: section.description }));
+    parts.push(head);
+    section.modeles.forEach((modele) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.setAttribute('role', 'menuitemradio');
+      button.dataset.mode = modele.mode === 'site' ? 'site' : 'chat';
+      if (modele.mode !== 'site') button.dataset.modele = modele.id;
+      button.className = 'mode-option';
+      const text = document.createElement('span');
+      const name = Object.assign(document.createElement('strong'), { textContent: modele.nom });
+      if (modele.pro) name.append(Object.assign(document.createElement('em'), { className: 'badge-pro', textContent: '⚡ Pro' }));
+      if (modele.defaut) name.append(Object.assign(document.createElement('em'), { className: 'badge-defaut', textContent: 'par défaut' }));
+      text.append(name, Object.assign(document.createElement('small'), { textContent: modele.detail }));
+      const check = icon('check');
+      check.classList.add('mode-check');
+      button.append(text, check);
+      button.onclick = () => choisirModele(modele);
+      parts.push(button);
+    });
+  });
+  menu.replaceChildren(...parts);
+  setComposeMode(state.composeMode, { focus: false });
+}
+async function loadModeles() {
+  try {
+    const data = await api('/api/modeles');
+    state.modeles = data.sections || null;
+    const choisi = modeleChoisi();
+    if (!choisi || choisi.verrouille) state.modele = 'mande-ia-v3';
+    renderModeMenu();
+  } catch {}
 }
 function toggleModeMenu(open) {
   $('#mode-menu').hidden = !open;

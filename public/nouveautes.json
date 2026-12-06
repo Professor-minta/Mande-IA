@@ -1,6 +1,15 @@
 {
-  "version": "2026-12-06-2",
+  "version": "2026-12-06-3",
   "entries": [
+    {
+      "date": "2026-12-06",
+      "titre": "Choisissez votre Mande-IA",
+      "points": [
+        "Au-dessus de la zone de message, choisissez Mande-IA v3, Rapide, Souverain (notre modèle local) ou Pro.",
+        "Les agents experts répondent directement : Développeur, Données, Sites web, Bambara, Marketing, Finance et d'autres.",
+        "Nouveau look Pro aux couleurs éclair, et votre photo de profil aux couleurs de Mande-IA."
+      ]
+    },
     {
       "date": "2026-12-06",
       "titre": "Créez votre site en discutant",
