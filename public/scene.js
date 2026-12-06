@@ -202,10 +202,11 @@
     }, 3000);
   }
 
-  function montrer(element, texte) {
-    element.textContent = texte.length > 3000 ? texte.slice(-3000) : texte;
-    element.classList.toggle('is-long', element.scrollHeight > element.clientHeight + 2);
-    element.scrollTop = element.scrollHeight;
+  function montrer(element, texte, fin = true) {
+    const st = window.sceneSousTitres;
+    if (st && element.id === 'said-ai') st.ia(texte, fin);
+    else if (st && element.id === 'said-user') st.utilisateur(texte, fin);
+    else element.textContent = texte;
   }
 
   function updateStats() {
@@ -575,18 +576,27 @@
         break;
       case 'conversation.item.input_audio_transcription.delta':
         call.userText = (call.userText || '') + (data.delta || '');
-        montrer($('#said-user'), call.userText);
+        montrer($('#said-user'), call.userText, false);
         break;
       case 'conversation.item.input_audio_transcription.completed':
         if (data.transcript?.trim()) montrer($('#said-user'), data.transcript.trim());
         break;
       case 'response.created':
         call.aiText = '';
+        window.sceneSousTitres?.iaVider();
+        break;
+      case 'response.output_audio_transcript.done':
+      case 'response.audio_transcript.done':
+        if (data.transcript) call.aiText = data.transcript;
+        montrer($('#said-ai'), call.aiText || '', true);
+        break;
+      case 'response.done':
+        if (call.aiText) window.sceneSousTitres?.iaFin();
         break;
       case 'response.output_audio_transcript.delta':
       case 'response.audio_transcript.delta':
         call.aiText = (call.aiText || '') + (data.delta || '');
-        montrer($('#said-ai'), call.aiText);
+        montrer($('#said-ai'), call.aiText, false);
         break;
       case 'response.output_item.done':
         if (data.item?.type === 'function_call' && data.item.name === 'consulter_agent') runAgent(call, data.item.call_id, data.item.arguments);
@@ -689,8 +699,7 @@
       call.startedAt = Date.now();
       setState('live', 'En direct');
       $('#mute').disabled = false;
-      $('#said-user').textContent = '';
-      $('#said-ai').textContent = '';
+      window.sceneSousTitres?.vider();
       $('#stat-lang').textContent = LANGS[$('#lang').value];
       try { call.wakeLock = await navigator.wakeLock?.request('screen'); } catch {}
       const tick = () => {
@@ -735,7 +744,7 @@
     field.value = '';
     if (window.sceneParler(texte)) return;
     montrer($('#said-user'), texte);
-    $('#said-ai').textContent = '';
+    window.sceneSousTitres?.iaVider();
     const box = window.sceneProjection;
     box.chat(texte);
     try {

@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
-  <link rel="stylesheet" href="/scene.css?v=6">
+  <link rel="stylesheet" href="/scene.css?v=7">
 </head>
 <body>
   <div class="hud" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
@@ -121,9 +121,10 @@
 
   <footer class="bottom">
     <div class="transcript">
-      <p class="line line-user"><span class="who">Instruction</span><span class="said" id="said-user">Appuyez sur Espace ou sur « Démarrer » pour parler à Mande-IA.</span></p>
-      <p class="line line-ai"><span class="who">Mande-IA</span><span class="said" id="said-ai"></span></p>
+      <p class="line line-user"><span class="who">Vous</span><span class="said" id="said-user" aria-live="polite">Appuyez sur Espace ou sur « Démarrer » pour parler à Mande-IA.</span></p>
+      <p class="line line-ai"><span class="who"><i class="who-eq" aria-hidden="true"><b></b><b></b><b></b><b></b></i>Mande-IA</span><span class="said" id="said-ai" aria-live="polite"></span></p>
     </div>
+    <div class="dock">
     <form class="ask" id="ask" autocomplete="off">
       <input id="ask-text" type="text" maxlength="1500" placeholder="Écrire à Mande-IA : une question, un site à créer, un code à expliquer…" aria-label="Écrire à Mande-IA">
       <button class="btn" type="submit">Envoyer</button>
@@ -141,11 +142,13 @@
       <button class="btn btn-call" id="call" type="button">Démarrer (Espace)</button>
       <button class="btn btn-full" id="full" type="button">Plein écran (F)</button>
     </div>
+    </div>
     <p class="notice" id="notice" hidden></p>
   </footer>
 
   <script src="/scene-projection.js?v=1"></script>
-  <script src="/scene.js?v=11"></script>
+  <script src="/scene.js?v=12"></script>
+  <script src="/scene-sous-titres.js?v=1"></script>
   <script src="/scene-coeur.js?v=1"></script>
 </body>
 </html>
