@@ -40,7 +40,7 @@ function setupApiPublique(app, deps) {
   });
 
   app.use('/api/v1', (req, res, next) => {
-    res.set({ 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Authorization, Content-Type', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Max-Age': '86400', 'Cache-Control': 'no-store', 'Cross-Origin-Resource-Policy': 'cross-origin' });
+    res.set({ 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Authorization, Content-Type, X-API-Key', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Max-Age': '86400', 'Cache-Control': 'no-store', 'Cross-Origin-Resource-Policy': 'cross-origin' });
     if (req.method === 'OPTIONS') return res.sendStatus(204);
     next();
   });
@@ -60,11 +60,11 @@ function setupApiPublique(app, deps) {
 
   const modelesPour = (user) => catalogueModeles({ ollama, pro: isPro(user) }).filter((s) => s.id !== 'design').flatMap((s) => s.modeles).filter((m) => !m.verrouille);
 
-  app.get('/api/v1/models', authentifier, (req, res) => {
+  app.get('/api/v1/models', authentifier, parCle, (req, res) => {
     res.json({ object: 'list', data: modelesPour(req.apiUser).map((m) => ({ id: m.id, object: 'model', owned_by: 'mande-ia', name: m.nom, description: m.detail })) });
   });
 
-  app.get('/api/v1/usage', authentifier, (req, res) => res.json(quota(req.apiUser)));
+  app.get('/api/v1/usage', authentifier, parCle, (req, res) => res.json(quota(req.apiUser)));
 
   app.post('/api/v1/chat/completions', authentifier, parCle, async (req, res) => {
     const user = req.apiUser;
@@ -104,7 +104,7 @@ function setupApiPublique(app, deps) {
       if (flux) { res.write(`data: ${JSON.stringify(morceau({}, 'stop'))}\n\n`); res.write('data: [DONE]\n\n'); return res.end(); }
       return res.json({ id: ident, object: 'chat.completion', created: cree, model: reglages.id, choices: [{ index: 0, message: { role: 'assistant', content: texte }, finish_reason: 'stop' }], usage: { requests_today: q.used + 1, daily_limit: q.limit } });
     } catch (error) {
-      if (!texte.trim()) addCount(identite(user), -1);
+      if (!texte.trim() || !flux) addCount(identite(user), -1);
       if (controller.signal.aborted) return res.end();
       const message = error.status ? error.message : 'Mande-IA est momentanément indisponible. Réessayez.';
       if (!error.status) console.error('API v1:', error.message);
