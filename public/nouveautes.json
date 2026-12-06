@@ -1,6 +1,16 @@
 {
-  "version": "2026-11-10-1",
+  "version": "2026-12-06-1",
   "entries": [
+    {
+      "date": "2026-12-06",
+      "titre": "Nouvelle interface et IA qui construit vos projets",
+      "points": [
+        "Mande-IA vous accueille par votre nom : ajoutez-le dans votre compte.",
+        "Le menu de gauche montre vos discussions, la recherche, les notifications, vos sites web et vos applications.",
+        "Nouveau : Mande-IA vous aide à créer un site web, une application ou à trouver un nom de domaine, puis Minta Services les réalise.",
+        "Choisissez le mode de Mande-IA juste au-dessus de la zone de texte."
+      ]
+    },
     {
       "date": "2026-11-10",
       "titre": "Une interface plus simple",

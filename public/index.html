@@ -13,7 +13,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&display=swap">
-    <link rel="stylesheet" href="/style.css?v=30">
+    <link rel="stylesheet" href="/style.css?v=32">
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -90,6 +90,16 @@
       <symbol id="i-phone-down" viewBox="0 0 24 24"><path d="M3.5 13.5c4.7-4.3 12.3-4.3 17 0l-1.9 2.6-3.4-1.2-.3-2.3a10 10 0 0 0-5.8 0l-.3 2.3-3.4 1.2z"/></symbol>
       <symbol id="i-phone" viewBox="0 0 24 24"><path d="M6.6 3.5h2.6l1.5 4-1.9 1.3a11 11 0 0 0 6.4 6.4l1.3-1.9 4 1.5v2.6a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 4.6 5.7a2 2 0 0 1 2-2.2z"/></symbol>
       <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M12 3.5 13.8 9a2 2 0 0 0 1.2 1.2l5.5 1.8-5.5 1.8a2 2 0 0 0-1.2 1.2L12 20.5 10.2 15A2 2 0 0 0 9 13.8L3.5 12 9 10.2A2 2 0 0 0 10.2 9z"/></symbol>
+      <symbol id="i-edit" viewBox="0 0 24 24"><path d="M11.5 4.5H6A1.5 1.5 0 0 0 4.5 6v12A1.5 1.5 0 0 0 6 19.5h12a1.5 1.5 0 0 0 1.5-1.5v-5.5"/><path d="M17.8 3.7a1.8 1.8 0 0 1 2.5 2.5L12 14.5l-3.3.8.8-3.3z"/></symbol>
+      <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/></symbol>
+      <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></symbol>
+      <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.3 2.4 3.5 5.2 3.5 8.5s-1.2 6.1-3.5 8.5c-2.3-2.4-3.5-5.2-3.5-8.5s1.2-6.1 3.5-8.5z"/></symbol>
+      <symbol id="i-grid" viewBox="0 0 24 24"><path d="M5 5h3v3H5zM10.5 5h3v3h-3zM16 5h3v3h-3zM5 10.5h3v3H5zM10.5 10.5h3v3h-3zM16 10.5h3v3h-3zM5 16h3v3H5zM10.5 16h3v3h-3zM16 16h3v3h-3z"/></symbol>
+      <symbol id="i-moon" viewBox="0 0 24 24"><path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/></symbol>
+      <symbol id="i-translate" viewBox="0 0 24 24"><path d="M4 5.5h9M8.5 3.5v2M11 5.5c-.8 3.8-3.3 6.6-6.5 8M6.5 8.5c1.2 2.2 3 3.8 5 4.8M13 20.5l3.5-8.5 3.5 8.5M14.3 17.5h4.4"/></symbol>
+      <symbol id="i-people" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3"/><circle cx="5.5" cy="10" r="2.2"/><circle cx="18.5" cy="10" r="2.2"/><path d="M7 19c.6-3 2.6-4.7 5-4.7s4.4 1.7 5 4.7M2.5 18c.3-1.9 1.4-3 3-3.2M21.5 18c-.3-1.9-1.4-3-3-3.2"/></symbol>
+      <symbol id="i-logout" viewBox="0 0 24 24"><path d="M10 4.5H6A1.5 1.5 0 0 0 4.5 6v12A1.5 1.5 0 0 0 6 19.5h4M14 8l4 4-4 4M18 12H9.5"/></symbol>
+      <symbol id="i-down" viewBox="0 0 24 24"><path d="m6.5 9.5 5.5 5.5 5.5-5.5"/></symbol>
       <symbol id="i-whatsapp" viewBox="0 0 24 24"><path d="M4 20l1.2-4A8 8 0 1 1 8.3 19z"/><path d="M9 8.5c0 3.4 3 6.5 6.5 6.5l1-1.5-2-1-1 .8c-1-.4-2-1.4-2.5-2.5l.8-1-1-2z"/></symbol>
     </svg>
 
@@ -99,12 +109,26 @@
           <img src="/icons/mande-ia.svg" alt="" width="36" height="36">
           <span>Mande-IA</span>
         </a>
-        <button class="menu-item" id="menu-new" type="button"><svg><use href="#i-plus"/></svg><span>Nouvelle discussion</span></button>
-        <button class="tab" data-target="home" aria-current="page"><svg><use href="#i-home"/></svg><span>Accueil</span></button>
-        <button class="tab" data-target="conversations"><svg><use href="#i-chats"/></svg><span>Conversations</span></button>
-        <button class="tab" data-target="discover"><svg><use href="#i-compass"/></svg><span>Découvrir</span></button>
-        <button class="tab" data-target="settings"><svg><use href="#i-gear"/></svg><span>Paramètres</span></button>
-        <button class="rail-account account-button" type="button"><svg><use href="#i-user"/></svg><span class="account-label">Se connecter</span></button>
+        <button class="side-link" id="menu-new" type="button"><svg><use href="#i-edit"/></svg><span>Nouvelle discussion</span></button>
+        <button class="side-link" id="menu-search" type="button"><svg><use href="#i-search"/></svg><span>Rechercher</span></button>
+        <button class="side-link" id="menu-news" type="button"><svg><use href="#i-bell"/></svg><span>Notifications</span><i class="side-dot" id="news-dot" hidden></i></button>
+        <button class="side-link tab" data-target="discover" type="button"><svg><use href="#i-compass"/></svg><span>Découvrir</span></button>
+        <details class="side-group">
+          <summary class="side-link"><svg><use href="#i-globe"/></svg><span>Mes sites web</span><svg class="side-caret"><use href="#i-down"/></svg></summary>
+          <p class="side-empty">Aucun site pour l'instant</p>
+          <button class="side-add" type="button" data-mode-start="site"><svg><use href="#i-plus"/></svg>Nouveau site</button>
+        </details>
+        <details class="side-group">
+          <summary class="side-link"><svg><use href="#i-grid"/></svg><span>Mes applications</span><svg class="side-caret"><use href="#i-down"/></svg></summary>
+          <p class="side-empty">Aucune application pour l'instant</p>
+          <button class="side-add" type="button" data-mode-start="app"><svg><use href="#i-plus"/></svg>Nouvelle application</button>
+        </details>
+        <p class="side-title">Discussions</p>
+        <div class="side-chats" id="side-chats"></div>
+        <button class="side-account" id="side-account" type="button" aria-haspopup="menu">
+          <span class="avatar" aria-hidden="true">?</span>
+          <span class="side-account-text"><strong class="account-name">Invité</strong><small class="account-email">Se connecter</small><em class="plan-badge" id="plan-badge">Plan gratuit</em></span>
+        </button>
       </nav>
       <div class="scrim" id="menu-scrim"></div>
 
@@ -120,62 +144,36 @@
           <button class="icon-button only-mobile" id="open-history" aria-label="Ouvrir le menu" aria-expanded="false"><svg><use href="#i-menu"/></svg></button>
           <a class="brand" href="/" aria-label="Mande-IA, accueil">
             <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
-            <span class="brand-text"><strong>Mande-IA</strong><small>Votre voix, notre intelligence</small></span>
+            <span class="brand-text"><strong>Mande-IA</strong></span>
           </a>
           <div class="topbar-actions">
-            <button class="icon-button" id="new-chat" aria-label="Nouvelle discussion" hidden><svg><use href="#i-plus"/></svg></button>
-            <button class="icon-button account-button only-mobile" aria-label="Mon compte"><svg><use href="#i-user"/></svg></button>
+            <button class="icon-button" id="new-chat" aria-label="Nouvelle discussion"><svg><use href="#i-edit"/></svg></button>
+            <button class="account-chip" id="account-chip" type="button" aria-haspopup="menu" aria-expanded="false"><span class="avatar" aria-hidden="true">?</span><span class="account-first">Connexion</span><svg><use href="#i-down"/></svg></button>
           </div>
         </header>
 
+        <div class="account-menu" id="account-menu" role="menu" hidden>
+          <div class="account-menu-head"><span class="avatar" aria-hidden="true">?</span><span><strong class="account-name">Invité</strong><small class="account-email">Se connecter</small></span></div>
+          <button class="menu-row" id="am-voice" role="menuitemcheckbox" type="button"><svg class="am-check"><use href="#i-check"/></svg><span>Lire les réponses à voix haute</span></button>
+          <button class="menu-row" id="am-theme" role="menuitem" type="button"><svg><use href="#i-moon"/></svg><span>Apparence · <b id="am-theme-label">Sombre</b></span></button>
+          <button class="menu-row" id="am-language" role="menuitem" type="button"><svg><use href="#i-translate"/></svg><span>Langue · <b id="am-language-label">Automatique</b></span></button>
+          <a class="menu-row" id="am-meeting" role="menuitem" target="_blank" rel="noopener"><svg><use href="#i-people"/></svg><span>Réserver une réunion</span></a>
+          <button class="menu-row" id="am-affiliate" role="menuitem" type="button"><svg><use href="#i-handshake"/></svg><span>Programme d'affiliation</span></button>
+          <button class="menu-row" id="am-settings" role="menuitem" type="button"><svg><use href="#i-gear"/></svg><span>Paramètres</span></button>
+          <hr>
+          <button class="menu-row" id="am-auth" role="menuitem" type="button"><svg><use href="#i-logout"/></svg><span id="am-auth-label">Se connecter</span></button>
+        </div>
+
         <main class="view" id="view-home" data-view-name="home">
-          <section class="hero hero-accueil" id="welcome">
-            <div class="scene">
-              <svg class="scene-art" viewBox="0 0 400 230" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-                <defs>
-                  <linearGradient id="ciel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1e0f06"/><stop offset=".4" stop-color="#6e2d0c"/><stop offset=".72" stop-color="#d8691a"/><stop offset=".9" stop-color="#f4a640"/></linearGradient>
-                  <radialGradient id="soleil" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffe7a3"/><stop offset=".35" stop-color="#ffc552" stop-opacity=".95"/><stop offset="1" stop-color="#ff9a2a" stop-opacity="0"/></radialGradient>
-                </defs>
-                <rect width="400" height="230" fill="url(#ciel)"/>
-                <circle cx="212" cy="176" r="78" fill="url(#soleil)" opacity=".9"/>
-                <circle cx="212" cy="176" r="26" fill="#ffd877"/>
-                <path d="M0 186c50-8 110-9 170-5s140 3 230-7v56H0z" fill="#5a260b" opacity=".75"/>
-                <g fill="#160b05">
-                  <path d="M118 200v-34h188v34z"/>
-                  <path d="M124 168v-7q3-5 6 0v7z"/><path d="M133 168v-7q3-5 6 0v7z"/><path d="M142 168v-7q3-5 6 0v7z"/><path d="M151 168v-7q3-5 6 0v7z"/><path d="M160 168v-7q3-5 6 0v7z"/><path d="M169 168v-7q3-5 6 0v7z"/><path d="M178 168v-7q3-5 6 0v7z"/><path d="M187 168v-7q3-5 6 0v7z"/><path d="M196 168v-7q3-5 6 0v7z"/><path d="M205 168v-7q3-5 6 0v7z"/><path d="M214 168v-7q3-5 6 0v7z"/><path d="M223 168v-7q3-5 6 0v7z"/><path d="M232 168v-7q3-5 6 0v7z"/><path d="M241 168v-7q3-5 6 0v7z"/><path d="M250 168v-7q3-5 6 0v7z"/><path d="M259 168v-7q3-5 6 0v7z"/><path d="M268 168v-7q3-5 6 0v7z"/><path d="M277 168v-7q3-5 6 0v7z"/><path d="M286 168v-7q3-5 6 0v7z"/><path d="M295 168v-7q3-5 6 0v7z"/>
-                  <path d="M140.0 168L143.8 148Q150 132 156.2 148L160.0 168z"/><ellipse cx="150" cy="131" rx="2.6" ry="4.0"/><path d="M137.0 156h26.0" stroke="#160b05" stroke-width="1.6"/><path d="M137.6 165h24.7" stroke="#160b05" stroke-width="1.6"/><path d="M138.3 174h23.5" stroke="#160b05" stroke-width="1.6"/><path d="M138.9 183h22.2" stroke="#160b05" stroke-width="1.6"/><path d="M139.5 192h20.9" stroke="#160b05" stroke-width="1.6"/><path d="M169.0 168L173.18 140Q180 124 186.82 140L191.0 168z"/><ellipse cx="180" cy="123" rx="2.9" ry="4.4"/><path d="M166.0 148h28.0" stroke="#160b05" stroke-width="1.6"/><path d="M166.7 157h26.6" stroke="#160b05" stroke-width="1.6"/><path d="M167.4 166h25.2" stroke="#160b05" stroke-width="1.6"/><path d="M168.1 175h23.8" stroke="#160b05" stroke-width="1.6"/><path d="M168.8 184h22.4" stroke="#160b05" stroke-width="1.6"/><path d="M197.0 168L202.7 122Q212 106 221.3 122L227.0 168z"/><ellipse cx="212" cy="105" rx="3.9" ry="6.0"/><path d="M194.0 130h36.0" stroke="#160b05" stroke-width="1.6"/><path d="M194.9 139h34.1" stroke="#160b05" stroke-width="1.6"/><path d="M195.9 148h32.2" stroke="#160b05" stroke-width="1.6"/><path d="M196.8 157h30.3" stroke="#160b05" stroke-width="1.6"/><path d="M197.8 166h28.4" stroke="#160b05" stroke-width="1.6"/><path d="M233.0 168L237.18 140Q244 124 250.82 140L255.0 168z"/><ellipse cx="244" cy="123" rx="2.9" ry="4.4"/><path d="M230.0 148h28.0" stroke="#160b05" stroke-width="1.6"/><path d="M230.7 157h26.6" stroke="#160b05" stroke-width="1.6"/><path d="M231.4 166h25.2" stroke="#160b05" stroke-width="1.6"/><path d="M232.1 175h23.8" stroke="#160b05" stroke-width="1.6"/><path d="M232.8 184h22.4" stroke="#160b05" stroke-width="1.6"/><path d="M264.0 168L267.8 148Q274 132 280.2 148L284.0 168z"/><ellipse cx="274" cy="131" rx="2.6" ry="4.0"/><path d="M261.0 156h26.0" stroke="#160b05" stroke-width="1.6"/><path d="M261.6 165h24.7" stroke="#160b05" stroke-width="1.6"/><path d="M262.3 174h23.5" stroke="#160b05" stroke-width="1.6"/><path d="M262.9 183h22.2" stroke="#160b05" stroke-width="1.6"/><path d="M263.5 192h20.9" stroke="#160b05" stroke-width="1.6"/>
-                  <path d="M196 200v-16a16 16 0 0 1 32 0v16z" fill="#2b140a"/>
-                  <path d="M34 200c3-22 4-44 5-62h24c1 18 2 40 6 62z"/>
-                  <path d="M43 140c-6-12-16-18-28-20M47 139c-3-14-2-26 2-36M55 139c4-14 10-22 20-26M59 141c10-6 20-8 30-6M50 139c0-10-4-18-10-22" stroke="#160b05" stroke-width="5" stroke-linecap="round" fill="none"/>
-                  <path d="M15 120c-4-2-8-1-10 2M49 103c1-5 4-8 8-8M75 113c3-4 7-5 10-3M89 135c4-2 8 0 9 3" stroke="#160b05" stroke-width="3" stroke-linecap="round" fill="none"/>
-                  <path d="M338 200c2-16 2-30 0-42l4-1c2 12 3 26 2 43z"/>
-                  <path d="M296 156c14-10 40-14 66-12 14 1 24 5 28 10-20 4-44 6-66 6-12 0-22-1-28-4z"/>
-                  <path d="M0 198h400v32H0z"/>
-                  <path d="M86 70l5 3 5-3M104 60l4 2 4-2M302 82l4 2 4-2" stroke="#160b05" stroke-width="1.6" fill="none" stroke-linecap="round"/>
-                </g>
-              </svg>
-              <div class="orb" aria-hidden="true">
-                <span class="orb-ring"></span>
-                <span class="orb-bars"><i style="--h:.34"></i><i style="--h:.56"></i><i style="--h:.78"></i><i style="--h:1"></i><i style="--h:.78"></i><i style="--h:.56"></i><i style="--h:.34"></i></span>
-              </div>
+          <section class="hero hero-start" id="welcome">
+            <img class="start-logo" src="/icons/mande-ia.svg" alt="" width="56" height="56">
+            <h1 class="greet" id="greet">Par où commençons-nous&nbsp;?</h1>
+            <p class="greet-sub">Bambara, français ou anglais : écrivez ou parlez, Mande-IA vous répond.</p>
+            <div class="start-chips">
+              <button class="start-chip" type="button" data-mode-start="site"><svg><use href="#i-globe"/></svg>Créer un site web</button>
+              <button class="start-chip" type="button" data-mode-start="domaine"><svg><use href="#i-search"/></svg>Acheter un domaine</button>
+              <button class="start-chip" type="button" data-mode-start="app"><svg><use href="#i-grid"/></svg>Créer une application</button>
             </div>
-            <h1 class="titre-accueil">Mande-<span>IA</span></h1>
-            <p class="sous-titre">Votre assistant intelligent, fait au Mali</p>
-            <p class="lede">I ni ce&nbsp;! Posez vos questions en bambara, en français ou en anglais.</p>
-            <div class="langues" role="group" aria-label="Langue des réponses">
-              <button class="langue" type="button" data-lang="bm"><svg viewBox="0 0 30 20" aria-hidden="true"><path fill="#14b53a" d="M0 0h10v20H0z"/><path fill="#fcd116" d="M10 0h10v20H10z"/><path fill="#ce1126" d="M20 0h10v20H20z"/></svg><span>Parle<b>Bambara</b></span></button>
-              <button class="langue" type="button" data-lang="fr"><svg viewBox="0 0 30 20" aria-hidden="true"><path fill="#0055a4" d="M0 0h10v20H0z"/><path fill="#fff" d="M10 0h10v20H10z"/><path fill="#ef4135" d="M20 0h10v20H20z"/></svg><span>Parle<b>Français</b></span></button>
-              <button class="langue" type="button" data-lang="en"><svg viewBox="0 0 30 20" aria-hidden="true"><path fill="#012169" d="M0 0h30v20H0z"/><path stroke="#fff" stroke-width="4" d="M0 0l30 20M30 0L0 20"/><path stroke="#c8102e" stroke-width="1.6" d="M0 0l30 20M30 0L0 20"/><path stroke="#fff" stroke-width="6" d="M15 0v20M0 10h30"/><path stroke="#c8102e" stroke-width="3.4" d="M15 0v20M0 10h30"/></svg><span>Speak<b>English</b></span></button>
-            </div>
-            <div class="atouts">
-              <button class="atout" type="button" data-prompt="Que peux-tu faire pour moi ? Donne-moi cinq exemples concrets pour ma vie de tous les jours au Mali."><span class="atout-ico"><svg><use href="#i-sparkle"/></svg></span><span><strong>Réponses intelligentes</strong><small>Études, travail, voyages, entrepreneuriat</small></span><svg class="chevron"><use href="#i-chevron"/></svg></button>
-              <button class="atout" type="button" data-prompt="Donne-moi des conseils simples et concrets pour mieux réussir mes études."><span class="atout-ico"><svg><use href="#i-school"/></svg></span><span><strong>Aide aux études</strong><small>Cours, résumés, explications simples</small></span><svg class="chevron"><use href="#i-chevron"/></svg></button>
-              <button class="atout" type="button" data-prompt="Explique-moi comment créer mon premier site web, étape par étape, pour un débutant au Mali."><span class="atout-ico"><svg><use href="#i-code"/></svg></span><span><strong>Programmation et technologies</strong><small>Sites web, serveurs, IA, Linux</small></span><svg class="chevron"><use href="#i-chevron"/></svg></button>
-              <button class="atout" type="button" data-prompt="Quelles sont les opportunités pour les jeunes au Mali, dans le numérique, l'agriculture et le commerce ?"><span class="atout-ico"><svg><use href="#i-chart"/></svg></span><span><strong>Opportunités au Mali</strong><small>Business, formation, projets</small></span><svg class="chevron"><use href="#i-chevron"/></svg></button>
-            </div>
-            <button class="cta-accueil" type="button" id="start-chat"><svg><use href="#i-chat"/></svg><span>Commencer une conversation</span><svg class="cta-fleche" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
-            <a class="produit" href="https://mintaservices.com" target="_blank" rel="noopener"><small>Un produit de</small><span><img src="/icons/minta-services.webp" alt="" width="40" height="40"><b>MINTA SERVICES</b></span><small>Technologie · Formation · IA · Afrique</small></a>
-            <div class="bande-motif" aria-hidden="true"></div>
           </section>
           <section class="messages" id="messages" aria-live="polite" aria-label="Discussion"></section>
         </main>
@@ -186,6 +184,7 @@
               <h2>Conversations</h2>
               <button class="pill-button" id="history-new"><svg><use href="#i-plus"/></svg>Nouvelle discussion</button>
             </div>
+            <label class="search-field"><svg><use href="#i-search"/></svg><input id="history-search" type="search" placeholder="Rechercher dans vos discussions" aria-label="Rechercher dans vos discussions"></label>
             <div class="conversation-list" id="conversation-list"></div>
             <div class="empty" id="history-empty" hidden>
               <p id="history-empty-text">Connectez-vous pour retrouver vos discussions sur tous vos appareils.</p>
@@ -273,6 +272,7 @@
             <span class="attachment-text"><strong id="attachment-name"></strong><small id="attachment-meta"></small></span>
             <button class="icon-button is-small" id="attachment-remove" type="button" aria-label="Retirer le fichier"><svg><use href="#i-close"/></svg></button>
           </div>
+          <button class="model-chip" id="model-chip" type="button" aria-haspopup="dialog"><svg><use href="#i-sparkle"/></svg><span id="model-chip-label">Mande-IA · Rapide</span><svg><use href="#i-down"/></svg></button>
           <form class="input-row" id="composer" autocomplete="off">
             <div class="composer">
               <button class="bar-button" id="attach-button" type="button" aria-label="Ajouter une photo ou un PDF" title="Ajouter une photo ou un PDF"><svg><use href="#i-plus"/></svg></button>
@@ -336,7 +336,13 @@
       <button class="icon-button sheet-close" id="close-auth" aria-label="Fermer"><svg><use href="#i-close"/></svg></button>
       <h2 id="auth-title">Gardez vos conversations</h2>
       <p class="sheet-intro" id="account-state">Créez un compte gratuit ou connectez-vous. Vous pouvez aussi continuer sans compte.</p>
+      <form class="auth-form" id="profile-form" hidden>
+        <label>Votre nom<input id="profile-name" type="text" autocomplete="name" maxlength="60" placeholder="Ex. Aminata Traoré"><small>Mande-IA vous appellera ainsi.</small></label>
+        <p class="form-error" id="profile-error" role="alert"></p>
+        <button class="pill-button is-wide" type="submit">Enregistrer mon nom</button>
+      </form>
       <form class="auth-form" id="auth-form">
+        <label>Votre nom <small>(pour créer un compte)</small><input id="register-name" type="text" autocomplete="name" maxlength="60"></label>
         <label>Adresse e-mail<input id="email" type="email" autocomplete="email" inputmode="email" required></label>
         <label>Mot de passe<input id="password" type="password" minlength="8" autocomplete="current-password" required><small>8 caractères minimum</small></label>
         <p class="form-error" id="auth-error" role="alert"></p>
@@ -354,6 +360,44 @@
           <button class="pill-button is-wide is-danger" type="submit">Supprimer définitivement</button>
         </form>
       </div>
+    </dialog>
+
+    <dialog class="sheet model-sheet" id="model-dialog" aria-labelledby="model-title">
+      <button class="icon-button sheet-close" id="close-model" aria-label="Fermer"><svg><use href="#i-close"/></svg></button>
+      <h2 id="model-title">Choisir le mode</h2>
+      <div class="model-group">
+        <h3><svg><use href="#i-chat"/></svg>Assistant Mande-IA</h3>
+        <p>Questions, cours, traductions, conseils, en bambara, français et anglais.</p>
+        <button class="model-option" type="button" data-model="auto" data-mode="">Rapide, en ligne <small>Par défaut</small><svg><use href="#i-check"/></svg></button>
+        <button class="model-option" type="button" data-model="local" data-mode="" id="model-local" hidden>Mande-IA v3, local <small>Notre modèle, sur nos serveurs au Mali</small><svg><use href="#i-check"/></svg></button>
+      </div>
+      <div class="model-group">
+        <h3><svg><use href="#i-bot"/></svg>IA qui construit votre projet</h3>
+        <p>Mande-IA vous pose quelques questions puis prépare le plan de votre projet. Minta Services le réalise et le met en ligne.</p>
+        <button class="model-option" type="button" data-model="auto" data-mode="site">Créer un site web<svg><use href="#i-check"/></svg></button>
+        <button class="model-option" type="button" data-model="auto" data-mode="app">Créer une application<svg><use href="#i-check"/></svg></button>
+        <button class="model-option" type="button" data-model="auto" data-mode="domaine">Trouver un nom de domaine<svg><use href="#i-check"/></svg></button>
+      </div>
+    </dialog>
+
+    <dialog class="sheet" id="language-dialog" aria-labelledby="language-title">
+      <button class="icon-button sheet-close" id="close-language" aria-label="Fermer"><svg><use href="#i-close"/></svg></button>
+      <h2 id="language-title">Langue des réponses</h2>
+      <div class="model-group">
+        <button class="model-option" type="button" data-lang-choice="auto">Automatique <small>Même langue que votre message</small><svg><use href="#i-check"/></svg></button>
+        <button class="model-option" type="button" data-lang-choice="bm">Bamanankan<svg><use href="#i-check"/></svg></button>
+        <button class="model-option" type="button" data-lang-choice="fr">Français<svg><use href="#i-check"/></svg></button>
+        <button class="model-option" type="button" data-lang-choice="en">English<svg><use href="#i-check"/></svg></button>
+      </div>
+    </dialog>
+
+    <dialog class="sheet" id="affiliate-dialog" aria-labelledby="affiliate-title">
+      <button class="icon-button sheet-close" id="close-affiliate" aria-label="Fermer"><svg><use href="#i-close"/></svg></button>
+      <span class="affiliate-icon" aria-hidden="true"><svg><use href="#i-handshake"/></svg></span>
+      <h2 id="affiliate-title">Recommandez Minta Services, gagnez des commissions</h2>
+      <p class="sheet-intro">Partagez votre lien : chaque personne qui achète un site web, un hébergement, un nom de domaine ou une formation grâce à vous vous rapporte une commission, payée par Orange Money, Moov Money ou Wave.</p>
+      <p class="affiliate-rule" id="affiliate-rule" hidden></p>
+      <a class="pill-button is-wide is-gold" id="affiliate-link" target="_blank" rel="noopener"><svg><use href="#i-whatsapp"/></svg>Obtenir mon lien</a>
     </dialog>
 
     <dialog class="sheet" id="news-dialog" aria-labelledby="news-title">
@@ -428,6 +472,6 @@
       <article class="about-content" id="about-content"></article>
     </dialog>
 
-    <script src="/app.js?v=32"></script>
+    <script src="/app.js?v=34"></script>
   </body>
 </html>

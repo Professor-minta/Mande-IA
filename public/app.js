@@ -16,7 +16,8 @@ const state = {
   installEvent: null, busy: false, streamController: null, attachment: null, drive: { proprietaire: false, connecte: false, dossier: '' }, gmail: { proprietaire: false, connecte: false },
   recorder: null, chunks: [], recordingStartedAt: 0, recordingTimer: null, transcribing: false,
   speechCache: new Map(), activeAudio: null, activeSpeechButton: null, speechLoading: false,
-  audioCtx: null, meterFrame: 0, call: null, camera: null
+  audioCtx: null, meterFrame: 0, call: null, camera: null,
+  model: store.get('mande-model', 'auto'), mode: store.get('mande-mode', ''), localModel: false, search: ''
 };
 
 const savedLanguage = store.get('mande-language', 'auto');
@@ -282,14 +283,62 @@ function renderUsage() {
     upgrade.onclick = openUpgrade;
     line.append(upgrade);
   }
-  const label = state.user ? state.user.email : 'Se connecter';
-  $$('.account-label').forEach((el) => { el.textContent = label; });
+  renderAccount();
   $('#settings-account').textContent = state.user ? state.user.email : 'Invité';
   $('#settings-plan').textContent = isPro ? proSummary() : 'Plan gratuit : 5 questions par jour';
   $('#settings-auth').textContent = state.user ? 'Gérer' : 'Se connecter';
   $('#settings-upgrade').hidden = isPro;
   $('#settings-scene').hidden = !isPro;
   $('#delete-conversation').disabled = !state.user || !state.conversationId;
+}
+
+function displayName() { return (state.user?.name || '').trim(); }
+function firstName() { return displayName().split(/\s+/)[0] || ''; }
+function initials() {
+  const name = displayName();
+  if (name) return name.split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
+  return state.user?.email ? state.user.email[0].toUpperCase() : '?';
+}
+function renderAccount() {
+  const user = state.user;
+  const isPro = user?.plan === 'pro';
+  $$('.avatar').forEach((el) => { el.textContent = initials(); el.classList.toggle('is-guest', !user); });
+  $$('.account-name').forEach((el) => { el.textContent = user ? (displayName() || user.email.split('@')[0]) : 'Invité'; });
+  $$('.account-email').forEach((el) => { el.textContent = user ? user.email : 'Se connecter pour garder vos discussions'; });
+  $('.account-first').textContent = user ? (firstName() || 'Mon compte') : 'Connexion';
+  $('#plan-badge').textContent = isPro ? 'Plan Pro' : 'Plan gratuit';
+  $('#plan-badge').classList.toggle('is-pro', isPro);
+  $('#am-auth-label').textContent = user ? 'Se déconnecter' : 'Se connecter';
+  renderSideChats();
+  const name = firstName();
+  $('#greet').textContent = name ? `Par où commençons-nous, ${name} ?` : 'Par où commençons-nous ?';
+}
+
+const MODELS = { auto: 'Rapide', local: 'Mande-IA v3 local' };
+const MODES = { site: 'Créer un site web', app: 'Créer une application', domaine: 'Nom de domaine' };
+const MODE_STARTERS = {
+  site: 'Je veux créer un site web pour mon activité. Aide-moi étape par étape.',
+  app: 'Je veux créer une application. Aide-moi à préparer mon projet.',
+  domaine: 'Aide-moi à trouver un bon nom de domaine pour mon activité.'
+};
+function renderModel() {
+  if (state.model === 'local' && !state.localModel) state.model = 'auto';
+  $('#model-chip-label').textContent = state.mode ? `${MODES[state.mode]} · Mande-IA` : `Mande-IA · ${MODELS[state.model]}`;
+  $('#model-chip').classList.toggle('is-mode', Boolean(state.mode));
+  $$('#model-dialog .model-option').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.model === state.model && b.dataset.mode === state.mode)));
+  $('#model-local').hidden = !state.localModel;
+}
+function chooseModel(model, mode) {
+  state.model = MODELS[model] ? model : 'auto';
+  state.mode = MODES[mode] ? mode : '';
+  store.set('mande-model', state.model); store.set('mande-mode', state.mode);
+  renderModel();
+}
+function startMode(mode) {
+  setMenu(false);
+  if (state.messages.length) newConversation();
+  chooseModel('auto', mode);
+  send(MODE_STARTERS[mode]);
 }
 
 function applyPreferences() {
@@ -300,7 +349,13 @@ function applyPreferences() {
   $('#voice-toggle').checked = preferences.voice;
   $('#voice-toggle').disabled = !state.voiceEnabled;
   $('#voice-description').textContent = state.voiceEnabled ? 'Bambara avec Djelia, français et anglais avec une voix naturelle' : 'La voix sera bientôt disponible';
+  $('#am-voice').setAttribute('aria-checked', String(preferences.voice));
+  $('#am-voice').hidden = !state.voiceEnabled;
+  $('#am-theme-label').textContent = preferences.theme === 'dark' ? 'Sombre' : 'Clair';
+  $('#am-language-label').textContent = LANGUAGE_NAMES[preferences.language];
+  $$('[data-lang-choice]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.langChoice === preferences.language)));
 }
+const LANGUAGE_NAMES = { auto: 'Automatique', bm: 'Bamanankan', fr: 'Français', en: 'English' };
 function applyCapabilities() {
   $('#attach-button').hidden = !state.filesEnabled;
   $('#camera-button').hidden = !state.filesEnabled;
@@ -323,6 +378,8 @@ async function checkHealth() {
   state.canStream = data.stream === true;
   state.filesEnabled = state.canStream && data.files !== false;
   state.liveEnabled = data.live === true;
+  state.localModel = data.local === true;
+  renderModel();
   applyPreferences();
   applyCapabilities();
 }
@@ -398,6 +455,9 @@ function openAuth() {
   $('#auth-title').textContent = signedIn ? 'Mon compte' : 'Gardez vos conversations';
   $('#account-state').textContent = signedIn ? `Connecté avec ${state.user.email}.` : 'Créez un compte gratuit ou connectez-vous. Vous pouvez aussi continuer sans compte.';
   $('#auth-form').hidden = signedIn;
+  $('#profile-form').hidden = !signedIn;
+  $('#profile-name').value = displayName();
+  $('#profile-error').textContent = '';
   $('#logout').hidden = !signedIn;
   $('#delete-zone').hidden = !signedIn;
   $('#delete-form').hidden = true;
@@ -411,13 +471,23 @@ async function submitAuth(action) {
   const password = $('#password').value;
   if (!email || !password) { $('#auth-error').textContent = 'Entrez votre adresse e-mail et votre mot de passe.'; return; }
   try {
-    const data = await postJSON('/api/auth', { action, email, password });
+    const data = await postJSON('/api/auth', { action, email, password, name: action === 'register' ? $('#register-name').value.trim() : undefined });
     state.user = data.user; state.usage = data.usage;
     $('#auth-dialog').close();
     renderUsage();
     await loadConversations();
     setStatus(action === 'register' ? 'Compte créé. Vos discussions sont maintenant sauvegardées.' : 'Vous êtes connecté.', { timeout: 4000 });
   } catch (error) { $('#auth-error').textContent = error.message; }
+}
+async function saveProfile(event) {
+  event.preventDefault();
+  try {
+    const data = await postJSON('/api/auth', { action: 'profile', name: $('#profile-name').value.trim() });
+    state.user = data.user; state.usage = data.usage;
+    renderUsage();
+    $('#auth-dialog').close();
+    setStatus('Votre nom est enregistré.', { timeout: 3000 });
+  } catch (error) { $('#profile-error').textContent = error.message; }
 }
 async function logout() {
   await postJSON('/api/auth', { action: 'logout' });
@@ -451,7 +521,24 @@ function relativeDay(iso) {
   if (days < 7) return `Il y a ${days} jours`;
   return date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
 }
+function renderSideChats() {
+  const box = $('#side-chats');
+  box.replaceChildren();
+  if (!state.user) {
+    const hint = Object.assign(document.createElement('button'), { type: 'button', className: 'side-empty side-login', textContent: 'Connectez-vous pour retrouver vos discussions' });
+    hint.onclick = () => { setMenu(false); openAuth(); };
+    box.append(hint);
+    return;
+  }
+  if (!state.conversations.length) { box.append(Object.assign(document.createElement('p'), { className: 'side-empty', textContent: 'Aucune discussion pour l’instant' })); return; }
+  state.conversations.slice(0, 30).forEach((conversation) => {
+    const button = Object.assign(document.createElement('button'), { type: 'button', className: `side-chat${conversation.id === state.conversationId ? ' is-active' : ''}`, textContent: conversation.title, title: conversation.title });
+    button.onclick = () => { setMenu(false); openConversation(conversation.id).catch((error) => setStatus(error.message, { timeout: 5000 })); };
+    box.append(button);
+  });
+}
 function renderConversations() {
+  renderSideChats();
   const list = $('#conversation-list');
   list.replaceChildren();
   const empty = $('#history-empty');
@@ -469,8 +556,17 @@ function renderConversations() {
     $('#history-empty-action').onclick = () => newConversation();
     return;
   }
+  const query = foldText(state.search.trim());
+  const found = query ? state.conversations.filter((c) => foldText(`${c.title} ${c.preview || ''}`).includes(query)) : state.conversations;
+  if (!found.length) {
+    empty.hidden = false;
+    $('#history-empty-text').textContent = 'Aucune discussion ne correspond à votre recherche.';
+    $('#history-empty-action').textContent = 'Effacer la recherche';
+    $('#history-empty-action').onclick = () => { state.search = ''; $('#history-search').value = ''; renderConversations(); };
+    return;
+  }
   empty.hidden = true;
-  state.conversations.forEach((conversation) => {
+  found.forEach((conversation) => {
     const button = document.createElement('button');
     button.className = `conversation${conversation.id === state.conversationId ? ' is-active' : ''}`;
     const title = Object.assign(document.createElement('strong'), { textContent: conversation.title });
@@ -491,6 +587,7 @@ function newConversation() {
   stopSpeech();
   state.streamController?.abort();
   state.messages = []; state.conversationId = null;
+  if (state.mode) chooseModel(state.model, '');
   clearAttachment();
   renderMessages(); renderUsage(); renderConversations();
   showView('home');
@@ -688,12 +785,14 @@ async function send(prefill, { allowCall = true } = {}) {
         const form = new FormData();
         form.append('messages', JSON.stringify(state.messages));
         form.append('language', preferences.language);
+        form.append('model', state.model);
+        form.append('mode', state.mode);
         if (state.conversationId) form.append('conversationId', state.conversationId);
         form.append('file', attachment.blob, attachment.name);
         options.body = form;
       } else {
         options.headers = { 'content-type': 'application/json' };
-        options.body = JSON.stringify({ messages: state.messages, conversationId: state.conversationId, language: preferences.language });
+        options.body = JSON.stringify({ messages: state.messages, conversationId: state.conversationId, language: preferences.language, model: state.model, mode: state.mode });
       }
       const response = await fetch('/api/ai/stream', options);
       if (!response.ok) { let data = {}; try { data = await response.json(); } catch {} throw apiError(data, response.status); }
@@ -1548,6 +1647,7 @@ async function loadNews() {
     $('#news-banner-title').textContent = `Nouveau : ${latest.titre}`;
     $('#news-banner-summary').textContent = latest.points?.[0] || '';
     $('#news-banner').hidden = false;
+    $('#news-dot').hidden = false;
   }
 }
 
@@ -1624,8 +1724,41 @@ function choisirLangue(langue) {
 }
 $('#language-select').onchange = (event) => { choisirLangue(event.target.value); };
 $$('.langue').forEach((b) => { b.addEventListener('click', () => { choisirLangue(b.dataset.lang); $('#prompt').focus(); }); });
-$('#start-chat').addEventListener('click', () => { $('#prompt').focus(); });
 marquerLangue();
+
+const AFFILIATE_RULE = ''; // Exemple : 'Règle actuelle : 10 % de chaque achat pendant 12 mois.'
+const accountMenu = $('#account-menu');
+function setAccountMenu(open, anchor) {
+  accountMenu.hidden = !open;
+  $('#account-chip').setAttribute('aria-expanded', String(open));
+  accountMenu.classList.toggle('from-side', open && anchor === 'side');
+}
+$('#account-chip').onclick = (event) => { event.stopPropagation(); setAccountMenu(accountMenu.hidden, 'top'); };
+$('#side-account').onclick = (event) => { event.stopPropagation(); setMenu(false); setAccountMenu(accountMenu.hidden, 'side'); };
+document.addEventListener('click', (event) => { if (!accountMenu.hidden && !accountMenu.contains(event.target)) setAccountMenu(false); });
+document.addEventListener('keydown', (event) => { if (event.key === 'Escape') setAccountMenu(false); });
+accountMenu.addEventListener('click', (event) => { if (event.target.closest('.menu-row') && event.target.closest('#am-voice, #am-theme') === null) setAccountMenu(false); });
+$('#am-voice').onclick = () => { preferences.voice = !preferences.voice; store.set('mande-voice', String(preferences.voice)); applyPreferences(); };
+$('#am-theme').onclick = () => { preferences.theme = preferences.theme === 'dark' ? 'light' : 'dark'; store.set('mande-theme', preferences.theme); applyPreferences(); };
+$('#am-language').onclick = () => { applyPreferences(); $('#language-dialog').showModal(); };
+$('#am-meeting').href = waLink('Bonjour Professor Minta, je souhaite réserver une réunion (Google Meet) avec Minta Services. Mon besoin : ');
+$('#am-affiliate').onclick = () => { $('#affiliate-rule').textContent = AFFILIATE_RULE; $('#affiliate-rule').hidden = !AFFILIATE_RULE; $('#affiliate-dialog').showModal(); };
+$('#affiliate-link').href = waLink('Bonjour Minta Services, je veux rejoindre le programme d’affiliation et obtenir mon lien. Mon nom : ');
+$('#close-affiliate').onclick = () => $('#affiliate-dialog').close();
+$('#am-settings').onclick = () => showView('settings');
+$('#am-auth').onclick = () => (state.user ? logout().catch((error) => setStatus(error.message, { timeout: 5000 })) : openAuth());
+$('#profile-form').addEventListener('submit', saveProfile);
+$$('[data-lang-choice]').forEach((b) => { b.onclick = () => { choisirLangue(b.dataset.langChoice); applyPreferences(); $('#language-dialog').close(); }; });
+$('#close-language').onclick = () => $('#language-dialog').close();
+$('#model-chip').onclick = () => { renderModel(); $('#model-dialog').showModal(); };
+$('#close-model').onclick = () => $('#model-dialog').close();
+$$('#model-dialog .model-option').forEach((b) => { b.onclick = () => { chooseModel(b.dataset.model, b.dataset.mode); $('#model-dialog').close(); $('#prompt').focus(); }; });
+$$('[data-mode-start]').forEach((b) => { b.addEventListener('click', () => startMode(b.dataset.modeStart)); });
+$('#menu-search').onclick = () => { setMenu(false); showView('conversations'); setTimeout(() => $('#history-search').focus(), 50); };
+$('#menu-news').onclick = () => { setMenu(false); $('#news-dot').hidden = true; openNews(); };
+$('#history-search').addEventListener('input', (event) => { state.search = event.target.value; renderConversations(); });
+renderModel();
+renderAccount();
 $('#voice-toggle').onchange = (event) => { preferences.voice = event.target.checked; store.set('mande-voice', String(preferences.voice)); };
 $('#share-app').onclick = shareApp;
 $('#support-link').href = waLink("Bonjour, j'ai besoin d'aide avec Mande-IA.");

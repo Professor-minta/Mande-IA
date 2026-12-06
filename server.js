@@ -60,9 +60,10 @@ db.pragma('journal_mode = WAL');
 db.pragma('foreign_keys = ON');
 db.exec(`CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, email TEXT UNIQUE NOT NULL, password_hash TEXT NOT NULL, plan TEXT NOT NULL DEFAULT 'free' CHECK(plan IN ('free', 'pro')), created_at TEXT NOT NULL); CREATE TABLE IF NOT EXISTS conversations (id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, title TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL); CREATE TABLE IF NOT EXISTS messages (id TEXT PRIMARY KEY, conversation_id TEXT NOT NULL REFERENCES conversations(id) ON DELETE CASCADE, role TEXT NOT NULL CHECK(role IN ('user', 'assistant')), content TEXT NOT NULL, created_at TEXT NOT NULL); CREATE TABLE IF NOT EXISTS daily_usage (identity TEXT NOT NULL, day TEXT NOT NULL, count INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(identity, day)); CREATE TABLE IF NOT EXISTS whatsapp_inbound (message_id TEXT PRIMARY KEY, created_at TEXT NOT NULL);`);
 migratePayments(db);
+if (!db.prepare('PRAGMA table_info(users)').all().some((c) => c.name === 'name')) db.exec('ALTER TABLE users ADD COLUMN name TEXT');
 const now = () => new Date().toISOString(); const day = () => new Date().toISOString().slice(0, 10); const id = () => crypto.randomUUID();
 const emailIsValid = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
-const getUser = (userId) => db.prepare('SELECT id, email, plan, pro_until, call_seconds FROM users WHERE id = ?').get(userId);
+const getUser = (userId) => db.prepare('SELECT id, email, name, plan, pro_until, call_seconds FROM users WHERE id = ?').get(userId);
 const usageIdentity = (req) => { if (req.session.userId) return `user:${req.session.userId}`; if (!req.session.guestId) req.session.guestId = id(); return `guest:${req.session.guestId}`; };
 const countFor = (identity) => db.prepare('SELECT count FROM daily_usage WHERE identity = ? AND day = ?').get(identity, day())?.count || 0;
 const addCount = (identity, delta) => { if (delta > 0) db.prepare('INSERT INTO daily_usage(identity, day, count) VALUES (?, ?, 1) ON CONFLICT(identity, day) DO UPDATE SET count = count + 1').run(identity, day()); else db.prepare('UPDATE daily_usage SET count = MAX(0, count - 1) WHERE identity = ? AND day = ?').run(identity, day()); };
@@ -88,7 +89,7 @@ const voiceLimit = rateLimit({ windowMs: 15 * 60 * 1000, limit: 40, standardHead
 const aiLimit = rateLimit({ windowMs: 15 * 60 * 1000, limit: 25, standardHeaders: true, legacyHeaders: false });
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024 } });
 
-function publicUser(user) { if (!user) return null; const pro = isPro(user); return { email: user.email, plan: pro ? 'pro' : 'free', proUntil: pro ? user.pro_until || null : null, callMinutes: pro && user.pro_until ? Math.floor((user.call_seconds || 0) / 60) : null }; }
+function publicUser(user) { if (!user) return null; const pro = isPro(user); return { email: user.email, name: user.name || '', plan: pro ? 'pro' : 'free', proUntil: pro ? user.pro_until || null : null, callMinutes: pro && user.pro_until ? Math.floor((user.call_seconds || 0) / 60) : null }; }
 function sessionInfo(req) { const user = req.session.userId ? getUser(req.session.userId) : null; if (!user && !req.session.guestId) req.session.guestId = id(); const usage = usageFor(req, user); return { success: true, user: publicUser(user), is_guest: !user, usage }; }
 function saveSessionInfo(req, res, next) { req.session.save((error) => { if (error) return next(error); return res.json(sessionInfo(req)); }); }
 
@@ -96,6 +97,8 @@ app.post('/api/auth', async (req, res, next) => {
   try {
     const action = req.body?.action; if (action === 'guest') return res.json(sessionInfo(req)); if (action === 'check') return saveSessionInfo(req, res, next); if (action === 'logout') return req.session.destroy(() => res.json({ success: true }));
     const email = String(req.body?.email || '').trim().toLowerCase(); const password = String(req.body?.password || '');
+    const displayName = String(req.body?.name || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 60);
+    if (action === 'profile') { if (!req.session.userId) return res.status(401).json({ error: 'Connectez-vous pour modifier votre nom.' }); db.prepare('UPDATE users SET name = ? WHERE id = ?').run(displayName || null, req.session.userId); return saveSessionInfo(req, res, next); }
     if (action === 'delete') {
       const account = req.session.userId ? db.prepare('SELECT * FROM users WHERE id = ?').get(req.session.userId) : null;
       if (!account) return res.status(401).json({ error: 'Connectez-vous pour supprimer votre compte.' });
@@ -104,7 +107,7 @@ app.post('/api/auth', async (req, res, next) => {
       console.log('Compte supprimé à la demande de l’utilisateur.');
       return req.session.destroy(() => res.json({ success: true }));
     }
-    if (action === 'register') { if (!emailIsValid(email)) return res.status(400).json({ error: 'Adresse e-mail invalide.' }); if (password.length < 8) return res.status(400).json({ error: 'Le mot de passe doit avoir au moins 8 caractères.' }); if (db.prepare('SELECT 1 FROM users WHERE email = ?').get(email)) return res.status(409).json({ error: 'Cette adresse e-mail existe déjà.' }); const userId = id(); db.prepare('INSERT INTO users (id, email, password_hash, created_at) VALUES (?, ?, ?, ?)').run(userId, email, await bcrypt.hash(password, 12), now()); req.session.userId = userId; return saveSessionInfo(req, res, next); }
+    if (action === 'register') { if (!emailIsValid(email)) return res.status(400).json({ error: 'Adresse e-mail invalide.' }); if (password.length < 8) return res.status(400).json({ error: 'Le mot de passe doit avoir au moins 8 caractères.' }); if (db.prepare('SELECT 1 FROM users WHERE email = ?').get(email)) return res.status(409).json({ error: 'Cette adresse e-mail existe déjà.' }); const userId = id(); db.prepare('INSERT INTO users (id, email, name, password_hash, created_at) VALUES (?, ?, ?, ?, ?)').run(userId, email, displayName || null, await bcrypt.hash(password, 12), now()); req.session.userId = userId; return saveSessionInfo(req, res, next); }
     if (action === 'login') { const account = db.prepare('SELECT * FROM users WHERE email = ?').get(email); if (!account || !(await bcrypt.compare(password, account.password_hash))) return res.status(401).json({ error: 'E-mail ou mot de passe incorrect.' }); req.session.userId = account.id; return saveSessionInfo(req, res, next); }
     return res.status(400).json({ error: 'Action inconnue.' });
   } catch (error) { next(error); }
@@ -117,9 +120,15 @@ app.delete('/api/conversations/:id', requireUser, (req, res) => { const result =
 
 function selectedConversation(req, conversationId) { if (!req.session.userId || !conversationId) return null; return db.prepare('SELECT id, title FROM conversations WHERE id = ? AND user_id = ?').get(conversationId, req.session.userId); }
 function languageInstruction(p) { if (p === 'bm') return 'Réponds uniquement en Bambara (bamanankan), simple et court.'; if (p === 'fr') return 'Réponds uniquement en français simple et court.'; if (p === 'en') return 'Reply only in clear, concise English.'; return 'Réponds dans la langue du dernier message de l’utilisateur : bambara, français ou anglais.'; }
-function systemPrompt(preference, { markdown = true, question = '' } = {}) {
+const MODES = {
+  site: 'MODE CRÉATION DE SITE WEB. L’utilisateur veut un site web réalisé par Minta Services. Pose au plus trois questions courtes à la fois pour connaître : le nom et l’activité de l’entreprise ou du projet, la ville, les pages souhaitées (accueil, services, prix, contact…), les couleurs ou le style, et s’il a déjà un nom de domaine. Ensuite propose un plan clair du site (pages et contenu de chaque page) et un premier texte d’accueil prêt à l’emploi. Termine en expliquant que Minta Services peut le mettre en ligne avec hébergement, nom de domaine et HTTPS, et que le devis se confirme sur WhatsApp au +223 77 29 52 59. N’invente jamais de prix.',
+  app: 'MODE CRÉATION D’APPLICATION. L’utilisateur veut une application (web ou mobile) réalisée par Minta Services. Pose au plus trois questions courtes à la fois pour comprendre : à quoi sert l’application, qui l’utilise, les fonctions indispensables, les paiements éventuels (Orange Money, Moov Money, Wave). Ensuite propose une liste claire des écrans et des fonctions, puis les étapes de réalisation. Termine en expliquant que le devis se confirme sur WhatsApp au +223 77 29 52 59. N’invente jamais de prix.',
+  domaine: 'MODE NOM DE DOMAINE. L’utilisateur cherche un nom de domaine. Propose cinq à huit idées de noms courts, faciles à dire et à écrire, avec des extensions adaptées (.com, .ml, .africa, .net). Ne dis jamais qu’un nom est libre ou pris : tu ne peux pas le vérifier. Explique qu’il peut vérifier et acheter le nom avec le bouton « Acheter un domaine » de Mande-IA, et que Minta Services peut ensuite le relier à son site et à ses e-mails professionnels.'
+};
+function systemPrompt(preference, { markdown = true, question = '', mode = '' } = {}) {
   const dossier = [connaissancesPour(question), pageWebPour(question)].filter(Boolean).join('\n\n');
   return [
+    MODES[mode] || '',
     'Tu es Mande-IA, l’assistant d’intelligence artificielle créé au Mali par le Professeur Issa Minta et son entreprise Minta Services.',
     'Tu aides les Maliens et l’Afrique de l’Ouest : éducation, entrepreneuriat, technologie, culture et vie pratique.',
     'Liens officiels, à donner tels quels et sans jamais en inventer d’autres : Minta Academy, formation tech payante en direct sur Google Meet (cloud, serveurs, IA locale avec Ollama et le modèle professor-minta/mande-ia.v3) https://mintaservices.com/academy/bamako ; Practical English, cours d’anglais payant https://mintaservices.com/academy/anglais ; pack Mande-IA hors ligne pour les entreprises https://mintaservices.com/academy/entreprises.html ; Minta Entrepreneurship (entrepreneuriat) https://mintaservices.com/entrepreneuriat/ ; site de Minta Services https://mintaservices.com ; application Mande-IA https://ia.mintaservices.com ; code source https://github.com/Professor-minta/Mande-IA.',
@@ -155,7 +164,7 @@ async function* sseEvents(body) {
     }
   }
 }
-async function* streamClaude({ messages, preference, file, signal }) {
+async function* streamClaude({ messages, preference, file, signal, mode }) {
   if (!process.env.ANTHROPIC_API_KEY) throw httpError('Clé Claude non configurée.', 503);
   const payload = messages.map((m) => ({ role: m.role, content: m.content }));
   if (file) {
@@ -164,30 +173,30 @@ async function* streamClaude({ messages, preference, file, signal }) {
     const last = payload[payload.length - 1]; last.content = [block, { type: 'text', text: last.content }];
   }
   await preparerWeb(derniereQuestion(messages));
-  const response = await fetch(`${ANTHROPIC_BASE_URL}/v1/messages`, { method: 'POST', signal, headers: { 'content-type': 'application/json', 'x-api-key': process.env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' }, body: JSON.stringify({ model: CLAUDE_MODEL, max_tokens: 1500, system: systemPrompt(preference, { question: derniereQuestion(messages) }), messages: payload, stream: true }) });
+  const response = await fetch(`${ANTHROPIC_BASE_URL}/v1/messages`, { method: 'POST', signal, headers: { 'content-type': 'application/json', 'x-api-key': process.env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' }, body: JSON.stringify({ model: CLAUDE_MODEL, max_tokens: 1500, system: systemPrompt(preference, { question: derniereQuestion(messages), mode }), messages: payload, stream: true }) });
   if (!response.ok) { const data = await response.json().catch(() => ({})); console.error('Claude stream:', response.status, data?.error?.message); throw httpError(`Mande-IA est momentanément indisponible. Réessayez dans un instant. (code claude-${response.status})`); }
   for await (const event of sseEvents(response.body)) {
     if (event.type === 'content_block_delta' && event.delta?.type === 'text_delta') yield event.delta.text;
     else if (event.type === 'error') { console.error('Claude stream error:', event.error?.message); throw httpError('La réponse a été interrompue. Réessayez.'); }
   }
 }
-async function* streamGemini({ messages, preference, file, signal }) {
+async function* streamGemini({ messages, preference, file, signal, mode }) {
   const contents = messages.map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] }));
   contents[contents.length - 1].parts.unshift({ inlineData: { mimeType: file.mimetype, data: file.buffer.toString('base64') } });
   await preparerWeb(derniereQuestion(messages));
   const url = `${GEMINI_BASE_URL}/v1beta/models/${encodeURIComponent(GEMINI_MODEL)}:streamGenerateContent?alt=sse`;
-  const response = await fetch(url, { method: 'POST', signal, headers: { 'content-type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY }, body: JSON.stringify({ systemInstruction: { parts: [{ text: systemPrompt(preference, { question: derniereQuestion(messages) }) }] }, contents, generationConfig: { maxOutputTokens: 2048 } }) });
+  const response = await fetch(url, { method: 'POST', signal, headers: { 'content-type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY }, body: JSON.stringify({ systemInstruction: { parts: [{ text: systemPrompt(preference, { question: derniereQuestion(messages), mode }) }] }, contents, generationConfig: { maxOutputTokens: 2048 } }) });
   if (!response.ok) { const data = await response.json().catch(() => ({})); console.error('Gemini stream:', response.status, data?.error?.message); throw httpError(`L’analyse du fichier est momentanément indisponible. Réessayez dans un instant. (code gemini-${response.status})`); }
   for await (const event of sseEvents(response.body)) {
     if (event.error) { console.error('Gemini stream error:', event.error.message); throw httpError('L’analyse du fichier a été interrompue. Réessayez.'); }
     for (const part of event.candidates?.[0]?.content?.parts || []) if (part.text && !part.thought) yield part.text;
   }
 }
-async function* streamOllama({ messages, preference, signal }) {
+async function* streamOllama({ messages, preference, signal, mode }) {
   if (!OLLAMA_MODEL) throw httpError('Modèle local non configuré.', 503);
   await preparerWeb(derniereQuestion(messages));
   let response;
-  try { response = await fetch(`${OLLAMA_URL}/api/chat`, { method: 'POST', signal, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ model: OLLAMA_MODEL, stream: true, messages: [{ role: 'system', content: systemPrompt(preference, { question: derniereQuestion(messages) }) }, ...messages] }) }); }
+  try { response = await fetch(`${OLLAMA_URL}/api/chat`, { method: 'POST', signal, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ model: OLLAMA_MODEL, stream: true, messages: [{ role: 'system', content: systemPrompt(preference, { question: derniereQuestion(messages), mode }) }, ...messages] }) }); }
   catch (error) { if (error.name === 'AbortError') throw error; throw httpError('Le modèle local est injoignable. (code ollama-offline)'); }
   if (!response.ok) throw httpError(`Le modèle local ne répond pas. (code ollama-${response.status})`);
   const decoder = new TextDecoder(); let buffer = '';
@@ -252,11 +261,13 @@ app.post('/api/ai/stream', aiLimit, upload.single('file'), async (req, res, next
     send({ type: 'start', usage, plan: isPro(user) ? 'pro' : 'free' });
     let reply = '';
     try {
-      const sources = file ? (process.env.GEMINI_API_KEY ? [streamGemini, streamClaude] : [streamClaude]) : (OLLAMA_MODEL ? [streamClaude, streamOllama] : [streamClaude]);
+      const mode = Object.hasOwn(MODES, req.body?.mode) ? req.body.mode : '';
+      const local = req.body?.model === 'local' && OLLAMA_MODEL;
+      const sources = file ? (process.env.GEMINI_API_KEY ? [streamGemini, streamClaude] : [streamClaude]) : local ? [streamOllama, streamClaude] : (OLLAMA_MODEL ? [streamClaude, streamOllama] : [streamClaude]);
       let firstError = null;
       for (const [index, source] of sources.entries()) {
         try {
-          for await (const text of source({ messages, preference, file, signal: controller.signal })) { reply += text; send({ type: 'delta', text }); }
+          for await (const text of source({ messages, preference, file, signal: controller.signal, mode })) { reply += text; send({ type: 'delta', text }); }
           break;
         } catch (error) {
           firstError = firstError || error;
@@ -424,7 +435,7 @@ const gmail = setupGmail(app, { db, getUser, now });
 const reseaux = setupReseaux(app, { getUser });
 setupStats(app, { db, getUser });
 
-app.get('/api/health', (req, res) => res.json({ status: 'ok', app: 'mande-ia.v3', whatsapp: Boolean((process.env.WHATSAPP_ACCESS_TOKEN || process.env.WHATSAPP_ROOT_TOKEN) && process.env.WHATSAPP_PHONE_NUMBER_ID), multiAgent: true, chatManager: true, ollama: Boolean(OLLAMA_MODEL), stream: true, claude: Boolean(process.env.ANTHROPIC_API_KEY), djelia: Boolean(process.env.DJELIA_API_KEY), files: Boolean(process.env.GEMINI_API_KEY || process.env.ANTHROPIC_API_KEY), live: Boolean(process.env.OPENAI_API_KEY), voice: Boolean(process.env.OPENAI_API_KEY || process.env.DJELIA_API_KEY) }));
+app.get('/api/health', (req, res) => res.json({ status: 'ok', app: 'mande-ia.v3', whatsapp: Boolean((process.env.WHATSAPP_ACCESS_TOKEN || process.env.WHATSAPP_ROOT_TOKEN) && process.env.WHATSAPP_PHONE_NUMBER_ID), multiAgent: true, chatManager: true, ollama: Boolean(OLLAMA_MODEL), local: Boolean(OLLAMA_MODEL), stream: true, claude: Boolean(process.env.ANTHROPIC_API_KEY), djelia: Boolean(process.env.DJELIA_API_KEY), files: Boolean(process.env.GEMINI_API_KEY || process.env.ANTHROPIC_API_KEY), live: Boolean(process.env.OPENAI_API_KEY), voice: Boolean(process.env.OPENAI_API_KEY || process.env.DJELIA_API_KEY) }));
 app.get('/sitemap.xml', (req, res) => { res.type('application/xml'); res.sendFile(path.join(PUBLIC_DIR, 'sitemap.xml')); });
 app.get('/robots.txt', (req, res) => { res.type('text/plain'); res.sendFile(path.join(PUBLIC_DIR, 'robots.txt')); });
 app.use(express.static(PUBLIC_DIR, { extensions: ['html'] }));
