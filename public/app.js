@@ -485,6 +485,7 @@ async function submitAuth(action) {
     $('#auth-dialog').close();
     renderUsage();
     await loadConversations();
+    loadSites().catch(() => {});
     setStatus(action === 'register' ? 'Compte créé. Vos discussions sont maintenant sauvegardées.' : 'Vous êtes connecté.', { timeout: 4000 });
   } catch (error) { $('#auth-error').textContent = error.message; }
 }
@@ -2205,6 +2206,7 @@ async function renderGoogleButton() {
 
 function handleModeParam() {
   const params = new URLSearchParams(location.search);
+  if (params.has('paiement')) return;
   const mode = params.get('mode');
   const ref = String(params.get('ref') || '').trim().toLowerCase();
   if (/^[a-z0-9]{4,16}$/.test(ref) && !savedRef()) store.set(REF_KEY, `${ref}.${Date.now()}`);
