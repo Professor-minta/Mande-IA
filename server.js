@@ -23,6 +23,7 @@ const { setupSites } = require('./connectors/sites');
 const { setupCommandes } = require('./connectors/commandes');
 const { setupParrainage, migrate: migrateParrainage } = require('./connectors/parrainage');
 const { googleClientId, verifyGoogleCredential } = require('./connectors/google-auth');
+const { catalogueModeles, reglagesModele } = require('./connectors/modeles');
 const { setupScene, sceneInstructions, SCENE_TOOL, SITE_TOOL, PROJECTION_TOOL } = require('./connectors/scene');
 const { connaissancesPour, derniereQuestion } = require('./connectors/connaissances');
 const { preparerWeb, pageWebPour } = require('./connectors/web');
@@ -143,8 +144,8 @@ app.delete('/api/conversations/:id', requireUser, (req, res) => { const result =
 
 function selectedConversation(req, conversationId) { if (!req.session.userId || !conversationId) return null; return db.prepare('SELECT id, title FROM conversations WHERE id = ? AND user_id = ?').get(conversationId, req.session.userId); }
 function languageInstruction(p) { if (p === 'bm') return 'Réponds uniquement en Bambara (bamanankan), simple et court.'; if (p === 'fr') return 'Réponds uniquement en français simple et court.'; if (p === 'en') return 'Reply only in clear, concise English.'; return 'Réponds dans la langue du dernier message de l’utilisateur : bambara, français ou anglais.'; }
-function systemPrompt(preference, { markdown = true, question = '' } = {}) {
-  const dossier = [connaissancesPour(question), pageWebPour(question)].filter(Boolean).join('\n\n');
+function systemPrompt(preference, { markdown = true, question = '', reglages = null } = {}) {
+  const dossier = [connaissancesPour(`${reglages?.indice || ''}${question}`), pageWebPour(question)].filter(Boolean).join('\n\n');
   return [
     'Tu es Mande-IA, l’assistant d’intelligence artificielle créé au Mali par le Professeur Issa Minta et son entreprise Minta Services.',
     'Tu aides les Maliens et l’Afrique de l’Ouest : éducation, entrepreneuriat, technologie, culture et vie pratique.',
@@ -154,6 +155,7 @@ function systemPrompt(preference, { markdown = true, question = '' } = {}) {
     'Va droit au but. Réponse courte pour une question simple, plus détaillée seulement quand le sujet le demande.',
     markdown ? 'Utilise le Markdown (gras, listes, titres courts) seulement quand cela aide la lecture.' : 'N’utilise pas de Markdown : texte simple uniquement.',
     'Tu ne passes pas d’appel toi-même. Si l’utilisateur veut appeler quelqu’un, dis-lui d’écrire « Appelle » suivi du nom ou du numéro, par exemple « Appelle Mamadou », ou de toucher le micro et de le dire : l’application ouvre alors son téléphone.',
+    reglages?.consigne || '',
     dossier ? `\n\n${dossier}` : ''
   ].join(' ').trim();
 }
@@ -181,7 +183,7 @@ async function* sseEvents(body) {
     }
   }
 }
-async function* streamClaude({ messages, preference, file, signal }) {
+async function* streamClaude({ messages, preference, file, signal, reglages }) {
   if (!process.env.ANTHROPIC_API_KEY) throw httpError('Clé Claude non configurée.', 503);
   const payload = messages.map((m) => ({ role: m.role, content: m.content }));
   if (file) {
@@ -190,30 +192,30 @@ async function* streamClaude({ messages, preference, file, signal }) {
     const last = payload[payload.length - 1]; last.content = [block, { type: 'text', text: last.content }];
   }
   await preparerWeb(derniereQuestion(messages));
-  const response = await fetch(`${ANTHROPIC_BASE_URL}/v1/messages`, { method: 'POST', signal, headers: { 'content-type': 'application/json', 'x-api-key': process.env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' }, body: JSON.stringify({ model: CLAUDE_MODEL, max_tokens: 1500, system: systemPrompt(preference, { question: derniereQuestion(messages) }), messages: payload, stream: true }) });
+  const response = await fetch(`${ANTHROPIC_BASE_URL}/v1/messages`, { method: 'POST', signal, headers: { 'content-type': 'application/json', 'x-api-key': process.env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' }, body: JSON.stringify({ model: reglages?.claude || CLAUDE_MODEL, max_tokens: reglages?.maxTokens || 1500, system: systemPrompt(preference, { question: derniereQuestion(messages), reglages }), messages: payload, stream: true }) });
   if (!response.ok) { const data = await response.json().catch(() => ({})); console.error('Claude stream:', response.status, data?.error?.message); throw httpError(`Mande-IA est momentanément indisponible. Réessayez dans un instant. (code claude-${response.status})`); }
   for await (const event of sseEvents(response.body)) {
     if (event.type === 'content_block_delta' && event.delta?.type === 'text_delta') yield event.delta.text;
     else if (event.type === 'error') { console.error('Claude stream error:', event.error?.message); throw httpError('La réponse a été interrompue. Réessayez.'); }
   }
 }
-async function* streamGemini({ messages, preference, file, signal }) {
+async function* streamGemini({ messages, preference, file, signal, reglages }) {
   const contents = messages.map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] }));
   contents[contents.length - 1].parts.unshift({ inlineData: { mimeType: file.mimetype, data: file.buffer.toString('base64') } });
   await preparerWeb(derniereQuestion(messages));
   const url = `${GEMINI_BASE_URL}/v1beta/models/${encodeURIComponent(GEMINI_MODEL)}:streamGenerateContent?alt=sse`;
-  const response = await fetch(url, { method: 'POST', signal, headers: { 'content-type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY }, body: JSON.stringify({ systemInstruction: { parts: [{ text: systemPrompt(preference, { question: derniereQuestion(messages) }) }] }, contents, generationConfig: { maxOutputTokens: 2048 } }) });
+  const response = await fetch(url, { method: 'POST', signal, headers: { 'content-type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY }, body: JSON.stringify({ systemInstruction: { parts: [{ text: systemPrompt(preference, { question: derniereQuestion(messages), reglages }) }] }, contents, generationConfig: { maxOutputTokens: 2048 } }) });
   if (!response.ok) { const data = await response.json().catch(() => ({})); console.error('Gemini stream:', response.status, data?.error?.message); throw httpError(`L’analyse du fichier est momentanément indisponible. Réessayez dans un instant. (code gemini-${response.status})`); }
   for await (const event of sseEvents(response.body)) {
     if (event.error) { console.error('Gemini stream error:', event.error.message); throw httpError('L’analyse du fichier a été interrompue. Réessayez.'); }
     for (const part of event.candidates?.[0]?.content?.parts || []) if (part.text && !part.thought) yield part.text;
   }
 }
-async function* streamOllama({ messages, preference, signal }) {
+async function* streamOllama({ messages, preference, signal, reglages }) {
   if (!OLLAMA_MODEL) throw httpError('Modèle local non configuré.', 503);
   await preparerWeb(derniereQuestion(messages));
   let response;
-  try { response = await fetch(`${OLLAMA_URL}/api/chat`, { method: 'POST', signal, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ model: OLLAMA_MODEL, stream: true, messages: [{ role: 'system', content: systemPrompt(preference, { question: derniereQuestion(messages) }) }, ...messages] }) }); }
+  try { response = await fetch(`${OLLAMA_URL}/api/chat`, { method: 'POST', signal, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ model: OLLAMA_MODEL, stream: true, messages: [{ role: 'system', content: systemPrompt(preference, { question: derniereQuestion(messages), reglages }) }, ...messages] }) }); }
   catch (error) { if (error.name === 'AbortError') throw error; throw httpError('Le modèle local est injoignable. (code ollama-offline)'); }
   if (!response.ok) throw httpError(`Le modèle local ne répond pas. (code ollama-${response.status})`);
   const decoder = new TextDecoder(); let buffer = '';
@@ -261,6 +263,22 @@ app.post('/api/ai', aiLimit, async (req, res, next) => {
   } catch (error) { next(error); }
 });
 
+async function* streamClaudeStandard(args) { yield* streamClaude({ ...args, reglages: { ...args.reglages, claude: null, maxTokens: Math.min(args.reglages?.maxTokens || 1500, 2000) } }); }
+function sourcesPour(reglages, file) {
+  if (reglages.localDabord) {
+    if (file) throw httpError('Mande-IA Souverain ne lit pas encore les photos ni les PDF : retirez le fichier, ou choisissez Mande-IA v3.', 400);
+    return [streamOllama];
+  }
+  if (file) return process.env.GEMINI_API_KEY ? [streamGemini, streamClaude] : [streamClaude];
+  const claude = reglages.claude ? [streamClaude, streamClaudeStandard] : [streamClaude];
+  return OLLAMA_MODEL ? [...claude, streamOllama] : claude;
+}
+
+app.get('/api/modeles', (req, res) => {
+  const user = req.session.userId ? getUser(req.session.userId) : null;
+  res.json({ sections: catalogueModeles({ ollama: Boolean(OLLAMA_MODEL), pro: isPro(user) }), pro: isPro(user) });
+});
+
 app.post('/api/ai/stream', aiLimit, upload.single('file'), async (req, res, next) => {
   try {
     const user = req.session.userId ? getUser(req.session.userId) : null;
@@ -275,14 +293,15 @@ app.post('/api/ai/stream', aiLimit, upload.single('file'), async (req, res, next
     const send = (event) => { if (!res.writableEnded) res.write(`data: ${JSON.stringify(event)}\n\n`); };
     const controller = new AbortController();
     res.on('close', () => { if (!res.writableFinished) controller.abort(); });
-    send({ type: 'start', usage, plan: isPro(user) ? 'pro' : 'free' });
+    const reglages = reglagesModele(String(req.body?.modele || ''), { pro: isPro(user) });
+    send({ type: 'start', usage, plan: isPro(user) ? 'pro' : 'free', modele: reglages.id });
     let reply = '';
     try {
-      const sources = file ? (process.env.GEMINI_API_KEY ? [streamGemini, streamClaude] : [streamClaude]) : (OLLAMA_MODEL ? [streamClaude, streamOllama] : [streamClaude]);
+      const sources = sourcesPour(reglages, file);
       let firstError = null;
       for (const [index, source] of sources.entries()) {
         try {
-          for await (const text of source({ messages, preference, file, signal: controller.signal })) { reply += text; send({ type: 'delta', text }); }
+          for await (const text of source({ messages, preference, file, signal: controller.signal, reglages })) { reply += text; send({ type: 'delta', text }); }
           break;
         } catch (error) {
           firstError = firstError || error;

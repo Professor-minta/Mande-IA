@@ -686,3 +686,38 @@ body.has-chat .quick-chips { display: none; }
 .notif-dot { width: 8px; height: 8px; margin-left: auto; border-radius: 50%; background: var(--gold); }
 .disclaimer { margin: 6px 6px 0; color: var(--muted); font-size: 12px; text-align: center; opacity: .8; }
 .msg-action.is-done { color: var(--gold); }
+
+/* ---------- Choix du modèle (style « L’IA qui construit votre projet »), Pro éclair, avatar Mande-IA ---------- */
+@property --eclair { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+:root { --eclair-1: #22d3e6; --eclair-2: #fcd116; --eclair-3: #ff4fd8; --eclair-4: #7c5cff; }
+.mode-menu { width: min(420px, calc(100vw - 24px)); max-height: min(70vh, 560px); overflow-y: auto; padding: 10px 8px; border-radius: 20px; background: color-mix(in srgb, var(--surface) 94%, transparent); backdrop-filter: blur(14px); scrollbar-width: thin; }
+.mode-menu-title { margin: 4px 12px 6px; color: var(--ink); font-size: 15px; font-weight: 700; }
+.mode-section { display: grid; gap: 2px; margin: 12px 12px 4px; }
+.mode-section strong { font-size: 14px; color: var(--ink); display: flex; align-items: center; gap: 8px; }
+.mode-section strong::before { content: ""; width: 8px; height: 8px; border-radius: 2px; background: linear-gradient(135deg, var(--green), var(--gold) 55%, var(--red)); }
+.mode-section small { font-size: 12.5px; }
+.mode-menu .mode-option { padding: 9px 12px 9px 28px; }
+.mode-menu .mode-option strong { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 15px; font-weight: 600; }
+.mode-menu .mode-option[aria-checked="true"] { background: color-mix(in srgb, var(--cyan) 10%, transparent); }
+.badge-pro, .badge-defaut { font-style: normal; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; letter-spacing: .02em; }
+.badge-defaut { color: var(--muted); border: 1px solid var(--line); font-weight: 600; }
+.badge-pro { color: #10061f; background: linear-gradient(100deg, var(--eclair-1), var(--eclair-2) 33%, var(--eclair-3) 66%, var(--eclair-1)); background-size: 200% 100%; animation: eclairGlisse 3s linear infinite; box-shadow: 0 0 12px color-mix(in srgb, var(--eclair-3) 45%, transparent); }
+.mode-chip.is-pro { border-color: transparent; background: linear-gradient(var(--bg), var(--bg)) padding-box, conic-gradient(from var(--eclair), var(--eclair-1), var(--eclair-2), var(--eclair-3), var(--eclair-4), var(--eclair-1)) border-box; border: 1.5px solid transparent; color: var(--ink); animation: eclairTourne 4s linear infinite; }
+
+.avatar-initials { position: relative; border: 2.5px solid transparent; background: linear-gradient(145deg, #0d2140, #071326) padding-box, conic-gradient(from 200deg, var(--green), var(--gold) 40%, var(--red) 70%, var(--green)) border-box; color: var(--gold); text-shadow: 0 0 8px rgba(252, 209, 22, .35); box-shadow: 0 0 0 3px color-mix(in srgb, var(--gold) 10%, transparent); }
+.avatar-initials::after { content: ""; position: absolute; right: -3px; bottom: -3px; width: 12px; height: 12px; border-radius: 50%; background: url("/icons/mande-ia.svg") center / cover, #071326; box-shadow: 0 0 0 2px var(--bg); }
+body.is-pro .avatar-initials { background: linear-gradient(145deg, #13092b, #071326) padding-box, conic-gradient(from var(--eclair), var(--eclair-1), var(--eclair-2), var(--eclair-3), var(--eclair-4), var(--eclair-1)) border-box; color: #fff; text-shadow: 0 0 10px rgba(34, 211, 230, .7); box-shadow: 0 0 16px color-mix(in srgb, var(--eclair-3) 35%, transparent), 0 0 4px color-mix(in srgb, var(--eclair-1) 60%, transparent); animation: eclairTourne 5s linear infinite; }
+.am-head .avatar-initials { width: 48px; height: 48px; font-size: 16px; }
+
+.plan-badge.is-pro { color: #10061f; background: linear-gradient(100deg, var(--eclair-1), var(--eclair-2) 45%, var(--eclair-3), var(--eclair-1)); background-size: 220% 100%; animation: eclairGlisse 3.2s linear infinite; box-shadow: 0 0 14px color-mix(in srgb, var(--eclair-3) 40%, transparent); }
+.plan-badge.is-pro::before { content: "⚡ "; }
+.account-menu #am-pro { position: relative; overflow: hidden; color: #10061f; font-weight: 700; background: linear-gradient(100deg, var(--eclair-1), var(--eclair-2) 25%, var(--eclair-3) 50%, var(--eclair-4) 75%, var(--eclair-1)); background-size: 200% 100%; animation: eclairGlisse 4s linear infinite; box-shadow: 0 6px 22px color-mix(in srgb, var(--eclair-3) 30%, transparent); }
+.account-menu #am-pro svg { color: #10061f; }
+.account-menu #am-pro::after { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, .55) 48%, transparent 60%); transform: translateX(-120%); animation: eclairFlash 2.8s ease-in-out infinite; pointer-events: none; }
+#settings-upgrade, #upgrade-link, #call-upgrade { color: #10061f; border: 0; background: linear-gradient(100deg, var(--eclair-1), var(--eclair-2) 25%, var(--eclair-3) 50%, var(--eclair-4) 75%, var(--eclair-1)); background-size: 200% 100%; animation: eclairGlisse 4s linear infinite; box-shadow: 0 6px 22px color-mix(in srgb, var(--eclair-3) 30%, transparent); }
+.plan-option:has(input:checked) { border-color: transparent; background: linear-gradient(var(--surface-2), var(--surface-2)) padding-box, conic-gradient(from var(--eclair), var(--eclair-1), var(--eclair-2), var(--eclair-3), var(--eclair-4), var(--eclair-1)) border-box; border: 2px solid transparent; box-shadow: 0 0 22px color-mix(in srgb, var(--eclair-3) 22%, transparent); animation: eclairTourne 4s linear infinite; }
+.plan-option:has(input:checked) .plan-price { background: linear-gradient(100deg, var(--eclair-1), var(--eclair-2), var(--eclair-3)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+@keyframes eclairTourne { to { --eclair: 360deg; } }
+@keyframes eclairGlisse { to { background-position: -200% 0; } }
+@keyframes eclairFlash { 0%, 55% { transform: translateX(-120%); } 85%, 100% { transform: translateX(120%); } }
+@media (prefers-reduced-motion: reduce) { .badge-pro, .plan-badge.is-pro, .account-menu #am-pro, .account-menu #am-pro::after, body.is-pro .avatar-initials, .mode-chip.is-pro, .plan-option:has(input:checked), #settings-upgrade, #upgrade-link, #call-upgrade { animation: none; } }

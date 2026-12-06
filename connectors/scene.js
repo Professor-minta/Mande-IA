@@ -111,7 +111,7 @@ function sceneInstructions(preference) {
 }
 
 function agentSystem(agent, preference, demande, stats) {
-  const dossier = [connaissancesPour(`${agent.id === 'donnees' ? 'données collecte entraîner ' : agent.id === 'sites' ? 'site vitrine domaine ' : ''}${demande}`), agent.id === 'bambara' ? lexiquePour(demande, { force: true }) : '', pageWebPour(demande), agent.donnees ? texteStats(stats) : ''].filter(Boolean).join('\n\n');
+  const dossier = [connaissancesPour(`${agent.id === 'donnees' ? 'données collecte entraîner ' : agent.id === 'sites' ? 'site vitrine domaine ' : agent.id === 'developpeur' ? 'développeur code serveur ' : ''}${demande}`), agent.id === 'bambara' ? lexiquePour(demande, { force: true }) : '', pageWebPour(demande), agent.donnees ? texteStats(stats) : ''].filter(Boolean).join('\n\n');
   return [
     `Tu es l’agent ${agent.nom} de Mande-IA, l’assistant créé au Mali par le Professeur Issa Minta (Minta Services). Ton domaine : ${agent.role}.`,
     'Mande-IA te consulte pendant une démonstration en direct, puis lit ta réponse à voix haute devant un public.',
