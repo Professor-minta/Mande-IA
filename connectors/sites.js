@@ -14,6 +14,7 @@ const SYSTEM = [
   'Réponds uniquement avec le code, de <!doctype html> jusqu’à </html>, sans aucune explication avant ou après et sans bloc Markdown.',
   'Le site doit être pensé d’abord pour le téléphone et rapide sur une connexion lente : tout le CSS dans une balise <style>, aucun framework, aucune bibliothèque, JavaScript seulement s’il est vraiment utile (menu mobile) et très court.',
   'Aucune image externe : illustrations en SVG dessinées dans le code, dégradés, formes, quelques emoji si cela convient. Polices : system-ui, ou une seule famille Google Fonts.',
+  'Seule exception : quand la demande donne des images du client avec un chemin qui commence par /m/, utilise-les telles quelles dans des balises <img> (alt précis, loading="lazy", width et height, object-fit: cover). Le logo va dans l’en-tête, les photos dans l’accroche, les services ou une galerie. Garde les chemins exacts.',
   'Pas de formulaire. Pour être contacté, utilise des liens : WhatsApp https://wa.me/<numéro au format international sans +>?text=<message encodé>, tel: et mailto:.',
   'Structure : en-tête avec le nom et un menu, une accroche forte avec un bouton d’action, les services ou produits (avec les prix s’ils sont donnés), à propos, adresse et horaires s’ils sont donnés, contact, pied de page.',
   'N’invente jamais de faux avis clients, de faux chiffres, de fausses récompenses ni de coordonnées. Quand une information manque, écris une mention claire entre crochets, par exemple [Votre numéro WhatsApp], que le client remplacera.',
@@ -45,7 +46,7 @@ function titleOf(html) {
 
 function siteHeaders(res) {
   res.set({
-    'Content-Security-Policy': "default-src 'none'; img-src data: blob:; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; script-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; frame-ancestors 'none'; base-uri 'none'",
+    'Content-Security-Policy': "default-src 'none'; img-src 'self' data: blob:; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; script-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; frame-ancestors 'none'; base-uri 'none'",
     'X-Content-Type-Options': 'nosniff',
     'Referrer-Policy': 'strict-origin-when-cross-origin',
     'Cache-Control': 'public, max-age=300'
@@ -62,6 +63,23 @@ function withBadge(html, slug) {
   return index === -1 ? html + badge(slug) : html.slice(0, index) + badge(slug) + html.slice(index);
 }
 
+function expiredPage(whatsapp) {
+  const text = encodeURIComponent('Bonjour Minta Services, je souhaite réactiver la maquette de mon site.');
+  return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Maquette expirée</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0f1720;color:#f3f0e8;font:16px/1.5 system-ui,Arial,sans-serif;text-align:center;padding:24px}a{display:inline-block;margin-top:14px;padding:12px 20px;border-radius:999px;background:#e8b339;color:#1f1a0a;font-weight:700;text-decoration:none}</style></head><body><main><h1>Cette maquette a expiré</h1><p>Minta Services peut la réactiver et la mettre en ligne sur votre propre nom de domaine.</p><a href="https://wa.me/${whatsapp}?text=${text}">Écrire à Minta Services</a></main></body></html>`;
+}
+
+function demoBanner(whatsapp, name) {
+  const safe = String(name || 'votre entreprise').replace(/[<>&"]/g, '');
+  const text = encodeURIComponent(`Bonjour Minta Services, j’ai vu le site préparé pour ${safe}. Je souhaite l’activer.`);
+  const chip = 'display:inline-block;margin:3px;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);color:#eef2f5;font-weight:700;font-size:11.5px';
+  return `<div role="note" style="position:relative;z-index:2147483647;margin:0;padding:10px 14px 12px;background:linear-gradient(120deg,#0b1118,#12293a);color:#eef2f5;font:500 13px/1.45 system-ui,Arial,sans-serif;text-align:center;border-bottom:2px solid #e8b339"><div style="font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#4fd1e6">Site préparé par Minta Services</div><div style="margin:4px 0 2px"><span style="${chip}">Déjà prérempli</span><span style="${chip}">100 % modifiable</span><span style="${chip}">Non publié sans votre accord</span></div><a href="https://wa.me/${whatsapp}?text=${text}" target="_blank" rel="noopener" style="display:inline-block;margin-top:6px;padding:8px 16px;border-radius:999px;background:#e8b339;color:#1d1606;font-weight:800;text-decoration:none">Activer mon site officiel</a></div>`;
+}
+
+function withBanner(html, banner) {
+  const match = /<body[^>]*>/i.exec(html);
+  return match ? html.slice(0, match.index + match[0].length) + banner + html.slice(match.index + match[0].length) : banner + html;
+}
+
 function notFoundPage() {
   const app = APP_URL();
   return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Site introuvable</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#1b1a18;color:#f3f0e8;font:16px/1.5 system-ui,Arial,sans-serif;text-align:center;padding:24px}a{display:inline-block;margin-top:14px;padding:12px 20px;border-radius:999px;background:#e8b339;color:#1f1a0a;font-weight:700;text-decoration:none}</style></head><body><main><h1>Ce site n’existe pas encore</h1><p>Créez le vôtre gratuitement en discutant avec Mande-IA.</p><a href="${app}/?mode=site">Créer mon site</a></main></body></html>`;
@@ -71,7 +89,13 @@ function setupSites(app, { db, getUser, now, id, isPro, consumeQuestion, refundQ
   db.exec(`CREATE TABLE IF NOT EXISTS sites (id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, slug TEXT UNIQUE NOT NULL, title TEXT NOT NULL, html TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'actif' CHECK(status IN ('actif', 'suspendu')), created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS sites_user ON sites(user_id);
 CREATE TABLE IF NOT EXISTS site_versions (id TEXT PRIMARY KEY, site_id TEXT NOT NULL REFERENCES sites(id) ON DELETE CASCADE, html TEXT NOT NULL, created_at TEXT NOT NULL);
-CREATE INDEX IF NOT EXISTS site_versions_site ON site_versions(site_id, created_at);`);
+CREATE INDEX IF NOT EXISTS site_versions_site ON site_versions(site_id, created_at);
+CREATE TABLE IF NOT EXISTS site_images (id TEXT PRIMARY KEY, site_id TEXT NOT NULL REFERENCES sites(id) ON DELETE CASCADE, mime TEXT NOT NULL, data BLOB NOT NULL, created_at TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS site_images_site ON site_images(site_id);`);
+  if (!db.prepare('PRAGMA table_info(sites)').all().some((c) => c.name === 'domaine')) db.exec('ALTER TABLE sites ADD COLUMN domaine TEXT');
+  db.exec('CREATE UNIQUE INDEX IF NOT EXISTS sites_domaine ON sites(domaine) WHERE domaine IS NOT NULL');
+  const hooks = { view: null, seen: null };
+  const contactWhatsapp = () => String(process.env.PAIEMENT_WHATSAPP || '22377295259').replace(/\D/g, '');
 
   const buildLimit = rateLimit({ windowMs: 10 * 60 * 1000, limit: 12, standardHeaders: true, legacyHeaders: false, message: { error: 'Trop de demandes. Patientez quelques minutes.' } });
   const siteUrl = (slug) => `https://${slug}.${SITES_DOMAIN()}`;
@@ -92,19 +116,49 @@ CREATE INDEX IF NOT EXISTS site_versions_site ON site_versions(site_id, created_
     for (const row of old) db.prepare('DELETE FROM site_versions WHERE id = ?').run(row.id);
   };
 
+  const appHost = () => { try { return new URL(APP_URL()).hostname; } catch { return ''; } };
+  const customSite = (host) => {
+    if (!host || host === SITES_DOMAIN() || host === `www.${SITES_DOMAIN()}` || host === appHost() || !host.includes('.') || /^[\d.]+$/.test(host) || host === 'localhost') return null;
+    return db.prepare('SELECT slug FROM sites WHERE domaine = ? OR domaine = ?').get(host, host.replace(/^www\./, ''));
+  };
+
   app.use((req, res, next) => {
     const host = String(req.headers.host || '').toLowerCase().replace(/:\d+$/, '');
     const suffix = `.${SITES_DOMAIN()}`;
-    if (!host.endsWith(suffix)) return next();
-    const slug = host.slice(0, -suffix.length);
-    if (!slug || slug.includes('.') || RESERVED.has(slug)) return next();
+    let slug = '';
+    let base = '';
+    if (host.endsWith(suffix)) {
+      slug = host.slice(0, -suffix.length);
+      if (!slug || slug.includes('.') || RESERVED.has(slug)) return next();
+      base = siteUrl(slug);
+    } else {
+      const custom = customSite(host);
+      if (!custom) return next();
+      slug = custom.slug;
+      base = `https://${host}`;
+    }
     if (req.method !== 'GET' && req.method !== 'HEAD') return res.status(405).end();
     siteHeaders(res);
-    if (req.path === '/robots.txt') return res.type('text/plain').send(`User-agent: *\nAllow: /\nSitemap: ${siteUrl(slug)}/sitemap.xml\n`);
-    if (req.path === '/sitemap.xml') return res.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${siteUrl(slug)}/</loc></url></urlset>`);
+    const site = SLUG.test(slug) ? db.prepare("SELECT s.id, s.slug, s.title, s.html, s.user_id, s.domaine FROM sites s WHERE s.slug = ? AND s.status = 'actif'").get(slug) : null;
+    if (site && site.domaine && host.endsWith(suffix)) return res.redirect(301, `https://${site.domaine}${req.originalUrl}`);
+    const view = site && hooks.view ? hooks.view(site) : null;
+    if (view?.etat === 'demo' || view?.etat === 'expire') res.set('X-Robots-Tag', 'noindex, nofollow');
+    const image = /^\/m\/([a-f0-9-]{36})\.(jpg|png|webp)$/.exec(req.path);
+    if (image) {
+      const row = site && view?.etat !== 'expire' ? db.prepare('SELECT mime, data FROM site_images WHERE id = ? AND site_id = ?').get(image[1], site.id) : null;
+      if (!row) return res.status(404).end();
+      return res.set('Cache-Control', 'public, max-age=2592000, immutable').type(row.mime).send(row.data);
+    }
+    if (req.path === '/robots.txt') return res.type('text/plain').send(view?.etat === 'demo' || view?.etat === 'expire' ? 'User-agent: *\nDisallow: /\n' : `User-agent: *\nAllow: /\nSitemap: ${base}/sitemap.xml\n`);
+    if (req.path === '/sitemap.xml') return res.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${base}/</loc></url></urlset>`);
     if (req.path !== '/' && req.path !== '/index.html') return res.redirect(301, '/');
-    const site = SLUG.test(slug) ? db.prepare("SELECT s.slug, s.html, s.user_id FROM sites s WHERE s.slug = ? AND s.status = 'actif'").get(slug) : null;
     if (!site) return res.status(404).type('html').send(notFoundPage());
+    if (view?.etat === 'expire') return res.status(410).set('Cache-Control', 'no-store').type('html').send(expiredPage(contactWhatsapp()));
+    if (view?.etat === 'demo') {
+      if (req.method === 'GET' && hooks.seen && req.query.apercu === undefined && !/bot|crawl|spider|preview|facebookexternalhit|whatsapp|telegram/i.test(req.get('user-agent') || '')) hooks.seen(site);
+      return res.set('Cache-Control', 'no-store').type('html').send(withBanner(site.html, demoBanner(contactWhatsapp(), site.title)));
+    }
+    if (view?.etat === 'client') return res.type('html').send(site.html);
     const owner = getUser(site.user_id);
     res.type('html').send(isPro(owner) ? site.html : withBadge(site.html, site.slug));
   });
@@ -241,6 +295,29 @@ CREATE INDEX IF NOT EXISTS site_versions_site ON site_versions(site_id, created_
   });
 
   return {
+    hooks,
+    generate,
+    siteUrl,
+    uniqueSlug,
+    slugFree,
+    createSite: ({ userId, slug, html, images = [] }) => {
+      const siteId = id();
+      const stamp = now();
+      db.transaction(() => {
+        db.prepare('INSERT INTO sites (id, user_id, slug, title, html, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)').run(siteId, userId, slug, titleOf(html), html, stamp, stamp);
+        for (const image of images) db.prepare('INSERT INTO site_images (id, site_id, mime, data, created_at) VALUES (?, ?, ?, ?, ?)').run(image.id, siteId, image.mime, image.data, stamp);
+      })();
+      return db.prepare('SELECT * FROM sites WHERE id = ?').get(siteId);
+    },
+    updateHtml: (siteId, html) => {
+      const site = db.prepare('SELECT * FROM sites WHERE id = ?').get(String(siteId));
+      if (!site) return null;
+      db.transaction(() => { saveVersion(site); db.prepare('UPDATE sites SET html = ?, title = ?, updated_at = ? WHERE id = ?').run(html, titleOf(html), now(), site.id); })();
+      return db.prepare('SELECT * FROM sites WHERE id = ?').get(site.id);
+    },
+    setOwner: (siteId, userId) => db.prepare('UPDATE sites SET user_id = ?, updated_at = ? WHERE id = ?').run(userId, now(), String(siteId)).changes,
+    setDomain: (siteId, domaine) => db.prepare('UPDATE sites SET domaine = ?, updated_at = ? WHERE id = ?').run(domaine || null, now(), String(siteId)).changes,
+    remove: (siteId) => db.prepare('DELETE FROM sites WHERE id = ?').run(String(siteId)).changes,
     list: () => db.prepare('SELECT s.id, s.slug, s.title, s.status, s.created_at, s.updated_at, u.email FROM sites s JOIN users u ON u.id = s.user_id ORDER BY s.updated_at DESC LIMIT 300').all().map((row) => ({ ...row, url: siteUrl(row.slug) })),
     setStatus: (siteId, status) => db.prepare('UPDATE sites SET status = ? WHERE id = ?').run(status, String(siteId)).changes
   };

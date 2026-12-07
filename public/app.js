@@ -1800,7 +1800,7 @@ async function handleLaunchAction() {
 }
 
 const LANG_NAMES = { auto: 'Automatique', bm: 'Bamanankan', fr: 'Français', en: 'English' };
-const ORDER_TYPES = { domaine: { icon: 'search', go: 'Chercher mon domaine' }, hebergement: { icon: 'globe', go: 'Héberger mon site' }, vps: { icon: 'server', go: 'Commander un serveur' }, email: { icon: 'mail', go: 'Créer mes e-mails' } };
+const ORDER_TYPES = { domaine: { icon: 'search', go: 'Chercher mon domaine' }, hebergement: { icon: 'globe', go: 'Héberger mon site' }, vps: { icon: 'server', go: 'Commander un serveur' }, email: { icon: 'mail', go: 'Créer mes e-mails' }, vitrine: { icon: 'globe', go: 'Demander ma maquette' } };
 const ORDER_STATUS = { en_attente: 'En attente', payee: 'Payée', livree: 'Livrée', annulee: 'Annulée' };
 
 function displayName() {

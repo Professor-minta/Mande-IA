@@ -21,6 +21,7 @@ const { setupWhatsApp, isWebhookPath } = require('./connectors/whatsapp');
 const { setupPayments, migrate: migratePayments, isPro, manualInfo, PRO_DAILY_QUESTIONS } = require('./connectors/paiement');
 const { setupSites } = require('./connectors/sites');
 const { setupCommandes } = require('./connectors/commandes');
+const { setupProspects } = require('./connectors/prospects');
 const { setupParrainage, migrate: migrateParrainage } = require('./connectors/parrainage');
 const { googleClientId, verifyGoogleCredential } = require('./connectors/google-auth');
 const { catalogueModeles, reglagesModele } = require('./connectors/modeles');
@@ -465,6 +466,7 @@ app.get('/api/voice/stream/:id', async (req, res) => {
 setupWhatsApp(app, { db, day, now });
 setupPayments(app, { db, getUser, now, id });
 setupCommandes(app, { db, getUser, now, id, manualInfo, sites });
+setupProspects(app, { db, getUser, now, id, sites, isOwner });
 setupScene(app, { getUser, isPro });
 const drive = setupDrive(app, { db, getUser, now, secret: SESSION_SECRET });
 const gmail = setupGmail(app, { db, getUser, now });

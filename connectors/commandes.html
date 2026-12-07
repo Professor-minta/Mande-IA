@@ -33,6 +33,7 @@
 <main>
   <h1>Commandes et sites</h1>
   <p class="doux">Domaines, hébergement, VPS et e-mails commandés dans Mande-IA, et les sites créés par les clients.</p>
+  <p><a href="/admin/prospects">Prospection : maquettes pour les entreprises →</a></p>
   <h2>Commandes</h2>
   <div id="commandes"><p class="doux">Chargement…</p></div>
   <h2>Commissions d’affiliation à payer</h2>
@@ -47,7 +48,7 @@
 const $ = (s) => document.querySelector(s);
 const el = (tag, props = {}, ...children) => { const node = Object.assign(document.createElement(tag), props); node.append(...children); return node; };
 const LIBELLES = { en_attente: 'En attente', payee: 'Payée', livree: 'Livrée', annulee: 'Annulée' };
-const TYPES = { domaine: 'Domaine', hebergement: 'Hébergement', vps: 'VPS', email: 'E-mail pro' };
+const TYPES = { domaine: 'Domaine', hebergement: 'Hébergement', vps: 'VPS', email: 'E-mail pro', vitrine: 'Pack site vitrine' };
 async function post(url, body) {
   const res = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
   const data = await res.json().catch(() => ({}));
