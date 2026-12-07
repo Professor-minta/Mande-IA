@@ -1,4 +1,12 @@
 {
+  "vitrine": {
+    "titre": "Pack site vitrine clé en main",
+    "description": "Votre site professionnel personnalisé par Minta Services, sur votre propre nom de domaine, avec HTTPS, e-mails professionnels et 3 mois de modifications gratuites. Maquette gratuite en 24 à 48 h. Renouvellement : Essentiel 33 500 FCFA par an, Business 47 500 FCFA par an.",
+    "formules": [
+      { "id": "vitrine-essentiel", "nom": "Pack Essentiel · site + .com + 1 e-mail (1re année)", "prix": 45000, "periode": "an" },
+      { "id": "vitrine-business", "nom": "Pack Business · site + .com + 5 e-mails + fiche Google Maps (1re année)", "prix": 75000, "periode": "an" }
+    ]
+  },
   "domaine": {
     "titre": "Nom de domaine",
     "description": "Votre adresse sur Internet, par exemple monentreprise.com. Réservé pour 1 an à votre nom, renouvelable.",

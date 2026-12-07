@@ -19,7 +19,7 @@ function ficheCatalogue() {
     for (const f of offre.formules || []) lignes.push(`- ${f.nom} : ${fcfa(f.prix)} par ${f.periode}`);
   }
   lignes.push('', 'Commande dans Mande-IA, menu « Domaines et serveurs », ou sur https://ia.mintaservices.com/services. Minta Services confirme la disponibilité et le prix sur WhatsApp, puis livre. Paiement par Orange Money, Moov ou Wave.');
-  return { titre: 'Prix Minta Services : domaines, hébergement, VPS et e-mails (FCFA)', corps: lignes.filter((l, i, a) => l || a[i - 1]).join('\n'), mots: ['prix', 'tarif', 'tarifs', 'combien', 'cout', 'coute', 'domaine', 'nom de domaine', 'hebergement', 'heberger', 'vps', 'serveur', 'email', 'e-mail', 'mail pro', 'email pro', 'e-mail professionnel', 'gmail pro', 'google workspace', 'wordpress', '.com', '.ml', '.africa'] };
+  return { titre: 'Prix Minta Services : sites vitrines, domaines, hébergement, VPS et e-mails (FCFA)', corps: lignes.filter((l, i, a) => l || a[i - 1]).join('\n'), mots: ['prix', 'tarif', 'tarifs', 'combien', 'cout', 'coute', 'domaine', 'nom de domaine', 'hebergement', 'heberger', 'vps', 'serveur', 'email', 'e-mail', 'mail pro', 'email pro', 'e-mail professionnel', 'gmail pro', 'google workspace', 'wordpress', '.com', '.ml', '.africa', 'site vitrine', 'site web', 'site internet', 'maquette', 'pack'] };
 }
 
 let cache = { lu: 0, fiches: [] };

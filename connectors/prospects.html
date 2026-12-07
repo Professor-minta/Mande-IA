@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Mande-IA · Prospection Show &amp; Tell</title>
+<style>
+  :root { --bg:#0b1118; --bg2:#101a24; --carte:#131f2b; --texte:#eef2f5; --doux:#94a3b1; --ligne:#223241; --or:#e8b339; --cyan:#4fd1e6; --vert:#4ccf86; --rouge:#ff6b5f; color-scheme:dark; }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; background:radial-gradient(1200px 600px at 80% -10%, rgba(79,209,230,.10), transparent 60%), radial-gradient(900px 500px at -10% 10%, rgba(232,179,57,.08), transparent 60%), var(--bg); color:var(--texte); font:15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; padding:18px 14px 60px; }
+  main { max-width:980px; margin:0 auto; }
+  header { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:end; gap:10px; margin-bottom:16px; }
+  h1 { margin:0; font-size:1.55rem; letter-spacing:-.01em; }
+  h1 span { background:linear-gradient(90deg, var(--or), var(--cyan)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  h2 { margin:28px 0 12px; font-size:1.05rem; }
+  a { color:var(--cyan); }
+  .doux { color:var(--doux); font-size:.88rem; margin:0; }
+  .stats { display:grid; grid-template-columns:repeat(auto-fit, minmax(120px, 1fr)); gap:8px; }
+  .stat { background:var(--carte); border:1px solid var(--ligne); border-radius:14px; padding:10px 12px; }
+  .stat b { display:block; font-size:1.4rem; }
+  .stat span { color:var(--doux); font-size:.78rem; text-transform:uppercase; letter-spacing:.04em; }
+  .carte { background:linear-gradient(180deg, rgba(255,255,255,.02), transparent), var(--carte); border:1px solid var(--ligne); border-radius:16px; padding:16px; margin-bottom:12px; }
+  .grille { display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:10px 12px; }
+  label { display:flex; flex-direction:column; gap:5px; font-size:.84rem; color:var(--doux); font-weight:600; }
+  label.large { grid-column:1 / -1; }
+  input, select, textarea, button { font:inherit; color:var(--texte); background:var(--bg2); border:1px solid var(--ligne); border-radius:11px; padding:10px 12px; min-height:44px; }
+  textarea { min-height:84px; resize:vertical; }
+  input:focus, select:focus, textarea:focus { outline:2px solid rgba(79,209,230,.45); border-color:var(--cyan); }
+  button { cursor:pointer; font-weight:700; background:var(--bg2); }
+  button.or { background:linear-gradient(90deg, var(--or), #f0c75e); color:#1d1606; border:0; }
+  button.cyan { border-color:rgba(79,209,230,.5); color:var(--cyan); }
+  button.vert { border-color:rgba(76,207,134,.5); color:var(--vert); }
+  button.non { color:var(--rouge); border-color:rgba(255,107,95,.4); }
+  button:disabled { opacity:.5; cursor:wait; }
+  .actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+  .ligne { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; gap:6px 12px; }
+  .nom { font-size:1.08rem; font-weight:800; }
+  .etat { font-size:.72rem; font-weight:800; text-transform:uppercase; letter-spacing:.05em; padding:3px 9px; border-radius:999px; border:1px solid currentColor; }
+  .maquette { color:var(--doux); } .envoye { color:var(--cyan); } .interesse { color:var(--or); } .client { color:var(--vert); } .refuse, .expire { color:var(--rouge); }
+  .vues { color:var(--or); font-weight:700; font-size:.88rem; }
+  pre { white-space:pre-wrap; margin:10px 0 0; padding:10px 12px; border-radius:11px; background:var(--bg2); border:1px dashed var(--ligne); font:13px/1.45 ui-monospace, Menlo, monospace; color:var(--doux); }
+  #progression { margin-top:12px; font-weight:700; color:var(--cyan); min-height:1.5em; }
+  #erreur { color:var(--rouge); font-weight:700; margin-top:8px; }
+  .chercher { display:flex; flex-wrap:wrap; gap:8px; align-items:end; }
+  .chercher label { flex:1 1 170px; }
+  .vignettes { display:flex; gap:6px; flex-wrap:wrap; margin-top:6px; }
+  .vignettes img { width:56px; height:56px; object-fit:cover; border-radius:8px; border:1px solid var(--ligne); }
+  details summary { cursor:pointer; font-weight:700; color:var(--doux); }
+  @media (max-width:520px) { .actions button { flex:1 1 46%; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1>Prospection <span>Show &amp; Tell</span></h1>
+      <p class="doux">Trouvez une entreprise sans site, créez sa maquette, envoyez le lien sur WhatsApp. <a href="/admin/commandes">Commandes</a></p>
+    </div>
+  </header>
+
+  <div class="stats" id="stats"></div>
+
+  <h2>1. Trouver des entreprises sans site</h2>
+  <div class="carte">
+    <div class="chercher">
+      <label>Secteur<input id="c-secteur" list="secteurs-liste" value="hôtel"></label>
+      <label>Ville<input id="c-ville" list="villes" value="Ségou"></label>
+      <button type="button" class="cyan" id="c-maps">Google Maps</button>
+      <button type="button" class="cyan" id="c-fb">Facebook</button>
+    </div>
+    <p class="doux" style="margin-top:10px">Retenez les fiches avec photos, avis et numéro, mais sans site web. Copiez le lien de la fiche dans le formulaire.</p>
+  </div>
+
+  <h2>2. Créer la maquette</h2>
+  <form class="carte" id="formulaire">
+    <div class="grille">
+      <label>Nom de l’entreprise *<input name="nom" required maxlength="90" placeholder="Hôtel Djoliba"></label>
+      <label>Secteur<select name="secteur" id="secteur"></select></label>
+      <label>Ville *<input name="ville" required maxlength="60" list="villes" placeholder="Ségou"></label>
+      <label>Pays<input name="pays" maxlength="40" list="pays" value="Mali"></label>
+      <label>WhatsApp du gérant<input name="telephone" inputmode="tel" maxlength="22" placeholder="76 00 00 00 ou +225…"></label>
+      <label>Adresse ou repère<input name="adresse" maxlength="160" placeholder="Quartier, rue, à côté de…"></label>
+      <label>Horaires<input name="horaires" maxlength="160" placeholder="Lun–Sam 8h–20h"></label>
+      <label>Langue du site<select name="langue"><option value="fr">Français</option><option value="en">English (Ghana, Nigeria…)</option></select></label>
+      <label class="large">Lien Google Maps ou Facebook<input name="source" type="url" maxlength="400" placeholder="https://maps.app.goo.gl/… ou https://facebook.com/…"></label>
+      <label class="large">Services, produits et prix<textarea name="services" maxlength="2000" placeholder="Chambres climatisées dès 15 000 FCFA, restaurant, salle de conférence…"></textarea></label>
+      <label class="large">Infos copiées de leur page<textarea name="infos" maxlength="2500" placeholder="Présentation, slogan, spécialités, années d’expérience affichées…"></textarea></label>
+      <label>Style souhaité<input name="style" maxlength="200" placeholder="élégant, couleurs bleu et or"></label>
+      <label>Adresse de la maquette<input name="slug" maxlength="40" placeholder="auto : hotel-djoliba-segou"></label>
+      <label>Logo<input type="file" name="logo" accept="image/*"></label>
+      <label>Photos (5 max)<input type="file" name="photos" accept="image/*" multiple></label>
+      <label class="large">Note interne<input name="notes" maxlength="600" placeholder="Vu le 7 déc., gérant M. Traoré"></label>
+    </div>
+    <div class="vignettes" id="vignettes"></div>
+    <div class="actions"><button class="or" type="submit" id="creer">Créer la maquette</button></div>
+    <div id="progression"></div>
+    <div id="erreur"></div>
+  </form>
+
+  <h2>3. Suivre les prospects</h2>
+  <div class="chercher" style="margin-bottom:10px">
+    <label>Filtrer<select id="filtre"><option value="">Tous</option><option value="maquette">Maquette prête</option><option value="envoye">Lien envoyé</option><option value="interesse">Intéressé</option><option value="client">Client</option><option value="refuse">Refusé</option><option value="expire">Expiré</option></select></label>
+  </div>
+  <div id="liste"><p class="doux">Chargement…</p></div>
+</main>
+
+<datalist id="villes"><option>Ségou</option><option>Bamako</option><option>Sikasso</option><option>Koutiala</option><option>Mopti</option><option>Kayes</option><option>San</option><option>Bougouni</option><option>Kati</option><option>Abidjan</option><option>Dakar</option><option>Ouagadougou</option><option>Conakry</option><option>Niamey</option><option>Lomé</option><option>Cotonou</option><option>Accra</option></datalist>
+<datalist id="pays"><option>Mali</option><option>Côte d’Ivoire</option><option>Sénégal</option><option>Burkina Faso</option><option>Guinée</option><option>Niger</option><option>Togo</option><option>Bénin</option><option>Ghana</option><option>Nigeria</option><option>Mauritanie</option></datalist>
+<datalist id="secteurs-liste"><option>hôtel</option><option>restaurant</option><option>clinique</option><option>pharmacie</option><option>école privée</option><option>quincaillerie</option><option>agence immobilière</option><option>ONG</option><option>transport</option><option>salon de coiffure</option><option>garage</option><option>boutique</option></datalist>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const el = (tag, props = {}, ...children) => { const node = Object.assign(document.createElement(tag), props); node.append(...children); return node; };
+const LIBELLES = { maquette: 'Maquette prête', envoye: 'Lien envoyé', interesse: 'Intéressé', client: 'Client', refuse: 'Refusé', expire: 'Expiré' };
+const SECTEURS = { hotel: 'Hôtel', restaurant: 'Restaurant', clinique: 'Clinique', pharmacie: 'Pharmacie', ecole: 'École / institut', quincaillerie: 'Quincaillerie', immobilier: 'Immobilier', ong: 'ONG', transport: 'Transport', salon: 'Salon / beauté', boutique: 'Boutique', garage: 'Garage', agriculture: 'Agriculture', evenementiel: 'Événementiel', autre: 'Autre' };
+let prospects = [];
+
+$('#secteur').replaceChildren(...Object.entries(SECTEURS).map(([v, t]) => el('option', { value: t, textContent: t })));
+$('#c-maps').onclick = () => window.open(`https://www.google.com/maps/search/${encodeURIComponent(`${$('#c-secteur').value} ${$('#c-ville').value}`)}`, '_blank', 'noopener');
+$('#c-fb').onclick = () => window.open(`https://www.facebook.com/search/pages/?q=${encodeURIComponent(`${$('#c-secteur').value} ${$('#c-ville').value}`)}`, '_blank', 'noopener');
+
+function reduire(file, max, garderPng) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const ratio = Math.min(1, max / Math.max(img.width, img.height));
+      const canvas = Object.assign(document.createElement('canvas'), { width: Math.round(img.width * ratio), height: Math.round(img.height * ratio) });
+      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+      URL.revokeObjectURL(url);
+      const png = garderPng && file.type === 'image/png';
+      canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('Image illisible.'))), png ? 'image/png' : 'image/jpeg', 0.8);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error(`${file.name} n’est pas une image lisible.`)); };
+    img.src = url;
+  });
+}
+
+function vignettes() {
+  const files = [...($('[name=logo]').files || []), ...[...($('[name=photos]').files || [])].slice(0, 5)];
+  $('#vignettes').replaceChildren(...files.map((f) => el('img', { src: URL.createObjectURL(f), alt: f.name })));
+}
+$('[name=logo]').onchange = vignettes;
+$('[name=photos]').onchange = vignettes;
+
+async function lireFlux(res, onDone) {
+  if (!res.ok || !res.body || !(res.headers.get('content-type') || '').includes('event-stream')) {
+    const data = await res.json().catch(() => ({}));
+    throw new Error(data.error || 'Erreur.');
+  }
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '';
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    let i;
+    while ((i = buffer.indexOf('\n\n')) !== -1) {
+      const bloc = buffer.slice(0, i); buffer = buffer.slice(i + 2);
+      if (!bloc.startsWith('data:')) continue;
+      const event = JSON.parse(bloc.slice(5));
+      if (event.type === 'start') $('#progression').textContent = 'Mande-IA écrit la maquette…';
+      if (event.type === 'progress') $('#progression').textContent = `Mande-IA écrit la maquette… ${Math.round(event.chars / 1000)} k caractères`;
+      if (event.type === 'error') throw new Error(event.error);
+      if (event.type === 'done') onDone(event.prospect);
+    }
+  }
+}
+
+$('#formulaire').onsubmit = async (event) => {
+  event.preventDefault();
+  $('#erreur').textContent = '';
+  $('#creer').disabled = true;
+  $('#progression').textContent = 'Préparation des images…';
+  try {
+    const form = new FormData($('#formulaire'));
+    form.delete('logo'); form.delete('photos');
+    const logo = $('[name=logo]').files[0];
+    if (logo) form.append('logo', await reduire(logo, 512, true), 'logo');
+    for (const photo of [...$('[name=photos]').files].slice(0, 5)) form.append('photos', await reduire(photo, 1280, false), 'photo.jpg');
+    const res = await fetch('/api/admin/prospects', { method: 'POST', body: form });
+    await lireFlux(res, (p) => {
+      $('#progression').textContent = `Maquette prête : ${p.site.url}`;
+      $('#formulaire').reset(); $('#vignettes').replaceChildren();
+      charger();
+    });
+  } catch (error) {
+    $('#erreur').textContent = error.message;
+    $('#progression').textContent = '';
+  } finally { $('#creer').disabled = false; }
+};
+
+async function post(url, body) {
+  const res = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body || {}) });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || 'Erreur.');
+  return data;
+}
+const action = (texte, classe, fn) => el('button', { type: 'button', className: classe, textContent: texte, onclick: async (e) => { e.target.disabled = true; try { await fn(); await charger(); } catch (err) { alert(err.message); } finally { e.target.disabled = false; } } });
+const date = (iso) => (iso ? new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) : '');
+
+function carte(p) {
+  const etat = p.expire ? 'expire' : p.statut;
+  const actions = el('div', { className: 'actions' });
+  if (p.site) actions.append(el('button', { type: 'button', className: 'cyan', textContent: 'Ouvrir', onclick: () => window.open(`${p.site.url}/?apercu`, '_blank', 'noopener') }));
+  if (p.message) actions.append(el('button', { type: 'button', textContent: 'Copier le message', onclick: async (e) => { await navigator.clipboard.writeText(p.message); e.target.textContent = 'Copié ✓'; } }));
+  if (p.whatsapp && etat !== 'client') actions.append(el('button', { type: 'button', className: 'vert', textContent: 'Envoyer sur WhatsApp', onclick: async () => { window.open(p.whatsapp, '_blank', 'noopener'); if (p.statut === 'maquette') { await post(`/api/admin/prospects/${p.id}/statut`, { statut: 'envoye' }); charger(); } } }));
+  if (etat !== 'client') {
+    if (p.statut !== 'interesse') actions.append(action('Intéressé', '', () => post(`/api/admin/prospects/${p.id}/statut`, { statut: 'interesse' })));
+    actions.append(action('Modifier', '', async () => {
+      const consigne = prompt('Quelle modification ? (ex. : mets les couleurs vert et blanc, ajoute la liste des prix)');
+      if (!consigne) return;
+      $('#progression').scrollIntoView({ behavior: 'smooth' });
+      await lireFlux(await fetch(`/api/admin/prospects/${p.id}/modifier`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ prompt: consigne }) }), () => { $('#progression').textContent = `Maquette de ${p.nom} modifiée.`; });
+    }));
+    actions.append(action(`Prolonger`, '', () => post(`/api/admin/prospects/${p.id}/prolonger`, {})));
+    actions.append(action('Devient client', 'or', async () => {
+      const domaine = prompt('Nom de domaine du client, quand il pointe vers le serveur et que le SSL est actif (laisser vide pour garder l’adresse actuelle) :', '');
+      if (domaine === null) return;
+      const email = prompt('E-mail du compte Mande-IA du client, pour qu’il modifie son site lui-même (laisser vide pour le garder sur votre compte) :', '');
+      if (email === null) return;
+      await post(`/api/admin/prospects/${p.id}/convertir`, { domaine: domaine.trim() || undefined, email: email.trim() });
+    }));
+    if (p.statut !== 'refuse') actions.append(action('Refusé', 'non', () => post(`/api/admin/prospects/${p.id}/statut`, { statut: 'refuse' })));
+    actions.append(action('Supprimer', 'non', async () => { if (!confirm(`Supprimer la maquette de ${p.nom} ?`)) return; const res = await fetch(`/api/admin/prospects/${p.id}`, { method: 'DELETE' }); if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || 'Erreur.'); }));
+  }
+  return el('div', { className: 'carte' },
+    el('div', { className: 'ligne' }, el('span', { className: 'nom', textContent: p.nom }), el('span', { className: `etat ${etat}`, textContent: LIBELLES[etat] })),
+    el('p', { className: 'doux', textContent: [p.secteur, [p.ville, p.pays].filter(Boolean).join(', '), p.telephone ? `+${p.telephone}` : '', `créée le ${date(p.createdAt)}`, p.expireLe && etat !== 'client' ? `expire le ${date(p.expireLe)}` : ''].filter(Boolean).join(' · ') }),
+    el('div', { className: 'ligne', style: 'margin-top:6px' },
+      p.site ? el('a', { href: `${p.site.url}/?apercu`, target: '_blank', rel: 'noopener', textContent: p.site.url.replace('https://', '') }) : el('span', { className: 'doux', textContent: 'Site supprimé' }),
+      el('span', { className: 'vues', textContent: p.vues ? `👁 ${p.vues} visite${p.vues > 1 ? 's' : ''} · dernière le ${date(p.derniereVue)}` : 'Pas encore ouverte' })),
+    p.source ? el('p', { className: 'doux', style: 'margin-top:4px' }, el('a', { href: p.source, target: '_blank', rel: 'noopener', textContent: 'Fiche d’origine' })) : '',
+    p.notes ? el('p', { className: 'doux', style: 'margin-top:4px', textContent: `Note : ${p.notes}` }) : '',
+    p.message && etat !== 'client' ? el('details', {}, el('summary', { textContent: 'Message WhatsApp prêt à envoyer' }), el('pre', { textContent: p.message })) : '',
+    actions);
+}
+
+function afficher() {
+  const filtre = $('#filtre').value;
+  const liste = prospects.filter((p) => !filtre || (filtre === 'expire' ? p.expire : !p.expire && p.statut === filtre));
+  $('#liste').replaceChildren(...(liste.length ? liste.map(carte) : [el('p', { className: 'doux', textContent: 'Aucun prospect ici pour le moment.' })]));
+}
+$('#filtre').onchange = afficher;
+
+async function charger() {
+  const res = await fetch('/api/admin/prospects');
+  if (!res.ok) { $('#liste').replaceChildren(el('p', { className: 'doux', textContent: 'Connectez-vous à Mande-IA avec le compte administrateur.' })); return; }
+  const data = await res.json();
+  prospects = data.prospects;
+  const vus = prospects.filter((p) => p.vues > 0).length;
+  $('#stats').replaceChildren(
+    el('div', { className: 'stat' }, el('b', { textContent: prospects.length }), el('span', { textContent: 'Maquettes' })),
+    el('div', { className: 'stat' }, el('b', { textContent: data.stats.envoye + data.stats.interesse + data.stats.client + data.stats.refuse }), el('span', { textContent: 'Liens envoyés' })),
+    el('div', { className: 'stat' }, el('b', { textContent: vus }), el('span', { textContent: 'Ouvertes' })),
+    el('div', { className: 'stat' }, el('b', { textContent: data.stats.interesse }), el('span', { textContent: 'Intéressés' })),
+    el('div', { className: 'stat' }, el('b', { textContent: data.stats.client }), el('span', { textContent: 'Clients' })));
+  afficher();
+}
+charger();
+</script>
+</body>
+</html>

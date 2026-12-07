@@ -96,6 +96,7 @@ Toutes les variables sont listées dans [`.env.example`](.env.example).
 | `OLLAMA_API_URL`, `OLLAMA_MODEL` | Modèle local de secours (laisser vide sans Ollama) |
 | `WHATSAPP_*`, `META_*` | Connecteur WhatsApp |
 | `PAIEMENT_PROVIDER`, `PAYDUNYA_*`, `CINETPAY_*` | Paiement de Mande-IA Pro (voir ci-dessous) |
+| `DEMO_JOURS` | Durée de vie d'une maquette de prospection, en jours (14 par défaut) |
 
 Le fichier `.env` ne doit **jamais** être envoyé sur GitHub. Voir [SECURITY.md](SECURITY.md).
 
@@ -140,6 +141,20 @@ cd /www/wwwroot/mande-ia-v2 && git pull --ff-only origin main && chown -R www:ww
 Puis **Restart** dans aaPanel. En cas de problème, regardez l'onglet **Project log**.
 
 ---
+
+## Prospection « Show & Tell » (maquettes pour les entreprises)
+
+Page réservée au compte administrateur : `https://ia.mintaservices.com/admin/prospects`.
+
+1. Chercher un secteur et une ville sur Google Maps ou Facebook (boutons de la page), retenir une entreprise sans site.
+2. Remplir le formulaire (nom, ville, WhatsApp du gérant, services, texte de leur page, logo et jusqu'à 5 photos réduites dans le navigateur). Mande-IA écrit la maquette sur `nom-ville.mintaservices.com`.
+3. « Envoyer sur WhatsApp » ouvre WhatsApp avec le message prêt (vous l'envoyez vous-même) et passe le prospect en « Lien envoyé ».
+4. Le compteur de visites montre si le gérant a ouvert le lien (les aperçus WhatsApp, les robots et vos propres ouvertures `?apercu` ne comptent pas).
+5. « Devient client » retire le bandeau, arrête l'expiration, relie si besoin son propre domaine et transfère le site sur son compte Mande-IA.
+
+La maquette porte un bandeau « Site préparé par Minta Services · Déjà prérempli · 100 % modifiable · Non publié sans votre accord », n'est pas indexée par Google (`noindex`) et expire après `DEMO_JOURS` jours (14 par défaut, bouton « Prolonger »). Une maquette refusée ou expirée affiche une page « Cette maquette a expiré ».
+
+Domaine propre d'un client (`hotel-djoliba.com`) : créez le site dans aaPanel avec le domaine et `www`, mettez un reverse proxy vers `http://127.0.0.1:3001` en gardant l'en-tête `Host`, activez Let's Encrypt, puis seulement « Devient client » avec ce domaine. L'ancienne adresse `.mintaservices.com` redirige alors vers le domaine.
 
 ## Mande-IA Pro et paiement
 
