@@ -2343,5 +2343,5 @@ checkHealth().catch(() => {});
 loadNews().catch(() => {});
 handleLaunchAction().catch(() => {});
 setupInstall().catch(() => {});
-checkAuth().then(() => { loadSites().catch(() => {}); handleModeParam(); }).then(handlePaymentReturn).then(handleDriveReturn).catch(() => setStatus('Impossible de joindre le serveur. Vérifiez votre connexion, puis rechargez la page.'));
+checkAuth().then(() => { loadSites().catch(() => {}); handleModeParam(); if (new URLSearchParams(location.search).get('connexion') !== null) { history.replaceState(null, '', location.pathname); if (!state.user) openAuth(); } }).then(handlePaymentReturn).then(handleDriveReturn).catch(() => setStatus('Impossible de joindre le serveur. Vérifiez votre connexion, puis rechargez la page.'));
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/service-worker.js').catch(() => {});

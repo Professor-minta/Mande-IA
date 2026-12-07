@@ -32,6 +32,7 @@ const { setupGmail } = require('./connectors/gmail');
 const { setupReseaux } = require('./connectors/reseaux');
 const { setupStats } = require('./connectors/stats');
 const { PRESENTATION_MINTA } = require('./connectors/minta');
+const { setupApiPublique } = require('./connectors/api-publique');
 
 const app = express();
 const PORT = Number(process.env.PORT || 3001);
@@ -101,7 +102,7 @@ app.use((req, res, next) => {
 app.use(express.json({ limit: '1mb', verify: (req, res, buffer) => { if (isWebhookPath(req.originalUrl)) req.rawBody = buffer; }}));
 app.use(express.urlencoded({ extended: false }));
 app.use(session({ store: new (SQLiteStoreFactory(session))({ db: 'sessions.db', dir: DATA_DIR }), secret: SESSION_SECRET, proxy: true, resave: false, saveUninitialized: false, cookie: { httpOnly: true, secure: 'auto', sameSite: 'lax', maxAge: 30 * 24 * 60 * 60 * 1000 } }));
-app.use('/api', rateLimit({ windowMs: 15 * 60 * 1000, limit: 120, standardHeaders: true, legacyHeaders: false, skip: (req) => isWebhookPath(req.originalUrl) || req.path === '/paiement/webhook' }));
+app.use('/api', rateLimit({ windowMs: 15 * 60 * 1000, limit: 120, standardHeaders: true, legacyHeaders: false, skip: (req) => isWebhookPath(req.originalUrl) || req.path === '/paiement/webhook' || req.path.startsWith('/v1/') }));
 const voiceLimit = rateLimit({ windowMs: 15 * 60 * 1000, limit: 40, standardHeaders: true, legacyHeaders: false });
 const aiLimit = rateLimit({ windowMs: 15 * 60 * 1000, limit: 25, standardHeaders: true, legacyHeaders: false });
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024 } });
@@ -470,6 +471,9 @@ const gmail = setupGmail(app, { db, getUser, now });
 const reseaux = setupReseaux(app, { getUser });
 setupStats(app, { db, getUser });
 
+setupApiPublique(app, { db, getUser, now, id, isPro, countFor, addCount, limites: { free: FREE_DAILY_QUESTIONS, pro: PRO_DAILY_QUESTIONS }, catalogueModeles, reglagesModele, sourcesPour, parseMessages, ollama: Boolean(OLLAMA_MODEL) });
+app.get(['/app', '/app/'], (req, res) => res.sendFile(path.join(PUBLIC_DIR, 'index.html')));
+app.get(['/api', '/api/', '/docs/api'], (req, res) => res.sendFile(path.join(PUBLIC_DIR, 'api.html')));
 app.get('/api/health', (req, res) => res.json({ status: 'ok', app: 'mande-ia.v3', googleClientId: googleClientId() || null, sites: Boolean(process.env.ANTHROPIC_API_KEY), sitesDomain: String(process.env.SITES_DOMAIN || 'mintaservices.com'), whatsapp: Boolean((process.env.WHATSAPP_ACCESS_TOKEN || process.env.WHATSAPP_ROOT_TOKEN) && process.env.WHATSAPP_PHONE_NUMBER_ID), multiAgent: true, chatManager: true, ollama: Boolean(OLLAMA_MODEL), stream: true, claude: Boolean(process.env.ANTHROPIC_API_KEY), djelia: Boolean(process.env.DJELIA_API_KEY), files: Boolean(process.env.GEMINI_API_KEY || process.env.ANTHROPIC_API_KEY), live: Boolean(process.env.OPENAI_API_KEY), voice: Boolean(process.env.OPENAI_API_KEY || process.env.DJELIA_API_KEY) }));
 app.get('/sitemap.xml', (req, res) => { res.type('application/xml'); res.sendFile(path.join(PUBLIC_DIR, 'sitemap.xml')); });
 app.get('/robots.txt', (req, res) => { res.type('text/plain'); res.sendFile(path.join(PUBLIC_DIR, 'robots.txt')); });
