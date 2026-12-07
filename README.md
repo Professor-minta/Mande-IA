@@ -97,6 +97,7 @@ Toutes les variables sont listées dans [`.env.example`](.env.example).
 | `WHATSAPP_*`, `META_*` | Connecteur WhatsApp |
 | `PAIEMENT_PROVIDER`, `PAYDUNYA_*`, `CINETPAY_*` | Paiement de Mande-IA Pro (voir ci-dessous) |
 | `DEMO_JOURS` | Durée de vie d'une maquette de prospection, en jours (14 par défaut) |
+| `DEMOS_URL` | Adresse à part des maquettes, ex. `https://demo.mintaservices.com` : chaque maquette est sur `/nom-ville`. Vide = `nom-ville.mintaservices.com` |
 
 Le fichier `.env` ne doit **jamais** être envoyé sur GitHub. Voir [SECURITY.md](SECURITY.md).
 
@@ -147,12 +148,14 @@ Puis **Restart** dans aaPanel. En cas de problème, regardez l'onglet **Project 
 Page réservée au compte administrateur : `https://ia.mintaservices.com/admin/prospects`.
 
 1. Chercher un secteur et une ville sur Google Maps ou Facebook (boutons de la page), retenir une entreprise sans site.
-2. Remplir le formulaire (nom, ville, WhatsApp du gérant, services, texte de leur page, logo et jusqu'à 5 photos réduites dans le navigateur). Mande-IA écrit la maquette sur `nom-ville.mintaservices.com`.
+2. Remplir le formulaire (nom, ville, WhatsApp du gérant, services, texte de leur page, logo et jusqu'à 5 photos réduites dans le navigateur). Mande-IA écrit la maquette sur `https://demo.mintaservices.com/nom-ville` (avec `DEMOS_URL`) ou sinon `nom-ville.mintaservices.com`.
 3. « Envoyer sur WhatsApp » ouvre WhatsApp avec le message prêt (vous l'envoyez vous-même) et passe le prospect en « Lien envoyé ».
 4. Le compteur de visites montre si le gérant a ouvert le lien (les aperçus WhatsApp, les robots et vos propres ouvertures `?apercu` ne comptent pas).
 5. « Devient client » retire le bandeau, arrête l'expiration, relie si besoin son propre domaine et transfère le site sur son compte Mande-IA.
 
 La maquette porte un bandeau « Site préparé par Minta Services · Déjà prérempli · 100 % modifiable · Non publié sans votre accord », n'est pas indexée par Google (`noindex`) et expire après `DEMO_JOURS` jours (14 par défaut, bouton « Prolonger »). Une maquette refusée ou expirée affiche une page « Cette maquette a expiré ».
+
+Adresse à part pour les maquettes (`DEMOS_URL=https://demo.mintaservices.com`) : un enregistrement A `demo` chez Namecheap vers le serveur, un site `demo.mintaservices.com` dans aaPanel en reverse proxy vers `http://127.0.0.1:3001` (en gardant l'en-tête `Host`) avec Let's Encrypt normal, puis **Restart** du projet Node dans aaPanel. Un seul certificat sert toutes les maquettes, aucun réglage par prospect. La racine `demo.mintaservices.com` renvoie vers `mintaservices.com`, et une maquette devenue site client redirige vers son adresse définitive.
 
 Domaine propre d'un client (`hotel-djoliba.com`) : créez le site dans aaPanel avec le domaine et `www`, mettez un reverse proxy vers `http://127.0.0.1:3001` en gardant l'en-tête `Host`, activez Let's Encrypt, puis seulement « Devient client » avec ce domaine. L'ancienne adresse `.mintaservices.com` redirige alors vers le domaine.
 

@@ -3,6 +3,7 @@ const rateLimit = require('express-rate-limit');
 const ANTHROPIC_BASE_URL = process.env.ANTHROPIC_BASE_URL || 'https://api.anthropic.com';
 const SITE_MODEL = () => process.env.ANTHROPIC_SITE_MODEL || process.env.ANTHROPIC_MODEL || 'claude-haiku-4-5-20251001';
 const SITES_DOMAIN = () => String(process.env.SITES_DOMAIN || 'mintaservices.com').trim().toLowerCase().replace(/^\.+|\.+$/g, '');
+const DEMOS = () => { try { const u = new URL(String(process.env.DEMOS_URL || '').trim()); return ['https:', 'http:'].includes(u.protocol) ? { host: u.hostname.toLowerCase(), origin: u.origin } : null; } catch { return null; } };
 const APP_URL = () => (process.env.PUBLIC_URL || 'https://ia.mintaservices.com').replace(/\/+$/, '');
 const MAX_HTML = 220 * 1024;
 const LIMITS = { free: 1, pro: 10 };
@@ -99,6 +100,7 @@ CREATE INDEX IF NOT EXISTS site_images_site ON site_images(site_id);`);
 
   const buildLimit = rateLimit({ windowMs: 10 * 60 * 1000, limit: 12, standardHeaders: true, legacyHeaders: false, message: { error: 'Trop de demandes. Patientez quelques minutes.' } });
   const siteUrl = (slug) => `https://${slug}.${SITES_DOMAIN()}`;
+  const demoUrl = (slug) => { const demos = DEMOS(); return demos ? `${demos.origin}/${slug}` : siteUrl(slug); };
   const publicSite = (row) => row && ({ id: row.id, slug: row.slug, title: row.title, url: siteUrl(row.slug), status: row.status, createdAt: row.created_at, updatedAt: row.updated_at });
   const slugFree = (slug, exceptId = '') => SLUG.test(slug) && !RESERVED.has(slug) && !db.prepare('SELECT 1 FROM sites WHERE slug = ? AND id != ?').get(slug, exceptId);
   const uniqueSlug = (base) => {
@@ -125,9 +127,20 @@ CREATE INDEX IF NOT EXISTS site_images_site ON site_images(site_id);`);
   app.use((req, res, next) => {
     const host = String(req.headers.host || '').toLowerCase().replace(/:\d+$/, '');
     const suffix = `.${SITES_DOMAIN()}`;
+    const demos = DEMOS();
     let slug = '';
     let base = '';
-    if (host.endsWith(suffix)) {
+    let prefix = '';
+    let path = req.path;
+    if (demos && host === demos.host) {
+      if (req.path === '/robots.txt') return res.type('text/plain').send('User-agent: *\nDisallow: /\n');
+      const match = /^\/([a-z0-9-]{3,40})(\/.*)?$/.exec(req.path);
+      if (!match || !SLUG.test(match[1])) return res.redirect(302, `https://${SITES_DOMAIN()}/`);
+      slug = match[1];
+      prefix = `/${slug}`;
+      path = match[2] || '/';
+      base = demoUrl(slug);
+    } else if (host.endsWith(suffix)) {
       slug = host.slice(0, -suffix.length);
       if (!slug || slug.includes('.') || RESERVED.has(slug)) return next();
       base = siteUrl(slug);
@@ -140,23 +153,25 @@ CREATE INDEX IF NOT EXISTS site_images_site ON site_images(site_id);`);
     if (req.method !== 'GET' && req.method !== 'HEAD') return res.status(405).end();
     siteHeaders(res);
     const site = SLUG.test(slug) ? db.prepare("SELECT s.id, s.slug, s.title, s.html, s.user_id, s.domaine FROM sites s WHERE s.slug = ? AND s.status = 'actif'").get(slug) : null;
-    if (site && site.domaine && host.endsWith(suffix)) return res.redirect(301, `https://${site.domaine}${req.originalUrl}`);
+    if (site && site.domaine && (prefix || host.endsWith(suffix))) return res.redirect(301, `https://${site.domaine}${prefix ? path : req.originalUrl}`);
     const view = site && hooks.view ? hooks.view(site) : null;
-    if (view?.etat === 'demo' || view?.etat === 'expire') res.set('X-Robots-Tag', 'noindex, nofollow');
-    const image = /^\/m\/([a-f0-9-]{36})\.(jpg|png|webp)$/.exec(req.path);
+    if (prefix && site && view?.etat !== 'demo' && view?.etat !== 'expire') return res.redirect(301, siteUrl(slug));
+    if (prefix || view?.etat === 'demo' || view?.etat === 'expire') res.set('X-Robots-Tag', 'noindex, nofollow');
+    const image = /^\/m\/([a-f0-9-]{36})\.(jpg|png|webp)$/.exec(path);
     if (image) {
       const row = site && view?.etat !== 'expire' ? db.prepare('SELECT mime, data FROM site_images WHERE id = ? AND site_id = ?').get(image[1], site.id) : null;
       if (!row) return res.status(404).end();
       return res.set('Cache-Control', 'public, max-age=2592000, immutable').type(row.mime).send(row.data);
     }
-    if (req.path === '/robots.txt') return res.type('text/plain').send(view?.etat === 'demo' || view?.etat === 'expire' ? 'User-agent: *\nDisallow: /\n' : `User-agent: *\nAllow: /\nSitemap: ${base}/sitemap.xml\n`);
-    if (req.path === '/sitemap.xml') return res.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${base}/</loc></url></urlset>`);
-    if (req.path !== '/' && req.path !== '/index.html') return res.redirect(301, '/');
+    if (!prefix && req.path === '/robots.txt') return res.type('text/plain').send(view?.etat === 'demo' || view?.etat === 'expire' ? 'User-agent: *\nDisallow: /\n' : `User-agent: *\nAllow: /\nSitemap: ${base}/sitemap.xml\n`);
+    if (!prefix && req.path === '/sitemap.xml') return res.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${base}/</loc></url></urlset>`);
+    if (path !== '/' && path !== '/index.html') return res.redirect(301, `${prefix}/`);
     if (!site) return res.status(404).type('html').send(notFoundPage());
     if (view?.etat === 'expire') return res.status(410).set('Cache-Control', 'no-store').type('html').send(expiredPage(contactWhatsapp()));
     if (view?.etat === 'demo') {
       if (req.method === 'GET' && hooks.seen && req.query.apercu === undefined && !/bot|crawl|spider|preview|facebookexternalhit|whatsapp|telegram/i.test(req.get('user-agent') || '')) hooks.seen(site);
-      return res.set('Cache-Control', 'no-store').type('html').send(withBanner(site.html, demoBanner(contactWhatsapp(), site.title)));
+      const html = prefix ? site.html.replace(/(["'(]\s*)\/m\/([a-f0-9-]{36}\.(?:jpg|png|webp))/g, `$1${prefix}/m/$2`) : site.html;
+      return res.set('Cache-Control', 'no-store').type('html').send(withBanner(html, demoBanner(contactWhatsapp(), site.title)));
     }
     if (view?.etat === 'client') return res.type('html').send(site.html);
     const owner = getUser(site.user_id);
@@ -298,6 +313,7 @@ CREATE INDEX IF NOT EXISTS site_images_site ON site_images(site_id);`);
     hooks,
     generate,
     siteUrl,
+    demoUrl,
     uniqueSlug,
     slugFree,
     createSite: ({ userId, slug, html, images = [] }) => {

@@ -87,7 +87,7 @@ CREATE INDEX IF NOT EXISTS prospects_statut ON prospects(statut, updated_at);`);
 
   const publicProspect = (p) => {
     const site = p.site_id ? db.prepare('SELECT slug, title, domaine, updated_at FROM sites WHERE id = ?').get(p.site_id) : null;
-    const url = site ? (site.domaine ? `https://${site.domaine}` : sites.siteUrl(site.slug)) : null;
+    const url = site ? (site.domaine ? `https://${site.domaine}` : p.statut === 'client' ? sites.siteUrl(site.slug) : sites.demoUrl(site.slug)) : null;
     const expire = p.statut !== 'client' && (p.statut === 'refuse' || (p.expire_le && p.expire_le < now()));
     const message = url ? messageWhatsapp({ ...p, slug: (slugify(p.nom) || site.slug).replace(/-/g, ''), source_type: sourceType(p.source) }, url) : '';
     return { id: p.id, nom: p.nom, secteur: p.secteur, ville: p.ville, pays: p.pays, telephone: p.telephone, source: p.source, langue: p.langue, notes: p.notes, statut: p.statut, expire, expireLe: p.expire_le, vues: p.vues, derniereVue: p.derniere_vue, createdAt: p.created_at, updatedAt: p.updated_at, site: site ? { slug: site.slug, title: site.title, domaine: site.domaine, url } : null, message, whatsapp: p.telephone ? `https://wa.me/${p.telephone}?text=${encodeURIComponent(message)}` : null };
@@ -154,7 +154,7 @@ CREATE INDEX IF NOT EXISTS prospects_statut ON prospects(statut, updated_at);`);
         const prospectId = id();
         const stamp = now();
         db.prepare('INSERT INTO prospects (id, site_id, nom, secteur, ville, pays, telephone, source, langue, notes, statut, expire_le, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').run(prospectId, site.id, p.nom, p.secteur || null, p.ville, p.pays, p.telephone || null, p.source || null, p.langue, p.notes || null, 'maquette', expireDans(DUREE()), stamp, stamp);
-        console.log(`Maquette prospect : ${p.nom} (${p.ville}) sur ${sites.siteUrl(site.slug)}.`);
+        console.log(`Maquette prospect : ${p.nom} (${p.ville}) sur ${sites.demoUrl(site.slug)}.`);
         return byId(prospectId);
       }).catch(next);
     });
