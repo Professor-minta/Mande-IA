@@ -26,6 +26,7 @@ const { setupParrainage, migrate: migrateParrainage } = require('./connectors/pa
 const { googleClientId, verifyGoogleCredential } = require('./connectors/google-auth');
 const { catalogueModeles, reglagesModele } = require('./connectors/modeles');
 const { setupScene, sceneInstructions, SCENE_TOOL, SITE_TOOL, PROJECTION_TOOL } = require('./connectors/scene');
+const { setupBureau } = require('./connectors/bureau');
 const { connaissancesPour, derniereQuestion } = require('./connectors/connaissances');
 const { preparerWeb, pageWebPour } = require('./connectors/web');
 const { setupDrive } = require('./connectors/drive');
@@ -350,7 +351,7 @@ app.post('/api/live/session', aiLimit, async (req, res, next) => {
     catch (error) { refundQuestion(req); releaseLive(req, grant); console.error('Realtime session:', error.message); return res.status(504).json({ error: 'OpenAI ne répond pas. Réessayez dans un instant. (code openai-timeout)', usage: usageFor(req, user) }); }
     const data = await response.json().catch(() => ({}));
     if (!response.ok || !data.value) { refundQuestion(req); releaseLive(req, grant); console.error('Realtime session:', response.status, data?.error?.code || '', data?.error?.message || ''); return res.status(502).json({ error: `L’appel en direct est momentanément indisponible. Réessayez dans un instant. (code openai-${response.status}${data?.error?.code ? `-${data.error.code}` : ''})`, usage: usageFor(req, user) }); }
-    req.session.save(() => res.json({ clientSecret: data.value, callsUrl: `${OPENAI_BASE_URL}/v1/realtime/calls`, instructions: scene ? [sceneInstructions(preference), outilsDrive.instruction, outilsGmail.instruction, outilsReseaux.instruction].filter(Boolean).join(' ') : liveInstructions(preference), tools: scene ? [SCENE_TOOL, SITE_TOOL, PROJECTION_TOOL, ...outilsDrive.tools, ...outilsGmail.tools, ...outilsReseaux.tools] : undefined, maxSeconds: grant.seconds, usage }));
+    req.session.save(() => res.json({ clientSecret: data.value, callsUrl: `${OPENAI_BASE_URL}/v1/realtime/calls`, instructions: scene ? [sceneInstructions(preference, { bureau: bureau.autorise(user) }), outilsDrive.instruction, outilsGmail.instruction, outilsReseaux.instruction].filter(Boolean).join(' ') : liveInstructions(preference), tools: scene ? [SCENE_TOOL, SITE_TOOL, PROJECTION_TOOL, ...outilsDrive.tools, ...outilsGmail.tools, ...outilsReseaux.tools] : undefined, maxSeconds: grant.seconds, usage }));
   } catch (error) { next(error); }
 });
 
@@ -467,10 +468,13 @@ setupWhatsApp(app, { db, day, now });
 setupPayments(app, { db, getUser, now, id });
 setupCommandes(app, { db, getUser, now, id, manualInfo, sites });
 setupProspects(app, { db, getUser, now, id, sites, isOwner });
-setupScene(app, { getUser, isPro });
 const drive = setupDrive(app, { db, getUser, now, secret: SESSION_SECRET });
 const gmail = setupGmail(app, { db, getUser, now });
 const reseaux = setupReseaux(app, { getUser });
+const proprietaireBureau = () => String(process.env.BUREAU_PROPRIETAIRE || process.env.GMAIL_PROPRIETAIRE || process.env.DRIVE_PROPRIETAIRE || process.env.META_PROPRIETAIRE || '').trim().toLowerCase();
+const estProprietaireBureau = (user) => Boolean(user && proprietaireBureau() && String(user.email || '').toLowerCase() === proprietaireBureau());
+const bureau = setupBureau({ db, gmail, reseaux, drive, estProprietaire: estProprietaireBureau });
+setupScene(app, { getUser, isPro, bureau });
 setupStats(app, { db, getUser });
 
 setupApiPublique(app, { db, getUser, now, id, isPro, countFor, addCount, limites: { free: FREE_DAILY_QUESTIONS, pro: PRO_DAILY_QUESTIONS }, catalogueModeles, reglagesModele, sourcesPour, parseMessages, ollama: Boolean(OLLAMA_MODEL) });
