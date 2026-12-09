@@ -215,6 +215,8 @@ function setupReseaux(app, { getUser }) {
   });
 
   return {
+    point: () => (pageOk() ? consulter({ source: 'tout', jours: 1 }) : null),
+    pointPubs: () => (pubsOk() ? pubs({ periode: '7jours' }) : null),
     outilsScene: (user) => {
       if (!estProprietaire(user)) return { tools: [], instruction: '' };
       return { tools: pubsOk() ? [RESEAUX_TOOL, PUBS_TOOL] : [RESEAUX_TOOL], instruction: instructionReseaux(pubsOk()) };

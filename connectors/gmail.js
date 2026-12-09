@@ -192,6 +192,7 @@ function setupGmail(app, { db, getUser, now }) {
   });
 
   return {
+    point: () => (connecte() ? consulter({}) : null),
     outilsScene: (user) => (estProprietaire(user) && connecte() ? { tools: [GMAIL_TOOL], instruction: gmailInstruction() } : { tools: [], instruction: '' })
   };
 }

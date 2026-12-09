@@ -354,6 +354,7 @@ function setupDrive(app, { db, getUser, now, secret }) {
   });
 
   return {
+    point: () => (connecte() ? consulter({}) : null),
     outilsScene: (user) => (estProprietaire(user) && connecte() ? { tools: [DRIVE_TOOL, DRIVE_LIRE_TOOL], instruction: driveInstruction(nomDossier()) } : { tools: [], instruction: '' })
   };
 }
