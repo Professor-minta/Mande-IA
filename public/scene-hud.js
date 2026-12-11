@@ -26,8 +26,9 @@
     { id: 'donnees', nom: 'Data-Collections' }
   ];
   const COMMANDES = {
-    gmail: 'Regarde mes nouveaux e-mails et résume-les en quelques phrases.',
-    reseaux: 'Montre-moi les nouvelles notifications de mes réseaux sociaux.',
+    point: 'Fais-moi le point du jour : consulte Courrier, puis Réseaux, puis Caisse, puis Stratège.',
+    gmail: 'Demande à l’agent Courrier combien d’e-mails sont arrivés depuis hier et lesquels sont importants.',
+    reseaux: 'Demande à l’agent Réseaux combien de commentaires et de messages j’ai reçus depuis hier, et ce que les gens demandent.',
     bambara: 'Donne au public une petite leçon de bambara : trois mots utiles, avec leur traduction en français.',
     code: 'Demande à l’agent Développeur un petit exemple de code JavaScript pour débutants, affiche-le à l’écran et explique-le en une phrase.'
   };
@@ -173,6 +174,12 @@
       const etat = document.createElement('em');
       etat.textContent = 'prêt';
       btn.append(dot, nom, etat, role);
+      if (a.preuve) {
+        const badge = document.createElement('span');
+        badge.className = `agent-preuve is-${a.preuve === 'réel' ? 'reel' : 'web'}`;
+        badge.textContent = a.preuve === 'réel' ? 'données réelles' : 'web + sources';
+        btn.append(badge);
+      }
       btn.addEventListener('click', () => window.sceneCommande?.(`Consulte l’agent ${a.nom} et demande-lui de se présenter au public en une phrase.`));
       li.append(btn);
       roster.set(a.id, { btn, etat });

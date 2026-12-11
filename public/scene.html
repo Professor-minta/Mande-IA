@@ -128,7 +128,7 @@
     </aside>
 
     <section class="stage" aria-label="Mande-IA et ses agents">
-      <div class="stage-tag stage-tag-top" aria-hidden="true">Réseau d’agents · <span id="tag-agents">13</span> spécialistes</div>
+      <div class="stage-tag stage-tag-top" aria-hidden="true">Réseau d’agents · <span id="tag-agents">11</span> spécialistes</div>
       <canvas id="coeur" aria-hidden="true"></canvas>
       <svg id="scene" viewBox="0 0 1000 680" role="img" aria-label="Mande-IA au centre, entouré de ses agents spécialistes">
         <defs>
@@ -196,9 +196,9 @@
         <ul class="agenda" id="agenda"></ul>
       </section>
       <section class="panel panel-log">
-        <h2>Journal des agents</h2>
+        <h2>Journal des agents <span id="journal-bilan" class="journal-bilan"></span></h2>
         <ol class="log" id="log"></ol>
-        <p class="log-empty" id="log-empty">Les agents apparaîtront ici dès que Mande-IA les consultera.</p>
+        <p class="log-empty" id="log-empty">Chaque agent apparaîtra ici avec sa source réelle et l’heure de lecture. Rien n’est envoyé sans votre approbation.</p>
       </section>
     </aside>
   </main>
@@ -220,6 +220,7 @@
           <button class="cmd" type="button" data-cmd="camera"><svg viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v12H3z"/><circle cx="12" cy="13" r="4"/></svg><span>Caméra</span></button>
           <button class="cmd" type="button" data-cmd="donnees"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Données</span></button>
           <button class="cmd" type="button" data-cmd="site"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="1"/><path d="M3 9h18M7 6.5h.01M10 6.5h.01"/></svg><span>Créer un site</span></button>
+          <button class="cmd" type="button" data-cmd="point"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Point du jour</span></button>
           <button class="cmd" type="button" data-cmd="gmail"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="1"/><path d="m3 7 9 6 9-6"/></svg><span>E-mails</span></button>
           <button class="cmd" type="button" data-cmd="reseaux"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="m8.2 11 7.6-3.8M8.2 13l7.6 3.8"/></svg><span>Réseaux</span></button>
           <button class="cmd" type="button" data-cmd="bambara"><svg viewBox="0 0 24 24"><path d="M4 5h9M8.5 3v2M6 5c0 4 3 7 6 8M11 5c0 3-3 7-7 9M13 21l4-10 4 10M14.5 17h5"/></svg><span>Leçon bambara</span></button>

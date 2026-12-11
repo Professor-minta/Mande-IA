@@ -474,7 +474,7 @@ const reseaux = setupReseaux(app, { getUser });
 const proprietaireBureau = () => String(process.env.BUREAU_PROPRIETAIRE || process.env.GMAIL_PROPRIETAIRE || process.env.DRIVE_PROPRIETAIRE || process.env.META_PROPRIETAIRE || '').trim().toLowerCase();
 const estProprietaireBureau = (user) => Boolean(user && proprietaireBureau() && String(user.email || '').toLowerCase() === proprietaireBureau());
 const bureau = setupBureau({ db, gmail, reseaux, drive, estProprietaire: estProprietaireBureau });
-setupScene(app, { getUser, isPro, bureau });
+setupScene(app, { db, getUser, isPro, bureau, now, id });
 setupStats(app, { db, getUser });
 
 setupApiPublique(app, { db, getUser, now, id, isPro, countFor, addCount, limites: { free: FREE_DAILY_QUESTIONS, pro: PRO_DAILY_QUESTIONS }, catalogueModeles, reglagesModele, sourcesPour, parseMessages, ollama: Boolean(OLLAMA_MODEL) });
