@@ -24,6 +24,101 @@
   const clock = (seconds) => { const s = Math.max(0, Math.floor(seconds)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
   const setState = (value, label) => { document.body.dataset.state = value; if (label) $('#status-text').textContent = label; };
   const notice = (text) => { $('#notice').textContent = text || ''; $('#notice').hidden = !text; };
+  const masquer = (texte) => String(texte || '').replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, '•••@•••').replace(/\+?\d[\d \-.]{6,}\d/g, (m, offset, tout) => {
+    if (m.replace(/\D/g, '').length < 8 || /^\d{4}[-./]\d{1,2}[-./]\d{1,2}/.test(m) || /^\s*(F\s?CFA|FCFA|francs|XOF)/i.test(tout.slice(offset + m.length, offset + m.length + 8))) return m;
+    return '•• •• •• ••';
+  });
+  const heureCourte = (iso) => { try { return new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }); } catch { return ''; } };
+
+  function textePreuve(p) {
+    if (!p.relie) return `${p.source} : ${p.erreur ? 'lecture impossible' : 'non relié'}`;
+    const parts = [p.source, `lu à ${heureCourte(p.lu_a)}`];
+    if (p.sites?.length) parts.push(p.sites.join(', '));
+    else if (p.elements) parts.push(`${p.elements} élément${p.elements > 1 ? 's' : ''} lu${p.elements > 1 ? 's' : ''}`);
+    return parts.join(' · ');
+  }
+
+  function afficherBilan(bilan) {
+    if (!bilan) return;
+    const el = $('#journal-bilan');
+    if (!el) return;
+    el.textContent = `${bilan.en_attente} en attente · ${bilan.faites_aujourdhui} faites`;
+    el.classList.toggle('is-attente', bilan.en_attente > 0);
+  }
+
+  const flash = { timer: 0 };
+  function montrerPreuve(nom, preuves, brouillon) {
+    if (!preuves?.length && !brouillon) return;
+    const scene = document.querySelector('.stage');
+    if (!scene) return;
+    let box = document.querySelector('#preuve-flash');
+    if (!box) { box = document.createElement('div'); box.id = 'preuve-flash'; box.className = 'preuve-flash'; box.setAttribute('aria-live', 'polite'); scene.append(box); }
+    const titre = document.createElement('p');
+    titre.className = 'preuve-flash-titre';
+    titre.textContent = `Agent ${nom} · sources vérifiables`;
+    const lignes = (preuves || []).map((p) => { const li = document.createElement('p'); li.className = p.relie ? 'is-reel' : 'is-absent'; li.textContent = masquer(textePreuve(p)); return li; });
+    if (brouillon) { const li = document.createElement('p'); li.className = 'is-attente'; li.textContent = 'Brouillon en attente de votre approbation · rien n’est envoyé'; lignes.push(li); }
+    box.replaceChildren(titre, ...lignes);
+    box.classList.remove('is-on'); void box.offsetWidth; box.classList.add('is-on');
+    clearTimeout(flash.timer);
+    flash.timer = setTimeout(() => box.classList.remove('is-on'), 12000);
+  }
+
+  function ajouterPreuves(item, preuves) {
+    if (!preuves?.length) return;
+    const ul = document.createElement('ul');
+    ul.className = 'log-preuves';
+    preuves.forEach((p) => {
+      const li = document.createElement('li');
+      li.className = p.relie ? 'is-reel' : 'is-absent';
+      li.textContent = masquer(textePreuve(p));
+      ul.append(li);
+    });
+    item.append(ul);
+  }
+
+  function ajouterBrouillon(item, journalId, brouillon, statut) {
+    const box = document.createElement('div');
+    box.className = `log-brouillon is-${statut}`;
+    const titre = document.createElement('p');
+    titre.className = 'log-brouillon-titre';
+    const corps = document.createElement('p');
+    corps.className = 'log-brouillon-corps';
+    corps.textContent = masquer(brouillon);
+    const actions = document.createElement('div');
+    actions.className = 'log-actions';
+    const etiquette = { en_attente: 'Brouillon · en attente de votre approbation · rien n’est envoyé', approuve: 'Brouillon approuvé · copié', rejete: 'Brouillon rejeté' };
+    titre.textContent = etiquette[statut] || etiquette.en_attente;
+    const decider = async (decision) => {
+      actions.querySelectorAll('button').forEach((b) => { b.disabled = true; });
+      try {
+        const response = await fetch(`/api/scene/journal/${encodeURIComponent(journalId)}`, { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ decision }) });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.error || 'Décision non enregistrée.');
+        if (decision === 'approuve' && data.brouillon) { try { await navigator.clipboard.writeText(data.brouillon); } catch {} }
+        box.className = `log-brouillon is-${data.statut}`;
+        titre.textContent = etiquette[data.statut];
+        actions.remove();
+        afficherBilan(data.bilan);
+        document.dispatchEvent(new CustomEvent('scene:decision', { detail: { id: journalId, statut: data.statut } }));
+      } catch (error) {
+        notice(error.message);
+        actions.querySelectorAll('button').forEach((b) => { b.disabled = false; });
+      }
+    };
+    if (statut === 'en_attente' && journalId) {
+      const oui = document.createElement('button');
+      oui.type = 'button'; oui.className = 'log-ok'; oui.textContent = 'Approuver';
+      oui.addEventListener('click', () => decider('approuve'));
+      const non = document.createElement('button');
+      non.type = 'button'; non.className = 'log-non'; non.textContent = 'Rejeter';
+      non.addEventListener('click', () => decider('rejete'));
+      actions.append(oui, non);
+    }
+    box.append(titre, corps);
+    if (actions.childElementCount) box.append(actions);
+    item.append(box);
+  }
 
   function drawStrands() {
     const group = $('#strands');
@@ -169,7 +264,7 @@
     head.append(name, meta);
     const ask = document.createElement('p');
     ask.className = 'log-ask';
-    ask.textContent = demande;
+    ask.textContent = masquer(demande);
     const answer = document.createElement('p');
     answer.className = 'log-answer';
     answer.textContent = 'Au travail…';
@@ -326,9 +421,16 @@
       markAgent(agent.id, 'done', `répondu en ${seconds}`);
       log.item.className = '';
       log.meta.textContent = seconds;
-      log.answer.textContent = data.code ? `${data.texte}\n\n[code affiché à l’écran]` : data.texte;
+      log.answer.textContent = masquer(data.code ? `${data.texte}\n\n[code affiché à l’écran]` : data.texte);
+      ajouterPreuves(log.item, data.preuves);
+      montrerPreuve(agent.nom, data.preuves, data.brouillon);
+      if (data.brouillon) ajouterBrouillon(log.item, data.journal?.id, data.brouillon, data.journal?.statut || 'en_attente');
+      afficherBilan(data.bilan);
       defiler(log.item);
       output = { agent: agent.nom, reponse: data.texte };
+      if (data.preuves?.length) output.sources = data.preuves.map((p) => ({ source: p.source, relie: p.relie, lu_a: p.lu_a, sites: p.sites }));
+      if (data.brouillon) { output.brouillon_en_attente = true; output.consigne = 'Un brouillon s’affiche dans le journal : ne le lis pas en entier, dis en une phrase ce qu’il contient et qu’il attend l’approbation du Professeur, rien n’est envoyé.'; }
+      if (data.bilan) output.journal = `${data.bilan.faites_aujourdhui} tâches faites aujourd’hui, ${data.bilan.en_attente} brouillon(s) en attente d’approbation`;
       if (data.code) { window.sceneProjection?.code(`Agent ${agent.nom} · ${data.langage || 'code'}`, data.code, data.langage); output.code_affiche_a_l_ecran = true; output.consigne = 'Le code est affiché à l’écran : ne le lis pas, dis en une phrase ce qu’il fait.'; }
       if (agent.id === 'donnees') window.sceneProjection?.donnees(data.stats || null, data.texte);
     } catch (error) {
@@ -786,5 +888,6 @@
   setInterval(tickClock, 1000);
   loadServices();
   loadAccount();
+  fetch('/api/scene/journal', { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null)).then((data) => afficherBilan(data?.bilan)).catch(() => {});
   fetch('/api/scene/agents').then((r) => r.json()).then((data) => { state.agents = data.agents || []; drawAgents(state.agents); document.dispatchEvent(new CustomEvent('scene:agents', { detail: state.agents })); }).catch(() => notice('Impossible de charger les agents. Rechargez la page.'));
 })();

@@ -1,17 +1,16 @@
 const { AGENTS } = require('./scene');
 
-const AGENTS_CHAT = ['developpeur', 'donnees', 'sites', 'bambara', 'stratege', 'marketing', 'finance', 'formateur', 'agriculture', 'historien'];
+const AGENTS_CHAT = ['developpeur', 'donnees', 'sites', 'bambara', 'stratege', 'editeur', 'caisse', 'formateur', 'chercheur'];
 const RESUMES = {
   developpeur: 'Code, Node.js, Python, Git, serveurs et aaPanel',
   donnees: 'Collecte bambara, jeux de données, entraîner une IA',
   sites: 'Sites vitrines, domaines, hébergement',
   bambara: 'Traductions et leçons bambara ↔ français',
   stratege: 'Idées de business et plans d’action',
-  marketing: 'Pubs, slogans, publications réseaux',
-  finance: 'Prix, budgets et calculs en FCFA',
+  editeur: 'Scripts vidéo, publications, slogans, lettres',
+  caisse: 'Prix, budgets et calculs en FCFA',
   formateur: 'Minta Academy, cours et modules',
-  agriculture: 'Cultures, élevage et saisons',
-  historien: 'Histoire du Mali et de l’Afrique'
+  chercheur: 'Sciences, histoire du Mali, agriculture, culture générale'
 };
 
 const modelePro = () => process.env.ANTHROPIC_PRO_MODEL || 'claude-sonnet-5-5';

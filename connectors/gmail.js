@@ -193,6 +193,11 @@ function setupGmail(app, { db, getUser, now }) {
 
   return {
     point: () => (connecte() ? consulter({}) : null),
+    courrier: async () => {
+      if (!connecte()) return null;
+      const [boite, recents] = await Promise.all([gmail('labels/INBOX'), consulter({ recherche: 'in:inbox newer_than:1d' })]);
+      return { boite_total: boite.messagesTotal, boite_non_lus: boite.messagesUnread, recus_24h: recents.nombre, emails_24h: recents.emails.map(({ id, ...e }) => e) };
+    },
     outilsScene: (user) => (estProprietaire(user) && connecte() ? { tools: [GMAIL_TOOL], instruction: gmailInstruction() } : { tools: [], instruction: '' })
   };
 }
