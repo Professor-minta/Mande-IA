@@ -87,6 +87,8 @@
       $('#sys-foot').textContent = `Serveur en marche depuis ${duree(d.serveurDepuis)} · Mande-IA depuis ${duree(d.appDepuis)} · ${d.appMo} Mo · Node ${d.node}`;
     } catch (e) {
       $('#sys-foot').textContent = e.message;
+      clearTimeout(systeme.retry);
+      if (!/Pro/.test(e.message)) systeme.retry = setTimeout(systeme, 8000);
     }
   }
 
@@ -105,6 +107,8 @@
     } catch {
       $('#etat-label').textContent = 'Serveur injoignable';
       PLUGINS.forEach((p) => { p.etat = 'off'; });
+      clearTimeout(sante.retry);
+      sante.retry = setTimeout(sante, 8000);
     }
     dessinerPlugins();
   }

@@ -59,6 +59,7 @@
     const lignes = (preuves || []).map((p) => { const li = document.createElement('p'); li.className = p.relie ? 'is-reel' : 'is-absent'; li.textContent = masquer(textePreuve(p)); return li; });
     if (brouillon) { const li = document.createElement('p'); li.className = 'is-attente'; li.textContent = 'Brouillon en attente de votre approbation · rien n’est envoyé'; lignes.push(li); }
     box.replaceChildren(titre, ...lignes);
+    document.dispatchEvent(new CustomEvent('scene:preuve', { detail: { agent: nom, lignes: [titre, ...lignes].map((l) => ({ texte: l.textContent, classe: l.className })) } }));
     box.classList.remove('is-on'); void box.offsetWidth; box.classList.add('is-on');
     clearTimeout(flash.timer);
     flash.timer = setTimeout(() => box.classList.remove('is-on'), 12000);
@@ -804,7 +805,7 @@
           send(call, { type: 'conversation.item.create', item: { type: 'message', role: 'user', content: [{ type: 'input_text', text: `[Écrit] ${texte}` }] } });
           send(call, { type: 'response.create' });
           montrer($('#said-user'), texte);
-        } else send(call, { type: 'response.create', response: { instructions: 'Salue le public en une ou deux phrases : présente-toi comme Mande-IA, créé au Mali par le Professeur Issa Minta, et dis que ton équipe d’agents est prête.' } });
+        } else send(call, { type: 'response.create', response: { instructions: window.sceneImmersif?.actif?.() ? 'Dis seulement, avec chaleur et en une phrase : « I ni ce, Professeur ! Bienvenue. Mande-IA est prête, et mes agents aussi. » Puis attends sa question.' : 'Salue le public en une ou deux phrases : présente-toi comme Mande-IA, créé au Mali par le Professeur Issa Minta, et dis que ton équipe d’agents est prête.' } });
       };
       channel.onmessage = (event) => { let data; try { data = JSON.parse(event.data); } catch { return; } onEvent(call, data); };
       pc.onconnectionstatechange = () => { if (state.call === call && pc.connectionState === 'failed') endCall('La connexion a été coupée. Vérifiez le réseau, puis relancez.'); };

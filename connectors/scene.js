@@ -3,7 +3,9 @@ const fs = require('fs');
 const { PRESENTATION_MINTA } = require('./minta');
 const rateLimit = require('express-rate-limit');
 const { connaissancesPour } = require('./connaissances');
-const { lexiquePour } = require('./lexique');
+const { lexiquePour, texteSerie } = require('./lexique');
+
+const DEMANDE_SERIE = /(sept|7|seven)\s+(mots|words)|mots? du jour|word of the day|le[cç]on|lesson|retenir|m[ée]moire|r[ée]vis/i;
 const { preparerWeb, pageWebPour } = require('./web');
 
 const ANTHROPIC_BASE_URL = process.env.ANTHROPIC_BASE_URL || 'https://api.anthropic.com';
@@ -19,7 +21,7 @@ const AGENTS = [
   { id: 'developpeur', nom: 'Développeur', role: 'programmation et serveurs pour les jeunes développeurs : JavaScript, Node.js, Python, HTML et CSS, Git et GitHub, API, bases de données, aaPanel, déboguer une erreur, et ce qui a changé cette semaine dans le code de Mande-IA sur GitHub', mots: 90, code: true, sources: ['github'] },
   { id: 'sites', nom: 'Sites web', role: 'sites vitrines et sites web : comment on fait, ce qu’il faut préparer, nom de domaine, hébergement, prix au Mali, et création d’un site en direct avec le créateur de sites de Mande-IA (nom.mintaservices.com)', mots: 100 },
   { id: 'donnees', nom: 'Données', role: 'collecte de données et sa valeur : pourquoi collecter beaucoup de voix et de textes en bambara (data.mintaservices.com), comment ces données entraînent une IA, et ce que vaut un grand jeu de données', mots: 110, donnees: true },
-  { id: 'bambara', nom: 'Bambara', role: 'traductions et petites leçons de bambara' }
+  { id: 'bambara', nom: 'Bambara', role: 'traductions et petites leçons de bambara, dont la série de 7 mots à retenir du jour' }
 ];
 const SOURCES_PUBLIQUES = new Set(['github']);
 const agentsVisibles = (proprietaire) => AGENTS.filter((a) => !a.prive || proprietaire);
@@ -123,7 +125,7 @@ const MARQUE_BROUILLON = '---BROUILLON---';
 
 function agentSystem(agent, preference, demande, { stats, reel, proprietaire }) {
   const indice = agent.id === 'donnees' ? 'données collecte entraîner ' : agent.id === 'sites' ? 'site vitrine domaine ' : agent.id === 'developpeur' ? 'développeur code serveur ' : agent.id === 'formateur' ? 'Minta Academy formation ' : '';
-  const dossier = [connaissancesPour(`${indice}${demande}`), agent.id === 'bambara' ? lexiquePour(demande, { force: true }) : '', pageWebPour(demande), agent.donnees ? texteStats(stats) : ''].filter(Boolean).join('\n\n');
+  const dossier = [connaissancesPour(`${indice}${demande}`), agent.id === 'bambara' ? [lexiquePour(demande, { force: true }), DEMANDE_SERIE.test(demande) ? texteSerie() : ''].filter(Boolean).join('\n\n') : '', pageWebPour(demande), agent.donnees ? texteStats(stats) : ''].filter(Boolean).join('\n\n');
   const prive = agent.prive || Boolean(reel) || (agent.strategie && proprietaire);
   return [
     `Tu es l’agent ${agent.nom} de Mande-IA, l’assistant créé au Mali par le Professeur Issa Minta (Minta Services). Ton domaine : ${agent.role}.`,
