@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
-  <link rel="stylesheet" href="/scene.css?v=8">
+  <link rel="stylesheet" href="/scene.css?v=10">
 </head>
 <body data-vue="accueil">
   <div class="hud" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
@@ -105,6 +105,9 @@
               <button type="button" data-forme="orbe" aria-pressed="true">Orbe</button>
               <button type="button" data-forme="visage" aria-pressed="false">Visage</button>
             </div>
+          </div>
+          <div class="opt">Mode immersif (vidéos)
+            <button type="button" class="opt-btn" data-cmd="immersif">Ouvrir · touche I · un clap réveille Mande-IA</button>
           </div>
           <div class="opt">Mots autour de l’orbe
             <div class="seg" role="group" aria-label="Mots autour de l’orbe">
@@ -244,9 +247,10 @@
   </footer>
 
   <script src="/scene-projection.js?v=1"></script>
-  <script src="/scene.js?v=13"></script>
+  <script src="/scene.js?v=14"></script>
   <script src="/scene-sous-titres.js?v=1"></script>
   <script src="/scene-coeur.js?v=2"></script>
-  <script src="/scene-hud.js?v=1"></script>
+  <script src="/scene-hud.js?v=2"></script>
+  <script src="/scene-immersif.js?v=1"></script>
 </body>
 </html>

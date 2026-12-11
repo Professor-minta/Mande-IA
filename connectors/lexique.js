@@ -56,4 +56,22 @@ function statsLexique() {
   return { total: liste.length, verifiees: liste.filter((e) => e.verifie).length };
 }
 
-module.exports = { lexiquePour, statsLexique };
+function serieDeSept(jour = Math.floor(Date.now() / 86400000)) {
+  const courts = entrees().filter((e) => e.fr && e.fr.split(/\s+/).length <= 4);
+  const verifies = courts.filter((e) => e.verifie);
+  const source = verifies.length >= 7 ? verifies : courts;
+  if (!source.length) return [];
+  const depart = (jour * 7) % source.length;
+  return Array.from({ length: Math.min(7, source.length) }, (_, n) => source[(depart + n) % source.length]);
+}
+
+function texteSerie(jour) {
+  const serie = serieDeSept(jour);
+  if (!serie.length) return '';
+  return [
+    'Série du jour : les 7 mots à retenir avec le Professeur. Fais-les répéter un par un, puis demande-les de mémoire à la fin.',
+    ...serie.map((e, n) => `${n + 1}. ${e.bm} = ${e.fr}${e.en ? ` (${e.en})` : ''}${e.verifie ? ' [vérifiée]' : ' [à vérifier]'}`)
+  ].join('\n');
+}
+
+module.exports = { lexiquePour, statsLexique, serieDeSept, texteSerie };
