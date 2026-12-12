@@ -85,7 +85,7 @@ function setupReseaux(app, { getUser }) {
       const e = data.error || {};
       console.error('Réseaux Meta :', e.code, e.message);
       if (e.code === 190) { jetonDePage = ''; throw new ReseauxError('Le jeton Meta a expiré. Créez un nouveau jeton et mettez-le dans .env.', 409); }
-      if (e.code === 10 || (e.code >= 200 && e.code < 300)) throw new ReseauxError('Meta refuse cette lecture : une permission manque au jeton.', 403);
+      if (e.code === 10 || (e.code >= 200 && e.code < 300)) throw Object.assign(new ReseauxError('Meta refuse cette lecture : une permission manque au jeton.', 403), { meta: `(${e.code}) ${String(e.message || '').slice(0, 240)}` });
       if (e.code === 4 || e.code === 17 || e.code === 32 || e.code === 613) throw new ReseauxError('Meta limite les demandes pour le moment. Réessayez dans quelques minutes.', 429);
       throw new ReseauxError('Meta ne répond pas pour le moment.');
     }
@@ -205,7 +205,9 @@ function setupReseaux(app, { getUser }) {
   app.get('/api/reseaux/diagnostic', limite, async (req, res) => {
     if (!estProprietaire(utilisateur(req))) return res.status(403).json({ error: 'Réservé au propriétaire.' });
     const etat = {};
-    const essai = async (nom, travail) => { try { etat[nom] = await travail(); } catch (e) { etat[nom] = { erreur: e.message }; } };
+    const essai = async (nom, travail) => { try { etat[nom] = await travail(); } catch (e) { etat[nom] = { erreur: e.message, ...(e.meta ? { message_meta: e.meta } : {}) }; } };
+    etat.jeton_utilise = { page: process.env.META_PAGE_TOKEN ? 'META_PAGE_TOKEN' : systeme() ? 'META_SYSTEM_TOKEN' : 'aucun', pubs: systeme() ? 'META_SYSTEM_TOKEN' : process.env.META_PAGE_TOKEN ? 'META_PAGE_TOKEN (ne peut pas lire les publicités)' : 'aucun' };
+    await essai('facebook_commentaires', async () => { await page('/feed', { limit: '1', fields: 'comments.limit(1){message}' }); return { ok: true }; });
     await essai('page', async () => ({ ok: true, nom: (await page('', { fields: 'name' })).name }));
     await essai('messenger', async () => { await page('/conversations', { platform: 'messenger', limit: '1', fields: 'id' }); return { ok: true }; });
     await essai('instagram', async () => ({ ok: true, compte: (await graph(await instagramId(), { fields: 'username' }, await jetonPage())).username }));

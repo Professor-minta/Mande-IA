@@ -60,7 +60,7 @@ function setupBureau({ db, gmail, reseaux, drive, estProprietaire }) {
       const json = JSON.stringify(valeur);
       return { cle, valeur, texte: `${source.nom} (lu à ${lu.slice(11, 19)} UTC) : ${json.length > MAX_SOURCE ? `${json.slice(0, MAX_SOURCE)}… (coupé, d’autres éléments existent)` : json}`, preuve: { source: source.nom, lu_a: lu, relie: true, elements: compterElements(valeur) } };
     } catch (error) {
-      return { cle, texte: `${source.nom} : lecture impossible (${error.message || 'erreur'}).`, preuve: { source: source.nom, lu_a: lu, relie: false, erreur: true, elements: 0 } };
+      return { cle, texte: `${source.nom} : lecture impossible (${error.message || 'erreur'}${error.meta ? ` Détail Meta : ${error.meta}` : ''}).`, preuve: { source: source.nom, lu_a: lu, relie: false, erreur: true, elements: 0 } };
     }
   }
 

@@ -19,6 +19,7 @@
     <div class="im-preuve" id="im-preuve" hidden></div>
     <p class="im-dit" id="im-dit" aria-live="polite"></p>
     <ul class="im-agents" id="im-agents"></ul>
+    <p class="im-compte" id="im-compte" hidden></p>
     <button class="im-raccrocher" id="im-raccrocher" type="button" hidden>Terminer l’appel</button>
     <p class="im-aide">Clap : réveiller · Espace ou bouton rouge : terminer l’appel · Échap : quitter</p>`;
   document.body.append(racine);
@@ -402,7 +403,76 @@
     ECOUTE.flux = null;
   }
 
+  function sonReveil() {
+    if (calme) return;
+    try {
+      const ctx = ECOUTE.ctx || (ECOUTE.ctx = new AudioContext());
+      if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+      const t0 = ctx.currentTime + 0.02;
+      const sortie = ctx.createGain();
+      sortie.gain.value = 0.32;
+      const reverb = ctx.createConvolver();
+      const longueur = ctx.sampleRate * 2.4;
+      const impulsion = ctx.createBuffer(2, longueur, ctx.sampleRate);
+      for (let canal = 0; canal < 2; canal += 1) {
+        const d = impulsion.getChannelData(canal);
+        for (let i = 0; i < longueur; i += 1) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / longueur, 3);
+      }
+      reverb.buffer = impulsion;
+      const humide = ctx.createGain();
+      humide.gain.value = 0.55;
+      sortie.connect(ctx.destination);
+      sortie.connect(reverb).connect(humide).connect(ctx.destination);
+
+      const grave = ctx.createOscillator();
+      const gGrave = ctx.createGain();
+      grave.type = 'sine';
+      grave.frequency.setValueAtTime(110, t0);
+      grave.frequency.exponentialRampToValueAtTime(42, t0 + 1.4);
+      gGrave.gain.setValueAtTime(0, t0);
+      gGrave.gain.linearRampToValueAtTime(0.9, t0 + 0.04);
+      gGrave.gain.exponentialRampToValueAtTime(0.001, t0 + 2.2);
+      grave.connect(gGrave).connect(sortie);
+      grave.start(t0);
+      grave.stop(t0 + 2.3);
+
+      const bruit = ctx.createBufferSource();
+      const tampon = ctx.createBuffer(1, ctx.sampleRate * 2.6, ctx.sampleRate);
+      const b = tampon.getChannelData(0);
+      for (let i = 0; i < b.length; i += 1) b[i] = Math.random() * 2 - 1;
+      bruit.buffer = tampon;
+      const filtre = ctx.createBiquadFilter();
+      filtre.type = 'bandpass';
+      filtre.Q.value = 3;
+      filtre.frequency.setValueAtTime(220, t0);
+      filtre.frequency.exponentialRampToValueAtTime(3200, t0 + 2.2);
+      const gBruit = ctx.createGain();
+      gBruit.gain.setValueAtTime(0, t0);
+      gBruit.gain.linearRampToValueAtTime(0.35, t0 + 1.6);
+      gBruit.gain.exponentialRampToValueAtTime(0.001, t0 + 2.6);
+      bruit.connect(filtre).connect(gBruit).connect(sortie);
+      bruit.start(t0);
+
+      [220, 277.18, 329.63, 440, 554.37].forEach((f, i) => {
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type = i % 2 ? 'triangle' : 'sine';
+        const debut = t0 + 0.9 + i * 0.22;
+        o.frequency.setValueAtTime(f, debut);
+        o.detune.setValueAtTime(-12, debut);
+        o.detune.linearRampToValueAtTime(0, debut + 0.6);
+        g.gain.setValueAtTime(0, debut);
+        g.gain.linearRampToValueAtTime(0.16, debut + 0.25);
+        g.gain.exponentialRampToValueAtTime(0.001, debut + 2.6);
+        o.connect(g).connect(sortie);
+        o.start(debut);
+        o.stop(debut + 2.7);
+      });
+    } catch {}
+  }
+
   function reveiller() {
+    sonReveil();
     ECOUTE.reveil = Date.now();
     arreterEcoute();
     cible = 1;
@@ -470,9 +540,20 @@
     li.className = `${li.classList.contains('is-reel') ? 'is-reel ' : ''}${ev.detail.mode ? `is-${ev.detail.mode}` : ''}`.trim();
     li.querySelector('small').textContent = ev.detail.text;
   });
-  document.addEventListener('scene:dit', (ev) => {
-    if (ev.detail.qui !== 'ia') return;
-    $('#im-dit').textContent = ev.detail.texte || '';
+  const sourceDit = document.querySelector('#said-ai');
+  function majDit() {
+    if (!actif) return;
+    const texte = (sourceDit?.querySelector('.flux')?.textContent || sourceDit?.textContent || '').replace(/\s+/g, ' ').trim();
+    const max = largeur < 700 ? 110 : 170;
+    const fin = texte.length > max ? `… ${texte.slice(texte.length - max).replace(/^\S*\s+/, '')}` : texte;
+    if ($('#im-dit').textContent !== fin) $('#im-dit').textContent = fin;
+  }
+  if (sourceDit) new MutationObserver(majDit).observe(sourceDit, { childList: true, subtree: true, characterData: true });
+  document.addEventListener('scene:dit', (ev) => { if (ev.detail.qui === 'ia' && !sourceDit) $('#im-dit').textContent = ev.detail.texte || ''; });
+  document.addEventListener('scene:compte', (ev) => {
+    const note = $('#im-compte');
+    note.textContent = `Connecté avec ${ev.detail.compte || 'un autre compte'} : Courrier et Réseaux sont réservés au compte propriétaire (GMAIL_PROPRIETAIRE dans .env).`;
+    note.hidden = false;
   });
   let minuteriePreuve = 0;
   document.addEventListener('scene:preuve', (ev) => {
