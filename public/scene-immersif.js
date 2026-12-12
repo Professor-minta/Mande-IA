@@ -5,11 +5,7 @@
   const CYAN = [34, 211, 230];
   const OR = [252, 209, 22];
   const BRAISE = [255, 122, 61];
-  const MALI = [[31, 191, 91], [252, 209, 22], [230, 59, 63]];
   const calme = matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-  const PROFIL = [[0.30, 0.06], [0.50, 0.02], [0.66, 0.07], [0.75, 0.16], [0.785, 0.28], [0.79, 0.345], [0.85, 0.42], [0.875, 0.455], [0.82, 0.49], [0.83, 0.535], [0.81, 0.565], [0.825, 0.6], [0.80, 0.665], [0.76, 0.72], [0.69, 0.745], [0.665, 0.8], [0.66, 0.9], [0.67, 1.0], [0.36, 1.0], [0.39, 0.86], [0.37, 0.76], [0.29, 0.68], [0.2, 0.56], [0.155, 0.4], [0.18, 0.22]];
-  const CENTRE = [0.47, 0.4];
 
   const racine = document.createElement('section');
   racine.id = 'immersif';
@@ -23,7 +19,8 @@
     <div class="im-preuve" id="im-preuve" hidden></div>
     <p class="im-dit" id="im-dit" aria-live="polite"></p>
     <ul class="im-agents" id="im-agents"></ul>
-    <p class="im-aide">Clap ou Espace : parler · I ou Échap : quitter</p>`;
+    <button class="im-raccrocher" id="im-raccrocher" type="button" hidden>Terminer l’appel</button>
+    <p class="im-aide">Clap : réveiller · Espace ou bouton rouge : terminer l’appel · Échap : quitter</p>`;
   document.body.append(racine);
   const toile = racine.querySelector('canvas');
   const c = toile.getContext('2d');
@@ -40,18 +37,39 @@
   let avant = 0;
 
   const alea = (() => { let g = 20261211; return () => { g = (g * 1664525 + 1013904223) % 4294967296; return g / 4294967296; }; })();
+  const doux = (v) => (v < 0.5 ? 4 * v * v * v : 1 - Math.pow(-2 * v + 2, 3) / 2);
+  const borne = (v) => Math.max(0, Math.min(1, v));
+  const rgba = (c3, a) => `rgba(${c3[0]}, ${c3[1]}, ${c3[2]}, ${a})`;
 
-  function chemin(t, ox, oy, echelle = 1) {
-    const p = new Path2D();
-    const pts = PROFIL.map(([x, y]) => [ox + (CENTRE[0] + (x - CENTRE[0]) * echelle) * t, oy + (CENTRE[1] + (y - CENTRE[1]) * echelle) * t]);
-    p.moveTo((pts[0][0] + pts[pts.length - 1][0]) / 2, (pts[0][1] + pts[pts.length - 1][1]) / 2);
-    for (let i = 0; i < pts.length; i += 1) {
-      const a = pts[i];
-      const b = pts[(i + 1) % pts.length];
-      p.quadraticCurveTo(a[0], a[1], (a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
+  const TETE_HAUT = 0;
+  const MENTON = 0.56;
+  const VISAGE = [0, 0.345];
+  const lisse = (a, b, v) => { const k = borne((v - a) / (b - a)); return k * k * (3 - 2 * k); };
+  function demiLargeur(y) {
+    if (y < TETE_HAUT || y > MENTON) return 0;
+    if (y < 0.25) return 0.2 * Math.pow(Math.max(0, 1 - Math.pow((0.25 - y) / 0.25, 2.3)), 1 / 2.3);
+    const k = (y - 0.25) / (MENTON - 0.25);
+    return 0.2 - 0.112 * Math.pow(k, 2.1);
+  }
+  const EPAULE = (() => {
+    const pts = [];
+    const [p0, p1, p2, p3] = [[0.08, 0.56], [0.1, 0.7], [0.3, 0.72], [0.47, 0.84]];
+    for (let i = 0; i <= 60; i += 1) {
+      const u = i / 60;
+      const m = 1 - u;
+      pts.push([m * m * m * p0[0] + 3 * m * m * u * p1[0] + 3 * m * u * u * p2[0] + u * u * u * p3[0], m * m * m * p0[1] + 3 * m * m * u * p1[1] + 3 * m * u * u * p2[1] + u * u * u * p3[1]]);
     }
-    p.closePath();
-    return p;
+    for (let y = 0.85; y <= 1.0001; y += 0.01) pts.push([0.47 + 0.035 * Math.sqrt((y - 0.84) / 0.16), y]);
+    return pts;
+  })();
+  function corps(y) {
+    if (y < EPAULE[0][1]) return 0;
+    for (let i = 1; i < EPAULE.length; i += 1) {
+      const [x0, y0] = EPAULE[i - 1];
+      const [x1, y1] = EPAULE[i];
+      if (y <= y1) return x0 + (x1 - x0) * ((y - y0) / Math.max(1e-6, y1 - y0));
+    }
+    return EPAULE[EPAULE.length - 1][0];
   }
 
   function preparer() {
@@ -62,98 +80,279 @@
     toile.height = Math.round(hauteur * ratio);
     c.setTransform(ratio, 0, 0, ratio, 0, 0);
     const etroit = largeur < 700;
-    const t = etroit ? Math.min(hauteur * 0.5, largeur * 0.92) : Math.min(hauteur * 0.66, largeur * 0.6);
-    tete = { t, x: largeur * 0.5 - t * 0.52, y: etroit ? hauteur * 0.1 : hauteur * 0.07 };
-    const contour = chemin(t, tete.x, tete.y);
-    const nombre = largeur < 700 ? 1100 : 2200;
+    const t = etroit ? Math.min(hauteur * 0.56, largeur * 0.96) : Math.min(hauteur * 0.74, largeur * 0.62);
+    tete = { t, x: largeur / 2, y: etroit ? hauteur * 0.12 : hauteur * 0.1 };
+    const noeud = { x: 0, y: 0.86 };
     particules = [];
-    let essais = 0;
-    while (particules.length < nombre && essais < nombre * 30) {
-      essais += 1;
-      const x = tete.x + alea() * t;
-      const y = tete.y + alea() * t;
-      if (!c.isPointInPath(contour, x * ratio, y * ratio)) continue;
-      const dx = (x - (tete.x + CENTRE[0] * t)) / t;
-      const dy = (y - (tete.y + CENTRE[1] * t)) / t;
-      const coeur = Math.hypot(dx * 1.2, dy) < 0.16;
-      if (!coeur && alea() < 0.35 && x > tete.x + t * 0.55) continue;
-      const a = alea() * TAU;
-      const r = Math.max(largeur, hauteur) * (0.45 + alea() * 0.5);
-      particules.push({ x, y, z: alea() * 2 - 1, sx: largeur / 2 + Math.cos(a) * r, sy: hauteur / 2 + Math.sin(a) * r, coeur, mali: alea() < 0.04 ? MALI[(alea() * 3) | 0] : null, phase: alea() * TAU, retard: alea() * 0.35 });
+    const ajouter = (ux, uy, genre) => {
+      const a = (alea() - 0.5) * 0.6;
+      particules.push({ ux, uy, genre, z: alea() * 2 - 1, tour: 2.2 + alea() * 1.6 + a, phase: alea() * TAU, retard: alea() * 0.4, noeud });
+    };
+    const dense = etroit ? 0.55 : 1;
+    for (let y = 0.004; y < MENTON; y += 0.0105) {
+      const hw = demiLargeur(y);
+      const n = Math.round(hw * 160 * dense);
+      for (let i = 0; i <= n; i += 1) {
+        const ux = -hw + (2 * hw * i) / n + (alea() - 0.5) * 0.004;
+        const visage = Math.hypot(ux / 0.15, (y - VISAGE[1]) / 0.2) < 1;
+        ajouter(ux, y + 0.012 * (1 - (ux / hw) ** 2), visage ? 'visage' : 'tete');
+      }
     }
+    for (let i = 0; i < 520 * dense; i += 1) {
+      const ang = Math.PI + alea() * Math.PI;
+      const r = 0.2 + Math.pow(alea(), 2) * 0.09;
+      ajouter(Math.cos(ang) * r * (0.95 + alea() * 0.1), 0.25 + Math.sin(ang) * r * 1.15, 'aura');
+    }
+    for (let y = 0.6; y < 1; y += 0.016) {
+      const hw = corps(y) * 0.96;
+      const n = Math.round(hw * 70 * dense);
+      for (let i = 0; i <= n; i += 1) ajouter(-hw + (2 * hw * i) / n, y + (alea() - 0.5) * 0.01, 'corps');
+    }
+    montagnes = [];
+    const base = etroit ? Math.min(hauteur * 0.8, tete.y + t * 1.08) : hauteur * 0.8;
+    const pas = etroit ? 6 : 4;
+    for (let couche = 0; couche < 4; couche += 1) {
+      const pts = [];
+      const amp = hauteur * (0.2 - couche * 0.035);
+      const graine = couche * 2.3 + 1;
+      for (let x = 0; x <= largeur; x += pas) {
+        const u = x / largeur;
+        const creux = 1 - Math.exp(-(((u - 0.5) / 0.15) ** 2)) * 0.9;
+        const pics = Math.pow(1 - Math.abs(Math.sin(u * 5.5 + graine)), 1.6) * 0.55 + Math.pow(1 - Math.abs(Math.sin(u * 13 + graine * 1.7)), 2) * 0.3 + (1 - Math.abs(Math.sin(u * 37 + graine * 3))) * 0.08 + Math.sin(u * 90 + graine) * 0.02;
+        pts.push([x, base + couche * hauteur * 0.04 - pics * amp * creux]);
+      }
+      montagnes.push(pts);
+    }
+    veines = [];
+    for (let i = 0; i < (etroit ? 6 : 12); i += 1) {
+      const couche = montagnes[1 + (i % 3)];
+      const debut = (alea() * couche.length) | 0;
+      const long = 10 + ((alea() * 25) | 0);
+      const pts = [];
+      let derive = 0;
+      for (let n = debut; n < Math.min(couche.length, debut + long); n += 1) {
+        derive += (alea() - 0.4) * 5;
+        pts.push([couche[n][0], couche[n][1] + 10 + Math.abs(derive)]);
+      }
+      if (pts.length > 4 && Math.abs(pts[0][0] - largeur / 2) > largeur * 0.12) veines.push(pts);
+    }
+    poussiere = Array.from({ length: etroit ? 700 : 1800 }, () => {
+      const couche = montagnes[(alea() * montagnes.length) | 0];
+      const p = couche[(alea() * couche.length) | 0];
+      return [p[0] + (alea() - 0.5) * 8, p[1] + Math.pow(alea(), 1.8) * hauteur * 0.12, alea()];
+    });
   }
 
-  const doux = (v) => (v < 0.5 ? 4 * v * v * v : 1 - Math.pow(-2 * v + 2, 3) / 2);
-  const rgba = (c3, a) => `rgba(${c3[0]}, ${c3[1]}, ${c3[2]}, ${a})`;
+  let montagnes = [];
+  let veines = [];
+  let poussiere = [];
+  let decor = 0;
+
+  function ligne(pts, x0, y0, t) {
+    c.beginPath();
+    pts.forEach(([ux, uy], i) => { const x = x0 + ux * t; const y = y0 + uy * t; if (i) c.lineTo(x, y); else c.moveTo(x, y); });
+  }
 
   function dessiner(temps) {
     raf = requestAnimationFrame(dessiner);
     const dt = Math.min(0.05, (temps - (avant || temps)) / 1000);
     avant = temps;
-    forme += (cible - forme) * Math.min(1, dt * (cible > forme ? 0.9 : 2.2));
+    forme = cible > forme ? Math.min(cible, forme + dt / 3.4) : forme + (cible - forme) * Math.min(1, dt * 2);
     const niveau = Math.min(1, Number(window.sceneNiveau) || 0);
     const etat = body.dataset.state || 'idle';
-    const teinte = etat === 'working' ? BRAISE : niveau > 0.08 ? OR : CYAN;
-    const lacet = calme ? 0 : Math.sin(temps / 2600) * 0.18;
-    const respire = 1 + Math.sin(temps / 1400) * 0.006 + niveau * 0.02;
+    const parle = niveau > 0.08;
+    const coeurCouleur = etat === 'working' ? [255, 90, 40] : parle ? [255, 160, 50] : [255, 120, 30];
+    const lacet = calme ? 0 : Math.sin(temps / 3100) * 0.08 + (parle ? Math.sin(temps / 700) * 0.03 : 0);
+    const { t, x: X, y: Y } = tete;
+    const f = doux(borne(forme));
+    decor += ((f > 0.92 ? 1 : 0) - decor) * Math.min(1, dt * 1.2);
 
+    c.globalCompositeOperation = 'source-over';
     c.clearRect(0, 0, largeur, hauteur);
-    const fond = c.createRadialGradient(largeur / 2, hauteur * 0.45, 0, largeur / 2, hauteur * 0.45, Math.max(largeur, hauteur) * 0.7);
-    fond.addColorStop(0, 'rgba(8, 30, 52, 1)');
-    fond.addColorStop(1, 'rgba(2, 7, 14, 1)');
+    const fond = c.createRadialGradient(X, Y + t * 0.35, 0, X, Y + t * 0.35, Math.max(largeur, hauteur) * 0.75);
+    fond.addColorStop(0, 'rgb(7, 22, 40)');
+    fond.addColorStop(1, 'rgb(2, 6, 12)');
     c.fillStyle = fond;
     c.fillRect(0, 0, largeur, hauteur);
 
-    const f = doux(Math.max(0, Math.min(1, forme)));
-    const cx = tete.x + CENTRE[0] * tete.t;
-    const cy = tete.y + CENTRE[1] * tete.t;
+    if (decor > 0.02) {
+      const onde = borne(decor * 1.4);
+      if (onde < 1) {
+        c.strokeStyle = rgba(CYAN, 0.5 * (1 - onde));
+        c.lineWidth = 2;
+        c.beginPath();
+        c.arc(X, Y + t * 0.3, Math.max(largeur, hauteur) * onde * 0.7, 0, TAU);
+        c.stroke();
+      }
+      montagnes.forEach((pts, i) => {
+        c.strokeStyle = rgba([90, 200, 255], (0.85 - i * 0.17) * decor);
+        c.lineWidth = i ? 1 : 1.8;
+        c.beginPath();
+        pts.forEach(([x, y], n) => { if (n) c.lineTo(x, y); else c.moveTo(x, y); });
+        c.stroke();
+      });
+      for (const [x, y, s] of poussiere) {
+        c.fillStyle = rgba(s > 0.93 ? OR : CYAN, (0.25 + s * 0.6) * decor);
+        c.fillRect(x, y, 0.8 + s * 1.4, 0.8 + s * 1.4);
+      }
+      c.globalCompositeOperation = 'lighter';
+      veines.forEach((pts, i) => {
+        c.strokeStyle = rgba([255, 190, 70], (0.6 + 0.3 * Math.sin(temps / 900 + i)) * decor);
+        c.lineWidth = 1.6;
+        c.beginPath();
+        pts.forEach(([x, y], n) => { if (n) c.lineTo(x, y); else c.moveTo(x, y); });
+        c.stroke();
+      });
+      c.globalCompositeOperation = 'source-over';
+    }
 
-    if (f > 0.05) {
+    const lignes = borne((f - 0.55) / 0.45);
+    if (lignes > 0) {
+      const anneaux = etat === 'idle' ? 0.25 : 0.45 + niveau * 0.9;
+      for (let i = 0; i < 7; i += 1) {
+        const r = t * (0.3 + i * 0.05 + ((temps / 4000 + i / 7) % 1) * 0.02 * (1 + niveau * 4));
+        c.strokeStyle = rgba(CYAN, (0.22 - i * 0.025) * anneaux * lignes);
+        c.lineWidth = 1;
+        c.beginPath();
+        c.arc(X, Y + t * 0.3, r, Math.PI * 1.05, Math.PI * 1.95);
+        c.stroke();
+      }
+
+      const decale = lacet * t;
+      const traits = [];
+      for (let y = 0.004; y < MENTON; y += 0.0105) {
+        const hw = demiLargeur(y);
+        const pts = [];
+        for (let k = 0; k <= 28; k += 1) {
+          const u = -1 + (2 * k) / 28;
+          const ux = u * hw * (1 - Math.abs(lacet) * 0.5) + lacet * hw * Math.sqrt(Math.max(0, 1 - u * u));
+          const onde = Math.hypot(ux / 0.155, (y - VISAGE[1]) / 0.2) < 1.1 ? Math.sin(u * 10 + temps / 240 + y * 40) * 0.0045 * (0.5 + niveau * 3) : 0;
+          pts.push([ux, y + 0.012 * (1 - u * u) + onde]);
+        }
+        traits.push([y, pts]);
+      }
+      c.lineWidth = 1;
+      for (const [y, pts] of traits) {
+        c.strokeStyle = rgba([80, 200, 255], (0.38 + 0.18 * Math.sin(y * 30 + temps / 900)) * lignes);
+        ligne(pts, X, Y, t);
+        c.stroke();
+      }
       c.save();
-      c.translate(cx, cy);
-      c.scale(respire * (1 - Math.abs(lacet) * 0.15), respire);
-      c.translate(-cx, -cy);
-      for (let i = 0; i < 9; i += 1) {
-        const e = 1 - i * 0.075;
-        c.strokeStyle = rgba(CYAN, (0.5 - i * 0.045) * f);
-        c.lineWidth = i ? 1 : 2;
-        c.stroke(chemin(tete.t, tete.x, tete.y, e));
+      c.beginPath();
+      c.ellipse(X + decale * 0.4, Y + VISAGE[1] * t, t * 0.155, t * 0.2, 0, 0, TAU);
+      c.clip();
+      c.globalCompositeOperation = 'lighter';
+      c.lineWidth = 1.6;
+      for (const [y, pts] of traits) {
+        const proche = 1 - Math.min(1, Math.abs(y - VISAGE[1]) / 0.2);
+        c.strokeStyle = rgba(coeurCouleur, (0.5 + proche * 0.5) * lignes);
+        ligne(pts, X, Y, t);
+        c.stroke();
       }
       c.restore();
 
-      const halo = c.createRadialGradient(cx, cy, 0, cx, cy, tete.t * (0.2 + niveau * 0.14));
-      halo.addColorStop(0, rgba(teinte, 0.85 * f));
-      halo.addColorStop(0.35, rgba(teinte, 0.35 * f));
-      halo.addColorStop(1, rgba(teinte, 0));
-      c.fillStyle = halo;
-      c.beginPath();
-      c.arc(cx, cy, tete.t * 0.36, 0, TAU);
-      c.fill();
-
-      const cou = tete.y + tete.t * 0.78;
-      for (let i = 0; i < 7; i += 1) {
-        const x0 = tete.x + tete.t * (0.47 + i * 0.022);
-        c.strokeStyle = rgba(OR, (0.18 + niveau * 0.5) * f);
-        c.lineWidth = 1.2;
-        c.beginPath();
-        c.moveTo(cx, cy + tete.t * 0.12);
-        const vague = Math.sin(temps / 300 + i) * 10 * (0.3 + niveau);
-        c.bezierCurveTo(x0 + vague, cou - tete.t * 0.1, x0 - vague, cou + tete.t * 0.05, x0 + i * 2, tete.y + tete.t * 1.02);
+      c.save();
+      c.shadowColor = rgba(CYAN, 0.9);
+      c.shadowBlur = 18;
+      c.strokeStyle = rgba([120, 235, 255], 0.95 * lignes);
+      c.lineWidth = 3;
+      const bord = [];
+      for (let i = 0; i <= 90; i += 1) { const a = Math.PI + (i / 90) * Math.PI; bord.push([Math.cos(a) * 0.2, 0.25 + Math.sin(a) * 0.25]); }
+      const bas = [];
+      for (let y = 0.25; y <= MENTON; y += 0.01) bas.push(y);
+      const gauche = bas.map((y) => [-demiLargeur(y), y]);
+      const droite = bas.map((y) => [demiLargeur(y), y]);
+      ligne([...gauche.reverse(), ...bord, ...droite], X + lacet * 0.02 * t, Y, t);
+      c.stroke();
+      c.lineWidth = 2;
+      c.strokeStyle = rgba([120, 235, 255], 0.7 * lignes);
+      for (const sens of [-1, 1]) {
+        const pts = [];
+        for (const [ex, ey] of EPAULE) pts.push([sens * ex, ey]);
+        ligne(pts, X, Y, t);
         c.stroke();
       }
+      c.restore();
+
+      c.lineWidth = 1;
+      for (let i = 1; i <= 9; i += 1) {
+        for (const sens of [-1, 1]) {
+          const pts = [];
+          for (const [ex, ey] of EPAULE) if (ey > 0.6) pts.push([sens * Math.max(0.012, ex * (1 - i * 0.09)), ey + i * 0.012]);
+          c.strokeStyle = rgba(CYAN, (0.32 - i * 0.025) * lignes);
+          ligne(pts, X, Y, t);
+          c.stroke();
+        }
+      }
+
+      c.globalCompositeOperation = 'lighter';
+      const visage = c.createRadialGradient(X + decale * 0.4, Y + VISAGE[1] * t, 0, X + decale * 0.4, Y + VISAGE[1] * t, t * (0.15 + niveau * 0.05));
+      const intensite = (0.55 + niveau * 0.45 + Math.sin(temps / 1100) * 0.05) * lignes;
+      visage.addColorStop(0, rgba([255, 200, 90], intensite * 0.8));
+      visage.addColorStop(0.45, rgba(coeurCouleur, intensite * 0.45));
+      visage.addColorStop(1, rgba(coeurCouleur, 0));
+      c.fillStyle = visage;
+      c.beginPath();
+      c.ellipse(X + decale * 0.4, Y + VISAGE[1] * t, t * 0.16, t * 0.2, 0, 0, TAU);
+      c.fill();
+
+      for (let i = 0; i < 6; i += 1) {
+        const sens = i % 2 ? 1 : -1;
+        const ecart = (0.012 + Math.floor(i / 2) * 0.014) * sens;
+        c.strokeStyle = rgba(OR, (0.35 + niveau * 0.5 + 0.1 * Math.sin(temps / 400 + i)) * lignes);
+        c.lineWidth = 1.3;
+        c.beginPath();
+        c.moveTo(X + ecart * t * 0.4, Y + 0.55 * t);
+        c.bezierCurveTo(X + ecart * t * 1.4, Y + 0.64 * t, X + ecart * t * 0.3, Y + 0.74 * t, X + ecart * t * 0.9, Y + 0.8 * t);
+        c.quadraticCurveTo(X + ecart * t * 0.2, Y + 0.84 * t, X, Y + 0.86 * t);
+        c.stroke();
+      }
+      c.globalCompositeOperation = 'source-over';
     }
 
+    const nx = X;
+    const ny = Y + 0.86 * t;
+    const point = c.createRadialGradient(nx, ny, 0, nx, ny, t * (0.05 + (1 - f) * 0.04 + niveau * 0.03));
+    point.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
+    point.addColorStop(0.3, rgba(CYAN, 0.8));
+    point.addColorStop(1, rgba(CYAN, 0));
+    c.fillStyle = point;
+    c.beginPath();
+    c.arc(nx, ny, t * 0.1, 0, TAU);
+    c.fill();
+
+    c.globalCompositeOperation = 'lighter';
     for (const p of particules) {
-      const k = doux(Math.max(0, Math.min(1, (f - p.retard) / (1 - p.retard))));
-      const jitter = niveau * 3.5 * (p.coeur ? 1.6 : 1);
-      const bx = p.x + (p.x - cx) * (respire - 1) + p.z * lacet * tete.t * 0.18;
-      const x = p.sx + (bx - p.sx) * k + Math.sin(temps / 500 + p.phase) * (jitter + (1 - k) * 6);
-      const y = p.sy + (p.y - p.sy) * k + Math.cos(temps / 610 + p.phase) * (jitter + (1 - k) * 6);
-      const profond = 0.55 + (p.z + 1) * 0.3;
-      const couleur = p.mali || (p.coeur ? teinte : CYAN);
-      c.fillStyle = rgba(couleur, (0.25 + 0.6 * profond) * (0.35 + 0.65 * k));
-      const s = (p.coeur ? 2.2 : 1.5) * profond;
+      const k = doux(borne((f - p.retard) / (1 - p.retard)));
+            const vx = p.ux * (1 - Math.abs(lacet) * 0.5) + (p.genre === 'corps' ? 0 : lacet * 0.18 * Math.sqrt(Math.max(0, 1 - (p.ux / 0.2) ** 2)));
+      const dx = vx;
+      const dy = p.uy - p.noeud.y;
+      if (k <= 0) continue;
+      const ang = (1 - k) * p.tour;
+      const r = Math.pow(k, 0.55);
+      const ux = (dx * Math.cos(ang) - dy * Math.sin(ang)) * r;
+      const uy = p.noeud.y + (dx * Math.sin(ang) + dy * Math.cos(ang)) * r;
+      const flotte = p.genre === 'aura' ? 4 + niveau * 8 : niveau * (p.genre === 'visage' ? 3 : 1.2);
+      const x = X + ux * t + Math.sin(temps / 520 + p.phase) * flotte;
+      const y = Y + uy * t + Math.cos(temps / 640 + p.phase) * flotte;
+      const profond = 0.55 + (p.z + 1) * 0.25;
+      const couleur = p.genre === 'visage' ? coeurCouleur : p.genre === 'aura' ? [90, 200, 255] : CYAN;
+      const vol = k < 1 ? 1 - k : 0;
+      c.fillStyle = rgba(vol > 0.05 ? [140, 225, 255] : couleur, Math.min(1, (0.3 + 0.55 * profond) * (p.genre === 'aura' ? 0.7 : 1) + vol * 0.6));
+      const s = ((p.genre === 'visage' ? 1.9 : 1.4) + vol * 1.4) * profond;
       c.fillRect(x - s / 2, y - s / 2, s, s);
+    }
+    c.globalCompositeOperation = 'source-over';
+
+    if (lignes > 0.5 && largeur > 700) {
+      c.font = '600 11px ui-monospace, monospace';
+      c.fillStyle = rgba(CYAN, 0.75 * lignes);
+      const statut = { idle: 'STATUT : VEILLE', connecting: 'STATUT : CONNEXION', live: parle ? 'STATUT : MANDE-IA PARLE' : 'STATUT : ÉCOUTE', working: 'STATUT : AGENTS AU TRAVAIL' }[etat] || 'STATUT : EN DIRECT';
+      c.fillText(statut, X + t * 0.36, Y + t * 0.2);
+    } else if (f > 0.02 && f < 0.95 && largeur > 700) {
+      c.font = '600 11px ui-monospace, monospace';
+      c.fillStyle = rgba(CYAN, 0.7);
+      c.fillText(`ASSEMBLAGE… ${Math.round(f * 100)} %`, X + t * 0.36, Y + t * 0.2);
     }
   }
 
@@ -225,6 +424,7 @@
       ecouterClaps();
     }
     if (etat !== 'idle') { cible = 1; $('#im-invite').hidden = true; }
+    $('#im-raccrocher').hidden = etat === 'idle';
   }
 
   function ouvrir() {
@@ -292,6 +492,11 @@
     else if (ev.key === 'Escape' && actif) fermer();
   });
   document.addEventListener('click', (ev) => { if (ev.target.closest('[data-cmd="immersif"]')) ouvrir(); });
+  $('#im-raccrocher').addEventListener('pointerdown', (ev) => ev.stopPropagation());
+  $('#im-raccrocher').addEventListener('click', () => {
+    if (window.sceneAppel?.()) window.sceneBasculerAppel?.();
+    ECOUTE.reveil = 0;
+  });
   racine.addEventListener('pointerdown', () => {
     ECOUTE.ctx?.resume?.().catch(() => {});
     if (!window.sceneAppel?.() && cible === 0) reveiller();
