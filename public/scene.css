@@ -591,6 +591,9 @@ body.is-projecting #scene, body.is-projecting #coeur { opacity: .12; transition:
 .im-heure { margin-left: auto; color: var(--mute); font-size: 13px; letter-spacing: .12em; }
 .im-invite { position: absolute; left: 0; right: 0; top: 46%; margin: 0; text-align: center; font: 500 clamp(16px, 1.6vw, 24px)/1.4 var(--mono); letter-spacing: .2em; color: rgba(34, 211, 230, .75); text-transform: uppercase; animation: im-pouls 2.4s ease-in-out infinite; }
 .im-invite[hidden] { display: none; }
+.im-micro { position: absolute; left: 50%; top: calc(46% + 48px); width: 180px; height: 4px; margin-left: -90px; border-radius: 2px; background: rgba(34, 211, 230, .15); overflow: hidden; }
+.im-micro[hidden] { display: none; }
+.im-micro i { display: block; height: 100%; background: var(--cyan); box-shadow: 0 0 8px var(--cyan); transform: scaleX(0); transform-origin: left; transition: transform .08s linear; }
 @keyframes im-pouls { 50% { opacity: .35; } }
 .immersif.is-reveil::after { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 50% 42%, rgba(252, 209, 22, .35), transparent 55%); animation: im-eclair .9s ease-out forwards; pointer-events: none; }
 @keyframes im-eclair { from { opacity: 1; } to { opacity: 0; } }
@@ -629,6 +632,7 @@ body.is-immersif { overflow: hidden; }
   .im-heure { font-size: 11px; }
   .im-aide { display: none; }
   .im-raccrocher { top: 50px; right: 14px; padding: 9px 14px; font-size: 12.5px; }
+  .im-micro { top: calc(58% + 56px); }
   .im-invite { top: 58%; padding: 0 18px; font-size: 14px; letter-spacing: .12em; }
   .im-preuve { top: 53%; left: 14px; right: 14px; max-width: none; padding: 8px 12px; }
   .im-preuve p { font-size: 12.5px; }

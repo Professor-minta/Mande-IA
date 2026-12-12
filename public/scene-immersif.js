@@ -16,6 +16,7 @@
     <canvas class="im-toile"></canvas>
     <div class="im-haut"><span class="im-marque">MANDE-IA</span><span class="im-etat" id="im-etat">En veille</span><span class="im-heure" id="im-heure"></span></div>
     <p class="im-invite" id="im-invite">Tapez dans vos mains pour réveiller Mande-IA</p>
+    <div class="im-micro" id="im-micro" title="Ce que le micro entend"><i></i></div>
     <div class="im-preuve" id="im-preuve" hidden></div>
     <p class="im-dit" id="im-dit" aria-live="polite"></p>
     <ul class="im-agents" id="im-agents"></ul>
@@ -368,7 +369,11 @@
       return;
     }
     ECOUTE.ctx = ECOUTE.ctx || new AudioContext();
-    if (ECOUTE.ctx.state === 'suspended') ECOUTE.ctx.resume().catch(() => {});
+    if (ECOUTE.ctx.state !== 'running') await ECOUTE.ctx.resume().catch(() => {});
+    if (ECOUTE.ctx.state !== 'running') {
+      ECOUTE.bloque = true;
+      $('#im-invite').textContent = 'Cliquez une fois sur l’écran pour activer le micro, puis tapez dans vos mains';
+    }
     const source = ECOUTE.ctx.createMediaStreamSource(ECOUTE.flux);
     ECOUTE.analyseur = ECOUTE.ctx.createAnalyser();
     ECOUTE.analyseur.fftSize = 512;
@@ -383,14 +388,17 @@
       for (const v of ECOUTE.donnees) { const a = Math.abs(v); if (a > crete) crete = a; somme += v * v; }
       const rms = Math.sqrt(somme / ECOUTE.donnees.length);
       const maintenant = performance.now();
-      if (crete > 0.35 && crete > ECOUTE.ambiance * 9 && rms > ECOUTE.ambiance * 4) {
+      const jauge = $('#im-micro i');
+      if (jauge) jauge.style.transform = `scaleX(${Math.min(1, crete / 0.3).toFixed(3)})`;
+      if (crete > 0.14 && crete > ECOUTE.ambiance * 7 && rms > ECOUTE.ambiance * 2.5) {
         if (!haut) haut = maintenant;
       } else if (haut) {
         const duree = maintenant - haut;
         haut = 0;
-        if (duree < 160 && maintenant - ECOUTE.dernier > 1500) { ECOUTE.dernier = maintenant; reveiller(); return; }
+        if (duree < 220 && maintenant - ECOUTE.dernier > 1500) { ECOUTE.dernier = maintenant; reveiller(); return; }
+      } else {
+        ECOUTE.ambiance = ECOUTE.ambiance * 0.97 + Math.min(rms, 0.03) * 0.03;
       }
-      ECOUTE.ambiance = ECOUTE.ambiance * 0.97 + Math.min(rms, 0.05) * 0.03;
       ECOUTE.minuterie = setTimeout(lire, 16);
     };
     lire();
@@ -477,6 +485,7 @@
     arreterEcoute();
     cible = 1;
     $('#im-invite').hidden = true;
+    $('#im-micro').hidden = true;
     racine.classList.add('is-reveil');
     setTimeout(() => racine.classList.remove('is-reveil'), 900);
     if (!window.sceneAppel?.()) setTimeout(() => { if (!window.sceneAppel?.()) window.sceneBasculerAppel?.(); }, 700);
@@ -491,9 +500,10 @@
     if (etat === 'idle' && actif && Date.now() - ECOUTE.reveil > 8000) {
       cible = 0;
       $('#im-invite').hidden = false;
+      $('#im-micro').hidden = false;
       ecouterClaps();
     }
-    if (etat !== 'idle') { cible = 1; $('#im-invite').hidden = true; }
+    if (etat !== 'idle') { cible = 1; $('#im-invite').hidden = true; $('#im-micro').hidden = true; }
     $('#im-raccrocher').hidden = etat === 'idle';
   }
 
@@ -506,6 +516,7 @@
     cible = window.sceneAppel?.() ? 1 : 0;
     forme = cible;
     $('#im-invite').hidden = Boolean(cible);
+    $('#im-micro').hidden = Boolean(cible);
     avant = 0;
     raf = requestAnimationFrame(dessiner);
     document.documentElement.requestFullscreen?.().catch(() => {});
@@ -578,7 +589,16 @@
     if (window.sceneAppel?.()) window.sceneBasculerAppel?.();
     ECOUTE.reveil = 0;
   });
+  function debloquer() {
+    if (!ECOUTE.bloque) return false;
+    ECOUTE.bloque = false;
+    ECOUTE.ctx?.resume?.().catch(() => {});
+    $('#im-invite').textContent = 'Tapez dans vos mains pour réveiller Mande-IA';
+    return true;
+  }
+  document.addEventListener('keydown', () => { if (actif) debloquer(); }, true);
   racine.addEventListener('pointerdown', () => {
+    if (debloquer()) return;
     ECOUTE.ctx?.resume?.().catch(() => {});
     if (!window.sceneAppel?.() && cible === 0) reveiller();
   });
