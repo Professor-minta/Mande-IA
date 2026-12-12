@@ -45,17 +45,65 @@
 
   const TETE_HAUT = 0;
   const MENTON = 0.56;
-  const VISAGE = [0, 0.345];
+  const VISAGE = [0, 0.35];
+  const BOUCHE = 0.44;
   const lisse = (a, b, v) => { const k = borne((v - a) / (b - a)); return k * k * (3 - 2 * k); };
+  const PROFIL = [[0.2, 0.19], [0.26, 0.191], [0.32, 0.187], [0.37, 0.18], [0.42, 0.167], [0.465, 0.147], [0.5, 0.12], [0.525, 0.092], [0.545, 0.062], [0.556, 0.034], [0.56, 0]];
   function demiLargeur(y) {
     if (y < TETE_HAUT || y > MENTON) return 0;
-    if (y < 0.25) return 0.2 * Math.pow(Math.max(0, 1 - Math.pow((0.25 - y) / 0.25, 2.3)), 1 / 2.3);
-    const k = (y - 0.25) / (MENTON - 0.25);
-    return 0.2 - 0.112 * Math.pow(k, 2.1);
+    if (y < 0.2) return 0.19 * Math.pow(Math.max(0, 1 - Math.pow((0.2 - y) / 0.2, 2.4)), 1 / 2.4);
+    for (let i = 1; i < PROFIL.length; i += 1) {
+      if (y <= PROFIL[i][0]) {
+        const a = PROFIL[Math.max(0, i - 2)][1];
+        const b = PROFIL[i - 1][1];
+        const d = PROFIL[i][1];
+        const e = PROFIL[Math.min(PROFIL.length - 1, i + 1)][1];
+        const v = (y - PROFIL[i - 1][0]) / (PROFIL[i][0] - PROFIL[i - 1][0]);
+        return Math.max(0, 0.5 * (2 * b + (d - a) * v + (2 * a - 5 * b + 4 * d - e) * v * v + (3 * b - a - 3 * d + e) * v * v * v));
+      }
+    }
+    return 0;
+  }
+  const bosse = (x, y, cx, cy, sx, sy) => Math.exp(-(((x - cx) / sx) ** 2) - (((y - cy) / sy) ** 2));
+  function relief(x, y) {
+    if (y < 0.2 || y > MENTON) return 0;
+    const ax = Math.abs(x);
+    let z = 0.5 * bosse(ax, y, 0.068, 0.247, 0.05, 0.013) - 0.9 * bosse(ax, y, 0.071, 0.287, 0.036, 0.02);
+    if (y > 0.25 && y < 0.4) {
+      const n = borne((y - 0.255) / 0.12);
+      z += (0.35 + 1.2 * n * n) * Math.exp(-((x / (0.009 + 0.017 * n)) ** 2)) * (1 - lisse(0.374, 0.394, y));
+    }
+    z += 0.6 * bosse(ax, y, 0.027, 0.375, 0.013, 0.01) + 0.35 * bosse(ax, y, 0.105, 0.345, 0.045, 0.04);
+    z += 0.65 * bosse(x, y, 0, 0.429, 0.042, 0.008) + 0.75 * bosse(x, y, 0, 0.454, 0.036, 0.01) + 0.6 * bosse(x, y, 0, 0.522, 0.036, 0.022);
+    return z;
+  }
+  function machoire(x, y, o) {
+    if (o < 0.004 || y < 0.41) return 0;
+    const m = Math.pow(Math.max(0, 1 - (x / 0.05) ** 2), 0.7);
+    if (y < BOUCHE) return -o * 0.005 * m * lisse(0.41, BOUCHE, y);
+    const bas = lisse(BOUCHE, 0.52, y);
+    return o * (0.026 * m * (1 - bas * 0.5) + 0.013 * bas);
+  }
+  function oreille(y) {
+    if (y < 0.258 || y > 0.383) return 0;
+    return 0.036 * Math.pow(Math.sin((Math.PI * (y - 0.258)) / 0.125), 0.7) * (1 - 0.35 * lisse(0.33, 0.383, y));
+  }
+  function pose(x, y, o, lac, z = relief(x, y), hw = demiLargeur(y)) {
+    const u = hw < 0.002 ? 1 : Math.max(-1, Math.min(1, x / hw));
+    const r = Math.sqrt(1 - u * u);
+    return [x * (1 - Math.abs(lac) * 0.5) + lac * hw * r, y + 0.012 * (1 - u * u) - z * 0.021 + machoire(x, y, o)];
+  }
+  const GRILLE = [];
+  for (let y = 0.004; y < MENTON; y += 0.0105) {
+    const hw = demiLargeur(y);
+    const n = y > 0.22 ? 64 : 32;
+    const xs = [];
+    for (let k = 0; k <= n; k += 1) { const x = (-1 + (2 * k) / n) * hw; xs.push([x, relief(x, y)]); }
+    GRILLE.push({ y, hw, ow: oreille(y), xs });
   }
   const EPAULE = (() => {
     const pts = [];
-    const [p0, p1, p2, p3] = [[0.08, 0.56], [0.1, 0.7], [0.3, 0.72], [0.47, 0.84]];
+    const [p0, p1, p2, p3] = [[0.085, 0.53], [0.095, 0.68], [0.3, 0.72], [0.47, 0.84]];
     for (let i = 0; i <= 60; i += 1) {
       const u = i / 60;
       const m = 1 - u;
@@ -88,7 +136,7 @@
     particules = [];
     const ajouter = (ux, uy, genre) => {
       const a = (alea() - 0.5) * 0.6;
-      particules.push({ ux, uy, genre, z: alea() * 2 - 1, tour: 2.2 + alea() * 1.6 + a, phase: alea() * TAU, retard: alea() * 0.4, noeud });
+      particules.push({ ux, uy, rel: genre === 'corps' || genre === 'aura' ? 0 : relief(ux, uy), hw: demiLargeur(uy), genre, z: alea() * 2 - 1, tour: 2.2 + alea() * 1.6 + a, phase: alea() * TAU, retard: alea() * 0.4, noeud });
     };
     const dense = etroit ? 0.55 : 1;
     for (let y = 0.004; y < MENTON; y += 0.0105) {
@@ -97,7 +145,14 @@
       for (let i = 0; i <= n; i += 1) {
         const ux = -hw + (2 * hw * i) / n + (alea() - 0.5) * 0.004;
         const visage = Math.hypot(ux / 0.15, (y - VISAGE[1]) / 0.2) < 1;
-        ajouter(ux, y + 0.012 * (1 - (ux / hw) ** 2), visage ? 'visage' : 'tete');
+        ajouter(ux, y, visage ? 'visage' : 'tete');
+      }
+      const ow = oreille(y);
+      if (ow > 0.004) {
+        for (const sens of [-1, 1]) {
+          const m = Math.max(1, Math.round(ow * 160 * dense));
+          for (let i = 0; i <= m; i += 1) ajouter(sens * (hw + (ow * i) / m), y, 'oreille');
+        }
       }
     }
     for (let i = 0; i < 520 * dense; i += 1) {
@@ -149,6 +204,7 @@
   let veines = [];
   let poussiere = [];
   let decor = 0;
+  let bouche = 0;
 
   function ligne(pts, x0, y0, t) {
     c.beginPath();
@@ -161,6 +217,9 @@
     avant = temps;
     forme = cible > forme ? Math.min(cible, forme + dt / 3.4) : forme + (cible - forme) * Math.min(1, dt * 2);
     const niveau = Math.min(1, Number(window.sceneNiveau) || 0);
+    const voix = Math.min(1, Number(window.sceneNiveauIA) || 0);
+    const vise = voix > 0.05 ? Math.min(1, voix * 1.8) * (0.55 + 0.45 * Math.abs(Math.sin(temps / 85) * Math.cos(temps / 230))) : 0;
+    bouche += (vise - bouche) * Math.min(1, dt * (vise > bouche ? 22 : 12));
     const etat = body.dataset.state || 'idle';
     const parle = niveau > 0.08;
     const coeurCouleur = etat === 'working' ? [255, 90, 40] : parle ? [255, 160, 50] : [255, 120, 30];
@@ -221,21 +280,28 @@
       }
 
       const decale = lacet * t;
+      const o = bouche;
+      const P = (x, y, z) => pose(x, y, o, lacet, z);
       const traits = [];
-      for (let y = 0.004; y < MENTON; y += 0.0105) {
-        const hw = demiLargeur(y);
+      for (const { y, hw, ow, xs } of GRILLE) {
         const pts = [];
-        for (let k = 0; k <= 28; k += 1) {
-          const u = -1 + (2 * k) / 28;
-          const ux = u * hw * (1 - Math.abs(lacet) * 0.5) + lacet * hw * Math.sqrt(Math.max(0, 1 - u * u));
-          const onde = Math.hypot(ux / 0.155, (y - VISAGE[1]) / 0.2) < 1.1 ? Math.sin(u * 10 + temps / 240 + y * 40) * 0.0045 * (0.5 + niveau * 3) : 0;
-          pts.push([ux, y + 0.012 * (1 - u * u) + onde]);
+        for (const [x, z] of xs) {
+          const [px, py] = pose(x, y, o, lacet, z, hw);
+          const onde = Math.hypot(x / 0.155, (y - VISAGE[1]) / 0.2) < 1.1 ? Math.sin(x * 60 + temps / 240 + y * 40) * 0.0016 * (0.3 + niveau) : 0;
+          pts.push([px, py + onde]);
         }
         traits.push([y, pts]);
+        if (ow > 0.003) {
+          for (const sens of [-1, 1]) {
+            const bout = [];
+            for (let k = 0; k <= 6; k += 1) bout.push(pose(sens * (hw + (ow * k) / 6), y, o, lacet, 0, hw));
+            traits.push([y, bout, 'oreille']);
+          }
+        }
       }
       c.lineWidth = 1;
-      for (const [y, pts] of traits) {
-        c.strokeStyle = rgba([80, 200, 255], (0.38 + 0.18 * Math.sin(y * 30 + temps / 900)) * lignes);
+      for (const [y, pts, genre] of traits) {
+        c.strokeStyle = rgba([80, 200, 255], (genre ? 0.5 : 0.38 + 0.18 * Math.sin(y * 30 + temps / 900)) * lignes);
         ligne(pts, X, Y, t);
         c.stroke();
       }
@@ -245,7 +311,8 @@
       c.clip();
       c.globalCompositeOperation = 'lighter';
       c.lineWidth = 1.6;
-      for (const [y, pts] of traits) {
+      for (const [y, pts, genre] of traits) {
+        if (genre) continue;
         const proche = 1 - Math.min(1, Math.abs(y - VISAGE[1]) / 0.2);
         c.strokeStyle = rgba(coeurCouleur, (0.5 + proche * 0.5) * lignes);
         ligne(pts, X, Y, t);
@@ -253,19 +320,141 @@
       }
       c.restore();
 
+      const levre = (s0, h) => { const v = 1 - s0 * s0; return h * Math.pow(Math.max(0, v), 0.8); };
+      const LB = 0.048;
+      const haut = [];
+      const fente = [];
+      const fenteBas = [];
+      const bas = [];
+      for (let i = 0; i <= 24; i += 1) {
+        const s0 = -1 + i / 12;
+        const x = s0 * LB;
+        haut.push(P(x, BOUCHE - levre(s0, 0.012) + 0.004 * Math.exp(-((s0 / 0.2) ** 2)) * (1 - s0 * s0)));
+        fente.push(P(x, BOUCHE - 0.0005));
+        fenteBas.push(P(x, BOUCHE + 0.0005));
+        bas.push(P(x, BOUCHE + levre(s0, 0.017)));
+      }
+      if (o > 0.03) {
+        c.fillStyle = `rgba(6, 4, 10, ${0.92 * lignes})`;
+        ligne([...fente, ...fenteBas.slice().reverse()], X, Y, t);
+        c.fill();
+        const gorge = c.createRadialGradient(X + fente[12][0] * t, Y + (fente[12][1] + fenteBas[12][1]) * 0.5 * t, 0, X + fente[12][0] * t, Y + (fente[12][1] + fenteBas[12][1]) * 0.5 * t, t * 0.04);
+        gorge.addColorStop(0, rgba(BRAISE, 0.35 * o * lignes));
+        gorge.addColorStop(1, rgba(BRAISE, 0));
+        c.fillStyle = gorge;
+        c.fill();
+      }
+
+      const cycle = (temps % 4300) / 4300;
+      const paupiere = cycle > 0.965 ? Math.abs(Math.cos(((cycle - 0.965) / 0.035) * Math.PI)) : 1;
+      const regard = Math.sin(temps / 2300) * 0.006 + lacet * 0.02;
+      c.save();
+      c.globalCompositeOperation = 'lighter';
+      c.lineCap = 'round';
+      c.strokeStyle = rgba([150, 240, 255], 0.9 * lignes);
+      c.lineWidth = 1.8;
+      for (const sens of [-1, 1]) {
+        const cx = sens * 0.071;
+        const dessus = [];
+        const dessous = [];
+        const sourcil = [];
+        for (let i = 0; i <= 16; i += 1) {
+          const s0 = -1 + i / 8;
+          const x = cx + s0 * 0.032;
+          const bord = Math.pow(1 - s0 * s0, 0.75);
+          dessus.push(P(x, 0.287 - (0.011 * bord - sens * s0 * 0.0015) * paupiere));
+          dessous.push(P(x, 0.287 + 0.0075 * bord * paupiere));
+          const sx = cx + s0 * 0.042 + sens * 0.004;
+          sourcil.push(P(sx, 0.254 - 0.009 * Math.pow(1 - ((s0 - sens * 0.25) / 1.25) ** 2, 0.6) - niveau * 0.004));
+        }
+        ligne(dessus, X, Y, t);
+        c.stroke();
+        ligne(dessous, X, Y, t);
+        c.stroke();
+        c.lineWidth = 2.6;
+        c.strokeStyle = rgba([120, 225, 255], 0.75 * lignes);
+        ligne(sourcil, X, Y, t);
+        c.stroke();
+        c.lineWidth = 1.8;
+        c.strokeStyle = rgba([150, 240, 255], 0.9 * lignes);
+        if (paupiere > 0.25) {
+          const [ix, iy] = P(cx + regard, 0.2875);
+          const oeil = c.createRadialGradient(X + ix * t, Y + iy * t, 0, X + ix * t, Y + iy * t, t * 0.0105);
+          oeil.addColorStop(0, `rgba(255, 255, 255, ${0.95 * lignes})`);
+          oeil.addColorStop(0.35, rgba([110, 235, 255], 0.9 * lignes));
+          oeil.addColorStop(1, rgba(CYAN, 0));
+          c.fillStyle = oeil;
+          c.beginPath();
+          c.ellipse(X + ix * t, Y + iy * t, t * 0.0105, t * 0.0105 * Math.min(1, paupiere * 1.2), 0, 0, TAU);
+          c.fill();
+        }
+      }
+      c.lineWidth = 1.5;
+      c.strokeStyle = rgba([150, 240, 255], 0.55 * lignes);
+      for (const sens of [-1, 1]) {
+        const arete = [];
+        for (let y = 0.268; y <= 0.36; y += 0.004) arete.push(P(sens * (0.009 + 0.012 * borne((y - 0.27) / 0.09) ** 1.5), y));
+        ligne(arete, X, Y, t);
+        c.stroke();
+      }
+      c.lineWidth = 1.8;
+      c.strokeStyle = rgba([255, 205, 120], 0.85 * lignes);
+      const narines = [];
+      for (let i = 0; i <= 30; i += 1) {
+        const s0 = -1 + i / 15;
+        narines.push(P(s0 * 0.034, 0.37 + 0.012 * Math.pow(1 - s0 * s0, 0.6) - 0.0035 * Math.exp(-((s0 / 0.25) ** 2))));
+      }
+      ligne(narines, X, Y, t);
+      c.stroke();
+      for (const sens of [-1, 1]) {
+        const aile = [];
+        for (let i = 0; i <= 10; i += 1) { const a = (i / 10) * Math.PI * 0.75; aile.push(P(sens * (0.029 + Math.sin(a) * 0.006), 0.36 + (1 - Math.cos(a)) * 0.006)); }
+        ligne(aile, X, Y, t);
+        c.stroke();
+      }
+      for (const [l, a] of [[7, 0.12], [2, 0.85]]) {
+        c.lineWidth = l;
+        c.strokeStyle = rgba([255, 175, 90], (a + o * 0.1) * lignes);
+        ligne(haut, X, Y, t);
+        c.stroke();
+        ligne(bas, X, Y, t);
+        c.stroke();
+      }
+      c.lineWidth = 1.4;
+      c.strokeStyle = rgba([255, 220, 160], 0.9 * lignes);
+      ligne(fente, X, Y, t);
+      c.stroke();
+      if (o > 0.03) { ligne(fenteBas, X, Y, t); c.stroke(); }
+      c.restore();
+
       c.save();
       c.shadowColor = rgba(CYAN, 0.9);
       c.shadowBlur = 18;
       c.strokeStyle = rgba([120, 235, 255], 0.95 * lignes);
       c.lineWidth = 3;
-      const bord = [];
-      for (let i = 0; i <= 90; i += 1) { const a = Math.PI + (i / 90) * Math.PI; bord.push([Math.cos(a) * 0.2, 0.25 + Math.sin(a) * 0.25]); }
-      const bas = [];
-      for (let y = 0.25; y <= MENTON; y += 0.01) bas.push(y);
-      const gauche = bas.map((y) => [-demiLargeur(y), y]);
-      const droite = bas.map((y) => [demiLargeur(y), y]);
-      ligne([...gauche.reverse(), ...bord, ...droite], X + lacet * 0.02 * t, Y, t);
+      const ys = [];
+      for (let y = 0; y < 0.06; y += 0.002) ys.push(y);
+      for (let y = 0.06; y <= MENTON + 1e-6; y += 0.006) ys.push(Math.min(MENTON, y));
+      const gauche = ys.map((y) => P(-demiLargeur(y), y, 0));
+      const droite = ys.map((y) => P(demiLargeur(y), y, 0));
+      ligne([...gauche.reverse(), ...droite], X, Y, t);
       c.stroke();
+      c.lineWidth = 2.2;
+      for (const sens of [-1, 1]) {
+        const ext = [];
+        const int = [];
+        for (let y = 0.258; y <= 0.383; y += 0.003) {
+          const hw = demiLargeur(y);
+          ext.push(P(sens * (hw + oreille(y)), y, 0));
+          if (y > 0.272 && y < 0.36) int.push(P(sens * (hw + oreille(y) * 0.55), y + 0.004, 0));
+        }
+        ligne(ext, X, Y, t);
+        c.stroke();
+        c.lineWidth = 1.4;
+        ligne(int, X, Y, t);
+        c.stroke();
+        c.lineWidth = 2.2;
+      }
       c.lineWidth = 2;
       c.strokeStyle = rgba([120, 235, 255], 0.7 * lignes);
       for (const sens of [-1, 1]) {
@@ -326,10 +515,10 @@
     c.globalCompositeOperation = 'lighter';
     for (const p of particules) {
       const k = doux(borne((f - p.retard) / (1 - p.retard)));
-            const vx = p.ux * (1 - Math.abs(lacet) * 0.5) + (p.genre === 'corps' ? 0 : lacet * 0.18 * Math.sqrt(Math.max(0, 1 - (p.ux / 0.2) ** 2)));
-      const dx = vx;
-      const dy = p.uy - p.noeud.y;
       if (k <= 0) continue;
+      const [vx, vy] = p.genre === 'corps' || p.genre === 'aura' ? [p.ux * (1 - Math.abs(lacet) * 0.5), p.uy] : pose(p.ux, p.uy, bouche, lacet, p.rel, p.hw);
+      const dx = vx;
+      const dy = vy - p.noeud.y;
       const ang = (1 - k) * p.tour;
       const r = Math.pow(k, 0.55);
       const ux = (dx * Math.cos(ang) - dy * Math.sin(ang)) * r;
