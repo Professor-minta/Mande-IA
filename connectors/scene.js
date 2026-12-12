@@ -264,7 +264,7 @@ function setupScene(app, { db, getUser, isPro, bureau, now = () => new Date().to
 
   app.get('/api/scene/agents', (req, res) => {
     const proprietaire = bureauPour(req);
-    res.set('Cache-Control', 'no-store').json({ agents: agentsVisibles(proprietaire).map((a) => ({ id: a.id, nom: a.nom, role: a.role, preuve: preuveAgent(a, proprietaire) })) });
+    res.set('Cache-Control', 'no-store').json({ proprietaire: Boolean(proprietaire), compte: proprietaire || !req.session.userId ? undefined : String(getUser(req.session.userId)?.email || ''), agents: agentsVisibles(proprietaire).map((a) => ({ id: a.id, nom: a.nom, role: a.role, preuve: preuveAgent(a, proprietaire) })) });
   });
 
   app.get('/api/scene/journal', (req, res) => {

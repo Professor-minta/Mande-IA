@@ -302,6 +302,7 @@
 
   function montrer(element, texte, fin = true) {
     if (fin && texte && texte !== '…') document.dispatchEvent(new CustomEvent('scene:dit', { detail: { qui: element.id === 'said-ai' ? 'ia' : 'vous', texte } }));
+    if (element.id === 'said-ai' && !fin) document.dispatchEvent(new CustomEvent('scene:dit-debut'));
     const st = window.sceneSousTitres;
     if (st && element.id === 'said-ai') st.ia(texte, fin);
     else if (st && element.id === 'said-user') st.utilisateur(texte, fin);
@@ -393,16 +394,30 @@
 
   function send(call, payload) { if (call.channel?.readyState === 'open') call.channel.send(JSON.stringify(payload)); }
 
+  const AGENTS_PRIVES = new Set(['courrier', 'reseaux']);
+  const ALIAS_AGENTS = { gmail: 'courrier', email: 'courrier', emails: 'courrier', mail: 'courrier', mails: 'courrier', courriel: 'courrier', courriels: 'courrier', messagerie: 'courrier', boite: 'courrier', meta: 'reseaux', facebook: 'reseaux', instagram: 'reseaux', messenger: 'reseaux', whatsapp: 'reseaux', social: 'reseaux', reseau: 'reseaux', pubs: 'reseaux', publicites: 'reseaux', paiements: 'caisse', paiement: 'caisse', ventes: 'caisse', argent: 'caisse', recherche: 'chercheur', web: 'chercheur', historien: 'chercheur', strategie: 'stratege', redacteur: 'editeur', marketing: 'editeur', formation: 'formateur', academy: 'formateur', code: 'developpeur', dev: 'developpeur', github: 'developpeur', site: 'sites', sitesweb: 'sites', data: 'donnees', bamanankan: 'bambara' };
+  function idAgent(valeur) {
+    const brut = String(valeur || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/^agent\s+/, '').replace(/[^a-z]/g, '');
+    if (state.agents.some((a) => a.id === brut)) return brut;
+    if (ALIAS_AGENTS[brut]) return ALIAS_AGENTS[brut];
+    const parNom = state.agents.find((a) => String(a.nom).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z]/g, '') === brut);
+    return parNom ? parNom.id : brut;
+  }
+
   async function runAgent(call, callId, rawArgs) {
     call.handled = call.handled || new Set();
     if (call.handled.has(callId)) return;
     call.handled.add(callId);
     let args = {};
     try { args = JSON.parse(rawArgs || '{}'); } catch {}
-    const agent = state.agents.find((a) => a.id === args.agent);
-    const demande = String(args.demande || '').trim();
+    const cle = idAgent(args.agent);
+    const agent = state.agents.find((a) => a.id === cle);
+    const demande = String(args.demande || args.question || args.tache || '').trim() || String($('#said-user')?.textContent || '').trim();
     if (!agent || !demande) {
-      send(call, { type: 'conversation.item.create', item: { type: 'function_call_output', call_id: callId, output: JSON.stringify({ erreur: 'Agent inconnu ou demande vide. Réponds toi-même, simplement.' }) } });
+      const raison = !agent && AGENTS_PRIVES.has(cle)
+        ? 'Cet agent est réservé au compte du Professeur. La personne est connectée avec un autre compte : dis-lui de se reconnecter avec son adresse de propriétaire.'
+        : !agent ? `Agent inconnu. Agents disponibles : ${state.agents.map((a) => a.id).join(', ')}. Rappelle consulter_agent avec l’un d’eux.` : 'Demande vide. Rappelle consulter_agent avec la demande précise de la personne.';
+      send(call, { type: 'conversation.item.create', item: { type: 'function_call_output', call_id: callId, output: JSON.stringify({ erreur: raison }) } });
       send(call, { type: 'response.create' });
       return;
     }
@@ -890,5 +905,5 @@
   loadServices();
   loadAccount();
   fetch('/api/scene/journal', { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null)).then((data) => afficherBilan(data?.bilan)).catch(() => {});
-  fetch('/api/scene/agents').then((r) => r.json()).then((data) => { state.agents = data.agents || []; drawAgents(state.agents); document.dispatchEvent(new CustomEvent('scene:agents', { detail: state.agents })); }).catch(() => notice('Impossible de charger les agents. Rechargez la page.'));
+  fetch('/api/scene/agents').then((r) => r.json()).then((data) => { state.agents = data.agents || []; state.proprietaire = data.proprietaire !== false; drawAgents(state.agents); document.dispatchEvent(new CustomEvent('scene:agents', { detail: state.agents })); if (data.proprietaire === false) document.dispatchEvent(new CustomEvent('scene:compte', { detail: { compte: data.compte || '' } })); }).catch(() => notice('Impossible de charger les agents. Rechargez la page.'));
 })();

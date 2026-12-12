@@ -620,6 +620,8 @@ body.is-immersif { overflow: hidden; }
 .im-raccrocher::before { content: ''; display: inline-block; width: 9px; height: 9px; margin-right: 9px; border-radius: 50%; background: #ff3b30; box-shadow: 0 0 10px #ff3b30; vertical-align: 1px; }
 .im-raccrocher:hover { background: rgba(255, 59, 48, .32); }
 .im-raccrocher[hidden] { display: none; }
+.im-compte { position: absolute; left: 50%; bottom: 96px; transform: translateX(-50%); margin: 0; padding: 6px 12px; border: 1px solid rgba(252, 209, 22, .5); border-radius: 4px; background: rgba(4, 14, 24, .85); font: 500 12px/1.3 var(--mono); color: var(--gold); white-space: nowrap; }
+.im-compte[hidden] { display: none; }
 .immersif:has(.im-raccrocher:not([hidden])) .im-preuve { top: 118px; }
 @media (max-width: 800px) {
   .im-haut { top: 14px; left: 14px; right: 14px; gap: 10px; font-size: 12px; letter-spacing: .18em; flex-wrap: nowrap; }
