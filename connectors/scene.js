@@ -21,7 +21,7 @@ const AGENTS = [
   { id: 'developpeur', nom: 'Développeur', role: 'programmation et serveurs pour les jeunes développeurs : JavaScript, Node.js, Python, HTML et CSS, Git et GitHub, API, bases de données, aaPanel, déboguer une erreur, et ce qui a changé cette semaine dans le code de Mande-IA sur GitHub', mots: 90, code: true, sources: ['github'] },
   { id: 'sites', nom: 'Sites web', role: 'sites vitrines et sites web : comment on fait, ce qu’il faut préparer, nom de domaine, hébergement, prix au Mali, et création d’un site en direct avec le créateur de sites de Mande-IA (nom.mintaservices.com)', mots: 100 },
   { id: 'donnees', nom: 'Données', role: 'collecte de données et sa valeur : pourquoi collecter beaucoup de voix et de textes en bambara (data.mintaservices.com), comment ces données entraînent une IA, et ce que vaut un grand jeu de données', mots: 110, donnees: true },
-  { id: 'bambara', nom: 'Bambara', role: 'traductions et petites leçons de bambara, dont la série de 7 mots à retenir du jour' }
+  { id: 'bambara', nom: 'Bambara', role: 'parle bambara : traductions, jours, mois, nombres, nourriture, verbes, petites leçons et série de 7 mots à retenir du jour', mots: 110 }
 ];
 const SOURCES_PUBLIQUES = new Set(['github']);
 const agentsVisibles = (proprietaire) => AGENTS.filter((a) => !a.prive || proprietaire);
@@ -105,7 +105,7 @@ function sceneInstructions(preference, { bureau = false } = {}) {
     'Ensuite, présente la réponse de l’agent à voix haute, en quelques phrases courtes. Répète les chiffres exactement comme l’agent les donne, avec leur source, sans jamais en inventer ni les arrondir vers le haut. Si l’agent dit qu’une source n’est pas reliée, dis-le honnêtement.',
     'Rien n’est jamais envoyé, publié ni répondu sans l’accord du Professeur : quand un agent prépare un brouillon, dis qu’il attend son approbation dans le journal à l’écran.',
     'Pour une recherche, un fait récent, l’histoire du Mali et de l’Afrique, la santé, les sciences ou l’agriculture, consulte l’agent Chercheur : il cherche sur le web et cite ses sources.',
-    'Pour traduire ou apprendre le bambara, consulte l’agent Bambara.',
+    'Pour traduire ou apprendre le bambara, et chaque fois qu’on te parle en bambara ou qu’on te demande si tu parles bambara, consulte l’agent Bambara. Ne dis jamais que le bambara ne fonctionne pas : tu le parles avec l’aide de cet agent.',
     'Pour Minta Academy, ses cours, ses dates, ses prix, la formation en direct ou un élève bloqué, consulte l’agent Formateur.',
     'Pour programmer, coder, déboguer, un serveur, ou savoir ce qui a changé dans le code de Mande-IA sur GitHub, consulte l’agent Développeur : son code s’affiche à l’écran, ne le lis jamais à voix haute, dis seulement ce qu’il fait.',
     'Pour un script de vidéo, une publication, un slogan, une lettre, un e-mail ou une réponse à un commentaire, consulte l’agent Éditeur.',
@@ -123,9 +123,17 @@ function sceneInstructions(preference, { bureau = false } = {}) {
 
 const MARQUE_BROUILLON = '---BROUILLON---';
 
+function dossierBambara(demande) {
+  const lexique = lexiquePour(demande, { force: true });
+  const reference = lexique.split('\n').length > 1;
+  return [lexique, DEMANDE_SERIE.test(demande) || !reference ? texteSerie() : ''].filter(Boolean).join('\n\n');
+}
+
+const CONSIGNE_BAMBARA = 'Tu parles bamanankan (bambara) : ne dis jamais que tu ne le parles pas, que tu ne peux pas ou que cela ne fonctionne pas. Commence ta réponse en bambara, puis donne la traduction en français. Pour une liste de mots, dis chaque mot en bambara suivi de son sens en français. Prends d’abord les mots du lexique ci-dessous. Si un mot manque, donne ta meilleure traduction et ajoute « à vérifier avec un locuteur ». Si la demande est elle-même en bambara, réponds-lui en bambara simple puis traduis.';
+
 function agentSystem(agent, preference, demande, { stats, reel, proprietaire }) {
   const indice = agent.id === 'donnees' ? 'données collecte entraîner ' : agent.id === 'sites' ? 'site vitrine domaine ' : agent.id === 'developpeur' ? 'développeur code serveur ' : agent.id === 'formateur' ? 'Minta Academy formation ' : '';
-  const dossier = [connaissancesPour(`${indice}${demande}`), agent.id === 'bambara' ? [lexiquePour(demande, { force: true }), DEMANDE_SERIE.test(demande) ? texteSerie() : ''].filter(Boolean).join('\n\n') : '', pageWebPour(demande), agent.donnees ? texteStats(stats) : ''].filter(Boolean).join('\n\n');
+  const dossier = [connaissancesPour(`${indice}${demande}`), agent.id === 'bambara' ? dossierBambara(demande) : '', pageWebPour(demande), agent.donnees ? texteStats(stats) : ''].filter(Boolean).join('\n\n');
   const prive = agent.prive || Boolean(reel) || (agent.strategie && proprietaire);
   return [
     `Tu es l’agent ${agent.nom} de Mande-IA, l’assistant créé au Mali par le Professeur Issa Minta (Minta Services). Ton domaine : ${agent.role}.`,
@@ -140,6 +148,7 @@ function agentSystem(agent, preference, demande, { stats, reel, proprietaire }) 
     agent.brouillon ? `Si la demande est d’écrire, préparer ou rédiger quelque chose (réponse, e-mail, publication, script, commentaire, lettre), dis d’abord en une ou deux phrases ce que tu as préparé, puis écris une ligne contenant exactement ${MARQUE_BROUILLON}, puis le brouillon complet, 150 mots au plus. Le brouillon n’est jamais envoyé ni publié : il attend l’approbation du Professeur dans le journal. Ne décide jamais d’un prix, d’un remboursement ou d’un contrat dans un brouillon.` : '',
     agent.web ? 'Utilise la recherche web pour vérifier les faits récents ou précis, et préfère des sources de moins de 7 jours pour l’actualité. Dis le nom du site d’où vient chaque fait important. Si tu ne trouves rien de fiable, dis « je n’ai pas trouvé de source fiable ». Ne commence pas par annoncer ta recherche : donne directement la réponse.' : '',
     agent.code ? 'Si un exemple de code aide, ajoute APRÈS ton explication un seul bloc de code Markdown (```langage), de 30 lignes au plus, propre, commenté en français seulement si nécessaire. Ce code sera affiché à l’écran, pas lu : ton explication ne doit pas contenir de code. Si on te demande ce qui a changé dans le code de Mande-IA, réponds avec les données GitHub ci-dessous, sans bloc de code.' : '',
+    agent.id === 'bambara' ? CONSIGNE_BAMBARA : '',
     agent.donnees ? 'Ne donne jamais de prix inventé pour un jeu de données. Quand tu donnes un ordre de grandeur, dis que c’est un ordre de grandeur.' : '',
     'Si la demande sort de ton domaine, ou si tu n’es pas sûr d’un fait, dis-le simplement.',
     PRESENTATION_MINTA,

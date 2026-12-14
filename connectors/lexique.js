@@ -29,10 +29,26 @@ function entrees() {
   return liste;
 }
 
+const THEMES = [
+  ['jours', /\b(jours?|semaine|week|days?|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)\b/],
+  ['mois', /\b(mois|months?|annee|calendrier|janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre)\b/],
+  ['nombres', /\b(nombres?|chiffres?|compter|numbers?|count)\b/],
+  ['nourriture', /\b(nourriture|manger|repas|aliments?|cuisine|food|eat|dumuni)\b/],
+  ['verbes', /\b(verbes?|verbs?|actions?)\b/],
+  ['famille', /\b(famille|family|parents?)\b/],
+  ['corps', /\b(corps|body|sante)\b/],
+  ['animaux', /\b(animaux|animal|animals)\b/],
+  ['couleurs', /\b(couleurs?|colou?rs?)\b/],
+  ['salutations', /\b(salutations?|saluer|greetings?|bonjour)\b/],
+  ['questions', /\b(questions?|interrogatifs?)\b/]
+];
+
 function lexiquePour(texte, { force = false } = {}) {
   const cible = simple(texte);
   if (!cible.trim() || (!force && !DECLENCHEURS.test(cible))) return '';
   const demande = mots(cible);
+  const themes = THEMES.filter(([, motif]) => motif.test(cible)).map(([nom]) => nom);
+  const parTheme = themes.length ? entrees().filter((e) => themes.includes(e.theme)).slice(0, 30) : [];
   const notees = entrees()
     .map((e) => {
       let score = 0;
@@ -42,11 +58,11 @@ function lexiquePour(texte, { force = false } = {}) {
     .filter((t) => t.score > 0)
     .sort((a, b) => b.score - a.score);
   const seuil = notees.length ? notees[0].score / 3 : 0;
-  const trouvees = notees.filter((t) => t.score >= seuil).slice(0, MAX);
+  const trouvees = [...parTheme.map((e) => ({ e })), ...notees.filter((t) => t.score >= seuil && !parTheme.includes(t.e)).slice(0, MAX)];
   const lignes = trouvees.map(({ e }) => `- ${e.fr || e.en} = ${e.bm}${e.en && e.fr ? ` (en anglais : ${e.en})` : ''}${e.notes ? ` (note : ${e.notes})` : ''}${e.verifie ? ' [vérifiée]' : ' [exemple]'}`);
   return [
     'Bamanankan : écris avec l’orthographe officielle (ɛ, ɔ, ɲ, ŋ). Si tu n’es pas sûr d’une traduction, dis-le et propose une formulation simple.',
-    lignes.length ? 'Phrases de référence de Minta Services. Une phrase [vérifiée] a été relue par deux locuteurs : reprends-la telle quelle. Un [exemple] peut varier selon les régions.' : '',
+    lignes.length ? 'Lexique de Minta Services. Une entrée [vérifiée] a été relue par deux locuteurs : reprends-la telle quelle. Un [exemple] est une proposition en cours de relecture : utilise-la, elle peut varier selon les régions.' : '',
     lignes.join('\n')
   ].filter(Boolean).join('\n');
 }
