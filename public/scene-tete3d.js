@@ -121,6 +121,7 @@
     toile.setAttribute('aria-hidden', 'true');
     gl = toile.getContext('webgl2', { premultipliedAlpha: true, alpha: true, antialias: true });
     if (!gl) return false;
+    toile.addEventListener('webglcontextlost', (ev) => { ev.preventDefault(); pret = false; toile.remove(); });
     const reponse = await fetch('/assets/scene/tete-3d.bin');
     if (!reponse.ok) return false;
     const tampon = await reponse.arrayBuffer();
