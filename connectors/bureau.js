@@ -9,7 +9,7 @@ function compterElements(valeur) {
   return Object.values(valeur).reduce((n, v) => n + (Array.isArray(v) ? v.length : 0), 0);
 }
 
-function setupBureau({ db, gmail, reseaux, drive, estProprietaire }) {
+function setupBureau({ db, gmail, reseaux, drive, tiktok, estProprietaire }) {
   const depuis = (jours) => new Date(Date.now() - jours * 86400000).toISOString();
   const compter = (sql, ...p) => { try { return db.prepare(sql).get(...p)?.n ?? 0; } catch { return null; } };
   const lister = (sql, ...p) => { try { return db.prepare(sql).all(...p); } catch { return []; } };
@@ -43,6 +43,7 @@ function setupBureau({ db, gmail, reseaux, drive, estProprietaire }) {
   const SOURCES = {
     courrier: { nom: 'Gmail', lire: async () => (gmail?.courrier ? gmail.courrier() : null) },
     reseaux: { nom: 'Facebook, Messenger et Instagram', lire: async () => (reseaux?.point ? reseaux.point() : null) },
+    tiktok: { nom: 'TikTok (10 dernières vidéos)', lire: async () => (tiktok?.point ? tiktok.point() : null) },
     pubs: { nom: 'Publicités Meta, 7 jours', lire: async () => (reseaux?.pointPubs ? reseaux.pointPubs() : null) },
     whatsapp: { nom: 'WhatsApp Mande-IA', lire: async () => whatsapp() },
     caisse: { nom: 'Paiements et commandes Mande-IA', lire: async () => caisse() },
@@ -70,8 +71,8 @@ function setupBureau({ db, gmail, reseaux, drive, estProprietaire }) {
   }
 
   async function dossier() {
-    const { texte } = await lireSources(['activite', 'caisse', 'whatsapp', 'courrier', 'reseaux', 'pubs', 'drive']);
-    return `${texte}\nTikTok, LinkedIn et X : aucune connexion dans Mande-IA pour le moment.`;
+    const { texte } = await lireSources(['activite', 'caisse', 'whatsapp', 'courrier', 'reseaux', 'tiktok', 'pubs', 'drive']);
+    return `${texte}\nLinkedIn et X : aucune connexion dans Mande-IA pour le moment.`;
   }
 
   return { autorise: (user) => Boolean(user && estProprietaire(user)), dossier, lireSources };
