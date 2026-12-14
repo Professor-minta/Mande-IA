@@ -827,8 +827,11 @@ const CALL_PREFIX = `${CALL_NAME}((?:${CALL_POLITE}\\s+){0,2})`;
 const CALL_STRONG = new RegExp(`^${CALL_PREFIX}(?:ap+el+(?:e|es|er|ez|i)|telephone[rz]? a|(?:lance|lancer|lancez|passe|passer|passez|fais|faire|faites|donne|donner|donnez) (?:l |le |un )?(?:appel|coup de fil)(?: (?:a|au|pour|vers|avec))?|(?:make|place|start) a (?:phone )?call (?:to|with)|we+le)(?:\\s+(?:moi|me))?(?:\\s+(.+))?$`);
 const CALL_GIVE = new RegExp(`^${CALL_PREFIX}give (.+?) a (?:phone )?call((?: .+)?)$`);
 const CALL_WEAK = new RegExp(`^${CALL_PREFIX}(?:appel(?: a)?|telephone|telephoner|compose|composer|call|phone|ring)\\s+(.+)$`);
-const CALL_BAMBARA = /^(?:(?:n b a fe ka|a b a fe ka|i ka|aw ka)\s+)?(.+?)\s+we+le$/;
-const CALL_TAIL = /\s+(?:s il te plait|s il vous plait|stp|svp|please|merci|thanks|thank you|maintenant|now|right now|tout de suite|pour moi|for me|au telephone|on the phone)$/;
+const CALL_BM_ASK = '(?:(?:hake ?to|hakto|hakili to)\\s+)?(?:(?:n b a fe ka|a b a fe ka|n be a fe ka|i ka|ika|aw ka|i be se ka|i bi se ka)\\s+)?';
+const CALL_BM_TAIL = '(?:\\s+(?:n ye|ne ye|nye|nie|n ie|ka diya|ka di n ye|n ma|n ka telefoni (?:na|la|fe)|ne ka telefoni (?:na|la|fe)|telefoni (?:na|la|fe)|sisan))*';
+const CALL_BAMBARA = new RegExp(`^${CALL_NAME}${CALL_BM_ASK}(.+?)\\s+we+le${CALL_BM_TAIL}$`);
+const CALL_BAMBARA_TEL = new RegExp(`^${CALL_NAME}${CALL_BM_ASK}telefoni (?:ke|ci) (.+?) (?:ma|fe)${CALL_BM_TAIL}$`);
+const CALL_TAIL = /\s+(?:s il te plait|s il vous plait|stp|svp|please|merci|thanks|thank you|maintenant|now|right now|tout de suite|pour moi|for me|au telephone|on the phone|dans mon telephone|sur mon telephone|n ye|ne ye|nye|nie|n ie|ka diya|n ka telefoni (?:na|la|fe)|ne ka telefoni (?:na|la|fe)|telefoni (?:na|la|fe)|sisan)$/;
 const NOT_A_NAME = /^(?:t on|t il|t elle|on|ca|cela|ceci|comment|quoi|qui|quel|quelle|pourquoi|en|un|une|des|du|de|what|how|who|it|this|that|me|us|back|later|again|plus tard)(?:\s|$)/;
 const PRONOUNS = new Set(['le', 'la', 'les', 'lui', 'moi', 'toi', 'nous', 'vous', 'eux', 'elle', 'il', 'me', 'him', 'her', 'them', 'a']);
 const CALL_SPEECH = {
@@ -857,7 +860,7 @@ function speechLanguage(text) {
 
 function foldText(value) {
   return String(value || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
-    .replace(/ɛ/g, 'e').replace(/ɔ/g, 'o').replace(/ɲ/g, 'ny').replace(/ŋ/g, 'ng')
+    .replace(/ŉ/g, 'n').replace(/ɛ/g, 'e').replace(/ɔ/g, 'o').replace(/ɲ/g, 'ny').replace(/ŋ/g, 'ng')
     .replace(/[^a-z0-9+ ]+/g, ' ').replace(/\s+/g, ' ').trim();
 }
 function nameKey(value) { return foldText(value).replace(/ou/g, 'u').replace(/dj/g, 'j').replace(/([a-z])\1+/g, '$1'); }
@@ -884,10 +887,10 @@ function parseCallIntent(text, { voice = false } = {}) {
   const strong = folded.match(CALL_STRONG) || folded.match(CALL_GIVE);
   if (strong) target = `${strong[3] || ''}${strong[4] || ''}`;
   else {
-    const bambara = folded.match(CALL_BAMBARA);
+    const bambara = folded.match(CALL_BAMBARA) || folded.match(CALL_BAMBARA_TEL);
     const loose = bambara ? null : folded.match(CALL_WEAK);
     if (!bambara && !loose) return null;
-    target = bambara ? bambara[1] : loose[3];
+    target = bambara ? bambara[2] : loose[3];
     weak = Boolean(loose) && !loose[1] && !loose[2];
   }
   target = target.trim();
@@ -1046,7 +1049,7 @@ function startPhoneCall(intent, text, { voice = false } = {}) {
 const CALL_TOOL = {
   type: 'function',
   name: 'appeler_contact',
-  description: 'Ouvre le téléphone de l’utilisateur pour appeler une personne de ses contacts ou un numéro. À utiliser dès que l’utilisateur demande d’appeler, de téléphoner ou de joindre quelqu’un, en bambara (« Mamadou wele »), en français ou en anglais.',
+  description: 'Ouvre le téléphone de l’utilisateur pour appeler une personne de ses contacts ou un numéro. À utiliser seulement quand l’utilisateur vient de demander lui-même, dans son dernier message, d’appeler, de téléphoner ou de joindre une personne qu’il a nommée, en français, en anglais ou en bambara (« … wele », « … wele n ye », « telefoni kɛ … ma »). Jamais pour saluer, jamais pour un nom donné en exemple.',
   parameters: { type: 'object', properties: { nom: { type: 'string', description: 'Nom de la personne à appeler, tel que l’utilisateur l’a dit, ou numéro de téléphone.' } }, required: ['nom'] }
 };
 function showLiveDial(controls) {
@@ -1068,6 +1071,10 @@ function handleLiveTool(call, item) {
   call.toolCalls = call.toolCalls || new Set();
   if (item.name !== CALL_TOOL.name || call.toolCalls.has(item.call_id)) return;
   call.toolCalls.add(item.call_id);
+  if (!call.userTurns) {
+    answerLiveTool(call, item.call_id, { statut: 'ignore', consigne: 'L’utilisateur n’a encore rien demandé : n’appelle personne. Salue-le et demande-lui en une phrase ce qu’on fait aujourd’hui, puis attends sa demande.' });
+    return;
+  }
   let args = {};
   try { args = JSON.parse(item.arguments || '{}'); } catch {}
   const asked = String(args.nom || args.name || '').trim().slice(0, 60);
@@ -1360,8 +1367,9 @@ function cleanupCall(call) {
 }
 addEventListener('pagehide', () => { if (state.call) cleanupCall(state.call); });
 function greeting(language) {
-  if (language === 'en') return 'Greet the user in one short, warm sentence and say you are listening.';
-  return 'Salue l’utilisateur en une phrase courte et chaleureuse, par exemple « I ni ce ! Je suis Mande-IA, je vous écoute. »';
+  if (language === 'en') return 'Greet the user in one short, warm sentence, then ask what we are doing today. Do not use any tool and do not call anyone: wait for the user to ask.';
+  if (language === 'bm') return 'Salue l’utilisateur en bambara en une phrase courte, par exemple « I ni ce ! Ne ye Mande-IA ye. An bɛ mun kɛ bi ? », puis attends sa demande. N’utilise aucun outil et n’appelle personne.';
+  return 'Salue l’utilisateur en une ou deux phrases courtes et chaleureuses, puis demande ce qu’on fait aujourd’hui, par exemple « I ni ce ! Je suis Mande-IA. Qu’est-ce qu’on fait aujourd’hui ? » N’utilise aucun outil et n’appelle personne : attends sa demande.';
 }
 function runCallMeter(call) {
   const bars = $$('#call .orb-bars i');
@@ -1420,11 +1428,12 @@ async function startCall() {
     call.channel = channel;
     channel.onopen = () => {
       channel.send(JSON.stringify({ type: 'session.update', session: { type: 'realtime', instructions: session.instructions, tools: [CALL_TOOL], tool_choice: 'auto' } }));
-      channel.send(JSON.stringify({ type: 'response.create', response: { instructions: greeting(preferences.language) } }));
+      channel.send(JSON.stringify({ type: 'response.create', response: { instructions: greeting(preferences.language), tool_choice: 'none' } }));
     };
     channel.onmessage = (event) => {
       let data; try { data = JSON.parse(event.data); } catch { return; }
       if (data.type === 'error') console.warn('Mande-IA appel :', data.error?.message || data.error);
+      else if (data.type === 'input_audio_buffer.committed') call.userTurns = (call.userTurns || 0) + 1;
       else if (data.type === 'response.output_item.done' && data.item?.type === 'function_call') handleLiveTool(call, data.item);
       else if (data.type === 'response.function_call_arguments.done' && data.name) handleLiveTool(call, data);
     };
