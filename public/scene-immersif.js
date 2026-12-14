@@ -926,6 +926,7 @@
     TAB.minuterie = setInterval(() => {
       TAB.n = Math.min(TAB.texte.length, TAB.n + (largeur < 700 ? 4 : 3));
       cible.textContent = TAB.texte.slice(0, TAB.n);
+      if (cible.scrollHeight - cible.scrollTop - cible.clientHeight < 60) cible.scrollTop = cible.scrollHeight;
       cible.classList.toggle('is-ecrit', TAB.n < TAB.texte.length);
       if (TAB.n >= TAB.texte.length) clearInterval(TAB.minuterie);
     }, 28);

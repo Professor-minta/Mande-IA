@@ -70,7 +70,7 @@
     float colonne = abs(fract(vModele.x * 5.0 + 0.5) - 0.5);
     float grille = (1.0 - smoothstep(0.0, fwidth(vModele.x * 5.0) * 1.2, colonne - 0.01)) * 0.18;
     vec2 c = vec2(vModele.x / 1.7, (vModele.y - 0.9) / 2.0);
-    float masque = smoothstep(1.15, 0.2, length(c)) * smoothstep(0.6, 1.6, vModele.z);
+    float masque = (1.0 - smoothstep(0.2, 1.15, length(c))) * smoothstep(0.6, 1.6, vModele.z);
     vec3 cyan = vec3(0.14, 0.82, 1.0);
     vec3 teinte = mix(cyan, chaud, masque);
     vec3 base = vec3(0.012, 0.035, 0.07);
@@ -83,10 +83,10 @@
       float noyau = exp(-dot(d, d) * 14.0) * step(1.2, vModele.z);
       rgb += vec3(0.55, 0.95, 1.0) * iris * 0.9 + vec3(1.0) * noyau * 1.4;
     }
-    float fente = smoothstep(0.11, 0.02, abs(vModele.y - FENTE_Y)) * smoothstep(0.55, 0.25, abs(vModele.x)) * smoothstep(0.02, 0.2, bouche);
-    float interieur = max(1.0 - face, step(vModele.z, 1.95 - 0.9 * abs(vModele.x)) * step(1.0, vModele.z)) * smoothstep(0.5, 0.3, abs(vModele.x)) * step(abs(vModele.y - FENTE_Y), 0.35) * smoothstep(0.02, 0.2, bouche);
+    float fente = (1.0 - smoothstep(0.02, 0.11, abs(vModele.y - FENTE_Y))) * (1.0 - smoothstep(0.25, 0.55, abs(vModele.x))) * smoothstep(0.02, 0.2, bouche);
+    float interieur = max(1.0 - face, step(vModele.z, 1.95 - 0.9 * abs(vModele.x)) * step(1.0, vModele.z)) * (1.0 - smoothstep(0.3, 0.5, abs(vModele.x))) * step(abs(vModele.y - FENTE_Y), 0.35) * smoothstep(0.02, 0.2, bouche);
     rgb = mix(rgb, vec3(0.03, 0.01, 0.02) + chaud * 0.1, clamp(max(fente, interieur), 0.0, 1.0) * 0.92);
-    float cou = step(vModele.y, -0.35) * step(-3.6, vModele.y) * smoothstep(1.3, 0.4, abs(vModele.x)) * step(0.4, vModele.z);
+    float cou = step(vModele.y, -0.35) * step(-3.6, vModele.y) * (1.0 - smoothstep(0.4, 1.3, abs(vModele.x))) * step(0.4, vModele.z);
     float ondule = vModele.x + 0.12 * sin(vModele.y * 2.4 + floor(vModele.x * 3.0) * 1.7);
     float veine = 1.0 - smoothstep(0.0, fwidth(ondule * 3.0) * 1.3, abs(fract(ondule * 3.0) - 0.5) - 0.02);
     float flux = 0.55 + 0.45 * sin(vModele.y * 3.0 - temps * 2.5 + floor(vModele.x * 3.0));
