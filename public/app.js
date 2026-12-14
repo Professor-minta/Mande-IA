@@ -827,11 +827,11 @@ const CALL_PREFIX = `${CALL_NAME}((?:${CALL_POLITE}\\s+){0,2})`;
 const CALL_STRONG = new RegExp(`^${CALL_PREFIX}(?:ap+el+(?:e|es|er|ez|i)|telephone[rz]? a|(?:lance|lancer|lancez|passe|passer|passez|fais|faire|faites|donne|donner|donnez) (?:l |le |un )?(?:appel|coup de fil)(?: (?:a|au|pour|vers|avec))?|(?:make|place|start) a (?:phone )?call (?:to|with)|we+le)(?:\\s+(?:moi|me))?(?:\\s+(.+))?$`);
 const CALL_GIVE = new RegExp(`^${CALL_PREFIX}give (.+?) a (?:phone )?call((?: .+)?)$`);
 const CALL_WEAK = new RegExp(`^${CALL_PREFIX}(?:appel(?: a)?|telephone|telephoner|compose|composer|call|phone|ring)\\s+(.+)$`);
-const CALL_BM_ASK = '(?:(?:n b a fe ka|a b a fe ka|n be a fe ka|i ka|aw ka|i be se ka|i bi se ka)\\s+)?';
-const CALL_BM_TAIL = '(?:\\s+(?:n ye|ne ye|n ma|n ka telefoni (?:na|la|fe)|ne ka telefoni (?:na|la|fe)|telefoni (?:na|la|fe)|sisan))*';
+const CALL_BM_ASK = '(?:(?:hake ?to|hakto|hakili to)\\s+)?(?:(?:n b a fe ka|a b a fe ka|n be a fe ka|i ka|ika|aw ka|i be se ka|i bi se ka)\\s+)?';
+const CALL_BM_TAIL = '(?:\\s+(?:n ye|ne ye|nye|nie|n ie|ka diya|ka di n ye|n ma|n ka telefoni (?:na|la|fe)|ne ka telefoni (?:na|la|fe)|telefoni (?:na|la|fe)|sisan))*';
 const CALL_BAMBARA = new RegExp(`^${CALL_NAME}${CALL_BM_ASK}(.+?)\\s+we+le${CALL_BM_TAIL}$`);
 const CALL_BAMBARA_TEL = new RegExp(`^${CALL_NAME}${CALL_BM_ASK}telefoni (?:ke|ci) (.+?) (?:ma|fe)${CALL_BM_TAIL}$`);
-const CALL_TAIL = /\s+(?:s il te plait|s il vous plait|stp|svp|please|merci|thanks|thank you|maintenant|now|right now|tout de suite|pour moi|for me|au telephone|on the phone|dans mon telephone|sur mon telephone|n ye|ne ye|n ka telefoni (?:na|la|fe)|ne ka telefoni (?:na|la|fe)|telefoni (?:na|la|fe)|sisan)$/;
+const CALL_TAIL = /\s+(?:s il te plait|s il vous plait|stp|svp|please|merci|thanks|thank you|maintenant|now|right now|tout de suite|pour moi|for me|au telephone|on the phone|dans mon telephone|sur mon telephone|n ye|ne ye|nye|nie|n ie|ka diya|n ka telefoni (?:na|la|fe)|ne ka telefoni (?:na|la|fe)|telefoni (?:na|la|fe)|sisan)$/;
 const NOT_A_NAME = /^(?:t on|t il|t elle|on|ca|cela|ceci|comment|quoi|qui|quel|quelle|pourquoi|en|un|une|des|du|de|what|how|who|it|this|that|me|us|back|later|again|plus tard)(?:\s|$)/;
 const PRONOUNS = new Set(['le', 'la', 'les', 'lui', 'moi', 'toi', 'nous', 'vous', 'eux', 'elle', 'il', 'me', 'him', 'her', 'them', 'a']);
 const CALL_SPEECH = {
@@ -860,7 +860,7 @@ function speechLanguage(text) {
 
 function foldText(value) {
   return String(value || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
-    .replace(/ɛ/g, 'e').replace(/ɔ/g, 'o').replace(/ɲ/g, 'ny').replace(/ŋ/g, 'ng')
+    .replace(/ŉ/g, 'n').replace(/ɛ/g, 'e').replace(/ɔ/g, 'o').replace(/ɲ/g, 'ny').replace(/ŋ/g, 'ng')
     .replace(/[^a-z0-9+ ]+/g, ' ').replace(/\s+/g, ' ').trim();
 }
 function nameKey(value) { return foldText(value).replace(/ou/g, 'u').replace(/dj/g, 'j').replace(/([a-z])\1+/g, '$1'); }
