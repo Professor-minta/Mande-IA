@@ -14,18 +14,25 @@
   racine.setAttribute('aria-label', 'Mande-IA, mode immersif');
   racine.innerHTML = `
     <canvas class="im-toile"></canvas>
+    <canvas class="im-dessus"></canvas>
     <div class="im-haut"><span class="im-marque">MANDE-IA</span><span class="im-etat" id="im-etat">En veille</span><span class="im-heure" id="im-heure"></span></div>
     <p class="im-invite" id="im-invite">Tapez dans vos mains pour réveiller Mande-IA</p>
     <div class="im-micro" id="im-micro" title="Ce que le micro entend"><i></i></div>
     <div class="im-preuve" id="im-preuve" hidden></div>
+    <aside class="im-tableau" id="im-tableau" hidden><header><i></i><b id="im-tab-agent"></b><small id="im-tab-etat"></small></header><p class="im-tab-demande" id="im-tab-demande"></p><p class="im-tab-texte" id="im-tab-texte"></p></aside>
     <p class="im-dit" id="im-dit" aria-live="polite"></p>
     <ul class="im-agents" id="im-agents"></ul>
     <p class="im-compte" id="im-compte" hidden></p>
     <button class="im-raccrocher" id="im-raccrocher" type="button" hidden>Terminer l’appel</button>
-    <p class="im-aide">Clap : réveiller · Espace ou bouton rouge : terminer l’appel · Échap : quitter</p>`;
+    <p class="im-aide">Clap : réveiller · Espace ou bouton rouge : terminer l’appel · Échap : quitter</p>
+    <p class="im-credit">Tête 3D : Lee Perry-Smith, Infinite-Realities (CC BY 3.0)</p>`;
   document.body.append(racine);
   const toile = racine.querySelector('canvas');
   const c = toile.getContext('2d');
+  const dessus = racine.querySelector('.im-dessus');
+  const d = dessus.getContext('2d');
+  let essai3D = false;
+  const faisceaux = new Map();
 
   let largeur = 0;
   let hauteur = 0;
@@ -129,6 +136,9 @@
     toile.width = Math.round(largeur * ratio);
     toile.height = Math.round(hauteur * ratio);
     c.setTransform(ratio, 0, 0, ratio, 0, 0);
+    dessus.width = toile.width;
+    dessus.height = toile.height;
+    d.setTransform(ratio, 0, 0, ratio, 0, 0);
     const etroit = largeur < 700;
     const t = etroit ? Math.min(hauteur * 0.56, largeur * 0.96) : Math.min(hauteur * 0.74, largeur * 0.62);
     tete = { t, x: largeur / 2, y: etroit ? hauteur * 0.12 : hauteur * 0.1 };
@@ -268,6 +278,13 @@
     }
 
     const lignes = borne((f - 0.55) / 0.45);
+    const en3D = Boolean(window.sceneTete3D?.pret);
+    const cycle = (temps % 4300) / 4300;
+    const paupiere = cycle > 0.965 ? Math.abs(Math.cos(((cycle - 0.965) / 0.035) * Math.PI)) : 1;
+    if (en3D) {
+      window.sceneTete3D.dessiner({ largeur, hauteur, x: X, haut: Y, t, forme: f, niveau, bouche, lacet, chaud: coeurCouleur, temps, paupiere });
+      dessinerDessus(temps, { X, Y, t, f, lignes, niveau, lacet });
+    }
     if (lignes > 0) {
       const anneaux = etat === 'idle' ? 0.25 : 0.45 + niveau * 0.9;
       for (let i = 0; i < 7; i += 1) {
@@ -279,6 +296,7 @@
         c.stroke();
       }
 
+      if (!en3D) {
       const decale = lacet * t;
       const o = bouche;
       const P = (x, y, z) => pose(x, y, o, lacet, z);
@@ -345,8 +363,6 @@
         c.fill();
       }
 
-      const cycle = (temps % 4300) / 4300;
-      const paupiere = cycle > 0.965 ? Math.abs(Math.cos(((cycle - 0.965) / 0.035) * Math.PI)) : 1;
       const regard = Math.sin(temps / 2300) * 0.006 + lacet * 0.02;
       c.save();
       c.globalCompositeOperation = 'lighter';
@@ -499,10 +515,12 @@
         c.stroke();
       }
       c.globalCompositeOperation = 'source-over';
+      }
     }
 
     const nx = X;
     const ny = Y + 0.86 * t;
+    if (!en3D) {
     const point = c.createRadialGradient(nx, ny, 0, nx, ny, t * (0.05 + (1 - f) * 0.04 + niveau * 0.03));
     point.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
     point.addColorStop(0.3, rgba(CYAN, 0.8));
@@ -511,11 +529,12 @@
     c.beginPath();
     c.arc(nx, ny, t * 0.1, 0, TAU);
     c.fill();
+    }
 
     c.globalCompositeOperation = 'lighter';
     for (const p of particules) {
       const k = doux(borne((f - p.retard) / (1 - p.retard)));
-      if (k <= 0) continue;
+      if (k <= 0 || (en3D && p.genre !== 'aura')) continue;
       const [vx, vy] = p.genre === 'corps' || p.genre === 'aura' ? [p.ux * (1 - Math.abs(lacet) * 0.5), p.uy] : pose(p.ux, p.uy, bouche, lacet, p.rel, p.hw);
       const dx = vx;
       const dy = vy - p.noeud.y;
@@ -545,6 +564,90 @@
       c.fillStyle = rgba(CYAN, 0.7);
       c.fillText(`ASSEMBLAGE… ${Math.round(f * 100)} %`, X + t * 0.36, Y + t * 0.2);
     }
+  }
+
+  function dessinerDessus(temps, { X, Y, t, f, lignes, niveau, lacet }) {
+    d.clearRect(0, 0, largeur, hauteur);
+    if (lignes <= 0) return;
+    const e = (0.6 * t) / 5.02;
+    const yo = Y + 2.72 * e;
+    const oreilles = [-1, 1].map((sens) => [X + sens * 2.5 * e * (1 - sens * lacet * 0.9), yo, sens]);
+    d.globalCompositeOperation = 'lighter';
+    for (const [ox, oy, sens] of oreilles) {
+      const pulse = 1 + niveau * 0.35 + Math.sin(temps / 600) * 0.04;
+      for (const [r, a, w] of [[0.07, 0.35, 1], [0.05, 0.6, 1.5], [0.03, 0.9, 2.2]]) {
+        d.strokeStyle = rgba(r === 0.03 ? BRAISE : CYAN, a * lignes);
+        d.lineWidth = w;
+        d.beginPath();
+        d.arc(ox, oy, r * t * pulse, 0, TAU);
+        d.stroke();
+      }
+      const tour = temps / 900 * sens;
+      d.strokeStyle = rgba([150, 240, 255], 0.85 * lignes);
+      d.lineWidth = 2.2;
+      for (let k = 0; k < 3; k += 1) { d.beginPath(); d.arc(ox, oy, 0.085 * t * pulse, tour + (k * TAU) / 3, tour + (k * TAU) / 3 + 0.9); d.stroke(); }
+      const coeur = d.createRadialGradient(ox, oy, 0, ox, oy, 0.035 * t * pulse);
+      coeur.addColorStop(0, `rgba(255, 255, 255, ${0.95 * lignes})`);
+      coeur.addColorStop(0.4, rgba(CYAN, 0.7 * lignes));
+      coeur.addColorStop(1, rgba(CYAN, 0));
+      d.fillStyle = coeur;
+      d.beginPath();
+      d.arc(ox, oy, 0.035 * t * pulse, 0, TAU);
+      d.fill();
+      d.lineWidth = 1.2;
+      for (let k = -2; k <= 2; k += 1) {
+        const y = oy + k * 0.018 * t;
+        const x0 = ox + sens * 0.1 * t;
+        const long = (0.22 + 0.08 * Math.abs(Math.sin(k * 1.7 + 1))) * t;
+        const x1 = x0 + sens * long;
+        d.strokeStyle = rgba(k ? CYAN : BRAISE, (k ? 0.45 : 0.75) * lignes);
+        d.beginPath();
+        d.moveTo(x0, y);
+        d.lineTo(x1, y);
+        d.lineTo(x1 + sens * 0.03 * t, y + (k > 0 ? 1 : -1) * 0.025 * t);
+        d.stroke();
+        const curseur = x0 + sens * long * ((temps / 1400 + k * 0.23 + 2) % 1);
+        d.fillStyle = rgba([200, 250, 255], 0.9 * lignes);
+        d.fillRect(curseur - 2, y - 1.5, 4, 3);
+      }
+    }
+    const maintenant = performance.now();
+    for (const [id, fx] of faisceaux) {
+      if (fx.fin && maintenant > fx.fin) { faisceaux.delete(id); continue; }
+      const puce = puces.get(id);
+      if (!puce) continue;
+      const boite = puce.getBoundingClientRect();
+      const base = racine.getBoundingClientRect();
+      const cx = boite.left - base.left + boite.width / 2;
+      const cy = boite.top - base.top;
+      const [ox, oy] = cx < X ? oreilles[0] : oreilles[1];
+      const fondu = fx.fin ? borne((fx.fin - maintenant) / 1800) : borne((maintenant - fx.debut) / 400);
+      const couleur = fx.mode === 'error' ? [255, 90, 90] : fx.fin ? [255, 200, 90] : [120, 235, 255];
+      const mx = (ox + cx) / 2 + (cx < X ? -1 : 1) * 0.08 * t;
+      const my = (oy + cy) / 2;
+      for (const [l, a] of [[7, 0.15], [2.2, 0.9]]) {
+        d.strokeStyle = rgba(couleur, a * fondu);
+        d.lineWidth = l;
+        d.beginPath();
+        d.moveTo(ox, oy);
+        d.quadraticCurveTo(mx, my, cx, cy);
+        d.stroke();
+      }
+      for (let k = 0; k < 3; k += 1) {
+        const u = ((maintenant - fx.debut) / 900 + k / 3) % 1;
+        const v = fx.fin ? 1 - u : u;
+        const px = (1 - v) * (1 - v) * ox + 2 * (1 - v) * v * mx + v * v * cx;
+        const py = (1 - v) * (1 - v) * oy + 2 * (1 - v) * v * my + v * v * cy;
+        const g = d.createRadialGradient(px, py, 0, px, py, 9);
+        g.addColorStop(0, `rgba(255, 255, 255, ${fondu})`);
+        g.addColorStop(1, rgba(couleur, 0));
+        d.fillStyle = g;
+        d.beginPath();
+        d.arc(px, py, 9, 0, TAU);
+        d.fill();
+      }
+    }
+    d.globalCompositeOperation = 'source-over';
   }
 
   const ECOUTE = { flux: null, ctx: null, analyseur: null, donnees: null, ambiance: 0.01, dernier: 0, minuterie: 0, reveil: 0 };
@@ -605,68 +708,121 @@
     try {
       const ctx = ECOUTE.ctx || (ECOUTE.ctx = new AudioContext());
       if (ctx.state === 'suspended') ctx.resume().catch(() => {});
-      const t0 = ctx.currentTime + 0.02;
+      const t0 = ctx.currentTime + 0.03;
       const sortie = ctx.createGain();
-      sortie.gain.value = 0.32;
+      sortie.gain.value = 0.34;
       const reverb = ctx.createConvolver();
-      const longueur = ctx.sampleRate * 2.4;
+      const longueur = ctx.sampleRate * 3.2;
       const impulsion = ctx.createBuffer(2, longueur, ctx.sampleRate);
       for (let canal = 0; canal < 2; canal += 1) {
-        const d = impulsion.getChannelData(canal);
-        for (let i = 0; i < longueur; i += 1) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / longueur, 3);
+        const donnees = impulsion.getChannelData(canal);
+        for (let i = 0; i < longueur; i += 1) donnees[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / longueur, 2.6);
       }
       reverb.buffer = impulsion;
       const humide = ctx.createGain();
-      humide.gain.value = 0.55;
+      humide.gain.value = 0.5;
+      const sature = ctx.createWaveShaper();
+      const courbe = new Float32Array(1024);
+      for (let i = 0; i < 1024; i += 1) { const x = (i / 1023) * 2 - 1; courbe[i] = Math.tanh(x * 2.6); }
+      sature.curve = courbe;
+      sature.connect(sortie);
       sortie.connect(ctx.destination);
       sortie.connect(reverb).connect(humide).connect(ctx.destination);
 
-      const grave = ctx.createOscillator();
-      const gGrave = ctx.createGain();
-      grave.type = 'sine';
-      grave.frequency.setValueAtTime(110, t0);
-      grave.frequency.exponentialRampToValueAtTime(42, t0 + 1.4);
-      gGrave.gain.setValueAtTime(0, t0);
-      gGrave.gain.linearRampToValueAtTime(0.9, t0 + 0.04);
-      gGrave.gain.exponentialRampToValueAtTime(0.001, t0 + 2.2);
-      grave.connect(gGrave).connect(sortie);
-      grave.start(t0);
-      grave.stop(t0 + 2.3);
+      const coup = (debut, force) => {
+        const sub = ctx.createOscillator();
+        const g = ctx.createGain();
+        sub.type = 'sine';
+        sub.frequency.setValueAtTime(78, debut);
+        sub.frequency.exponentialRampToValueAtTime(34, debut + 0.9);
+        g.gain.setValueAtTime(0, debut);
+        g.gain.linearRampToValueAtTime(force, debut + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.001, debut + 2.4);
+        sub.connect(g).connect(sortie);
+        sub.start(debut);
+        sub.stop(debut + 2.5);
+      };
+      const braam = (debut, duree, force) => {
+        const filtre = ctx.createBiquadFilter();
+        filtre.type = 'lowpass';
+        filtre.Q.value = 6;
+        filtre.frequency.setValueAtTime(110, debut);
+        filtre.frequency.exponentialRampToValueAtTime(950, debut + 0.35);
+        filtre.frequency.exponentialRampToValueAtTime(160, debut + duree);
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0, debut);
+        g.gain.linearRampToValueAtTime(force, debut + 0.08);
+        g.gain.setTargetAtTime(0.0001, debut + duree * 0.45, duree / 4);
+        filtre.connect(g).connect(sature);
+        [[55, -9], [55, 9], [110, -4], [82.41, 3]].forEach(([f, ecart]) => {
+          const o = ctx.createOscillator();
+          o.type = 'sawtooth';
+          o.frequency.setValueAtTime(f, debut);
+          o.detune.setValueAtTime(ecart, debut);
+          o.connect(filtre);
+          o.start(debut);
+          o.stop(debut + duree + 1);
+        });
+      };
+      coup(t0, 1);
+      braam(t0, 2.6, 0.32);
+      coup(t0 + 1.9, 0.85);
+      braam(t0 + 1.9, 3.2, 0.4);
 
-      const bruit = ctx.createBufferSource();
-      const tampon = ctx.createBuffer(1, ctx.sampleRate * 2.6, ctx.sampleRate);
-      const b = tampon.getChannelData(0);
-      for (let i = 0; i < b.length; i += 1) b[i] = Math.random() * 2 - 1;
-      bruit.buffer = tampon;
-      const filtre = ctx.createBiquadFilter();
-      filtre.type = 'bandpass';
-      filtre.Q.value = 3;
-      filtre.frequency.setValueAtTime(220, t0);
-      filtre.frequency.exponentialRampToValueAtTime(3200, t0 + 2.2);
-      const gBruit = ctx.createGain();
-      gBruit.gain.setValueAtTime(0, t0);
-      gBruit.gain.linearRampToValueAtTime(0.35, t0 + 1.6);
-      gBruit.gain.exponentialRampToValueAtTime(0.001, t0 + 2.6);
-      bruit.connect(filtre).connect(gBruit).connect(sortie);
-      bruit.start(t0);
-
-      [220, 277.18, 329.63, 440, 554.37].forEach((f, i) => {
+      for (let i = 0; i < 6; i += 1) {
+        const debut = t0 + 2.0 + i * 0.83;
         const o = ctx.createOscillator();
         const g = ctx.createGain();
-        o.type = i % 2 ? 'triangle' : 'sine';
-        const debut = t0 + 0.9 + i * 0.22;
-        o.frequency.setValueAtTime(f, debut);
-        o.detune.setValueAtTime(-12, debut);
-        o.detune.linearRampToValueAtTime(0, debut + 0.6);
+        o.type = 'triangle';
+        o.frequency.setValueAtTime(i % 2 ? 1760 : 1318.5, debut);
         g.gain.setValueAtTime(0, debut);
-        g.gain.linearRampToValueAtTime(0.16, debut + 0.25);
-        g.gain.exponentialRampToValueAtTime(0.001, debut + 2.6);
+        g.gain.linearRampToValueAtTime(0.05, debut + 0.005);
+        g.gain.exponentialRampToValueAtTime(0.0008, debut + 0.25);
         o.connect(g).connect(sortie);
         o.start(debut);
-        o.stop(debut + 2.7);
+        o.stop(debut + 0.3);
+      }
+
+      const nappe = ctx.createBiquadFilter();
+      nappe.type = 'lowpass';
+      nappe.frequency.setValueAtTime(400, t0 + 2.2);
+      nappe.frequency.linearRampToValueAtTime(1500, t0 + 6.5);
+      const gNappe = ctx.createGain();
+      gNappe.gain.setValueAtTime(0, t0 + 2.2);
+      gNappe.gain.linearRampToValueAtTime(0.11, t0 + 4.2);
+      gNappe.gain.linearRampToValueAtTime(0.0001, t0 + 8.5);
+      nappe.connect(gNappe).connect(sortie);
+      [110, 130.81, 164.81, 220].forEach((f, i) => {
+        for (const ecart of [-6, 6]) {
+          const o = ctx.createOscillator();
+          o.type = i ? 'sawtooth' : 'triangle';
+          o.frequency.setValueAtTime(f, t0 + 2.2);
+          o.detune.setValueAtTime(ecart, t0 + 2.2);
+          o.connect(nappe);
+          o.start(t0 + 2.2);
+          o.stop(t0 + 8.6);
+        }
       });
+
+      const bruit = ctx.createBufferSource();
+      const tampon = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+      const donnees = tampon.getChannelData(0);
+      for (let i = 0; i < donnees.length; i += 1) donnees[i] = Math.random() * 2 - 1;
+      bruit.buffer = tampon;
+      const souffle = ctx.createBiquadFilter();
+      souffle.type = 'bandpass';
+      souffle.Q.value = 2;
+      souffle.frequency.setValueAtTime(180, t0);
+      souffle.frequency.exponentialRampToValueAtTime(2600, t0 + 1.85);
+      const gSouffle = ctx.createGain();
+      gSouffle.gain.setValueAtTime(0, t0);
+      gSouffle.gain.linearRampToValueAtTime(0.28, t0 + 1.8);
+      gSouffle.gain.exponentialRampToValueAtTime(0.001, t0 + 1.95);
+      bruit.connect(souffle).connect(gSouffle).connect(sortie);
+      bruit.start(t0);
     } catch {}
   }
+
 
   function reveiller() {
     sonReveil();
@@ -702,6 +858,10 @@
     racine.hidden = false;
     body.classList.add('is-immersif');
     preparer();
+    if (!essai3D && window.sceneTete3D) {
+      essai3D = true;
+      window.sceneTete3D.charger(racine, toile).catch(() => false);
+    }
     cible = window.sceneAppel?.() ? 1 : 0;
     forme = cible;
     $('#im-invite').hidden = Boolean(cible);
@@ -735,7 +895,10 @@
     }));
   });
   document.addEventListener('scene:agent', (ev) => {
-    const li = puces.get(ev.detail.id);
+    const { id, mode } = ev.detail;
+    if (mode === 'working') faisceaux.set(id, { debut: performance.now(), fin: 0, mode });
+    else if (faisceaux.has(id)) Object.assign(faisceaux.get(id), { fin: performance.now() + 1800, mode });
+    const li = puces.get(id);
     if (!li) return;
     li.className = `${li.classList.contains('is-reel') ? 'is-reel ' : ''}${ev.detail.mode ? `is-${ev.detail.mode}` : ''}`.trim();
     li.querySelector('small').textContent = ev.detail.text;
@@ -754,6 +917,37 @@
     const note = $('#im-compte');
     note.textContent = `Connecté avec ${ev.detail.compte || 'un autre compte'} : Courrier et Réseaux sont réservés au compte propriétaire (GMAIL_PROPRIETAIRE dans .env).`;
     note.hidden = false;
+  });
+  const TAB = { texte: '', n: 0, minuterie: 0, cache: 0 };
+  function ecrireTableau() {
+    clearInterval(TAB.minuterie);
+    TAB.n = 0;
+    const cible = $('#im-tab-texte');
+    TAB.minuterie = setInterval(() => {
+      TAB.n = Math.min(TAB.texte.length, TAB.n + (largeur < 700 ? 4 : 3));
+      cible.textContent = TAB.texte.slice(0, TAB.n);
+      cible.classList.toggle('is-ecrit', TAB.n < TAB.texte.length);
+      if (TAB.n >= TAB.texte.length) clearInterval(TAB.minuterie);
+    }, 28);
+  }
+  document.addEventListener('scene:log', (ev) => {
+    clearTimeout(TAB.cache);
+    clearInterval(TAB.minuterie);
+    $('#im-tab-agent').textContent = `Agent ${ev.detail.nom}`;
+    $('#im-tab-etat').textContent = 'au travail…';
+    $('#im-tab-demande').textContent = ev.detail.demande || '';
+    $('#im-tab-texte').textContent = '';
+    $('#im-tableau').className = 'im-tableau is-travail';
+    $('#im-tableau').hidden = false;
+  });
+  document.addEventListener('scene:reponse', (ev) => {
+    $('#im-tab-agent').textContent = `Agent ${ev.detail.nom}`;
+    $('#im-tab-etat').textContent = ev.detail.erreur ? 'indisponible' : ev.detail.duree || 'réponse';
+    $('#im-tableau').className = `im-tableau ${ev.detail.erreur ? 'is-erreur' : 'is-fait'}`;
+    TAB.texte = ev.detail.texte || '';
+    ecrireTableau();
+    clearTimeout(TAB.cache);
+    TAB.cache = setTimeout(() => { $('#im-tableau').hidden = true; }, 30000);
   });
   let minuteriePreuve = 0;
   document.addEventListener('scene:preuve', (ev) => {
