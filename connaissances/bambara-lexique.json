@@ -430,5 +430,2015 @@
     "bm": "I ni ce n ka projet dɛmɛ na.",
     "verifie": false,
     "source": "Phrases de démonstration de Mande-IA"
+  },
+  {
+    "categorie": "Salutations",
+    "theme": "salutations",
+    "fr": "Bonjour / merci (à une personne)",
+    "en": "Hello / thank you (to one person)",
+    "bm": "I ni ce",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Salutations",
+    "theme": "salutations",
+    "fr": "Bonjour / merci (à plusieurs)",
+    "en": "Hello / thank you (to several people)",
+    "bm": "Aw ni ce",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Salutations",
+    "theme": "salutations",
+    "fr": "Bonjour (le matin)",
+    "en": "Good morning",
+    "bm": "I ni sɔgɔma",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Salutations",
+    "theme": "salutations",
+    "fr": "Bonjour (à midi)",
+    "en": "Good afternoon (midday)",
+    "bm": "I ni tile",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Salutations",
+    "theme": "salutations",
+    "fr": "Bon après-midi",
+    "en": "Good afternoon (late)",
+    "bm": "I ni wula",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Salutations",
+    "theme": "salutations",
+    "fr": "Bonsoir",
+    "en": "Good evening",
+    "bm": "I ni su",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Salutations",
+    "theme": "salutations",
+    "fr": "Réponse à une salutation (homme)",
+    "en": "Reply to a greeting (man)",
+    "bm": "N ba",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Salutations",
+    "theme": "salutations",
+    "fr": "Réponse à une salutation (femme)",
+    "en": "Reply to a greeting (woman)",
+    "bm": "N se",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Salutations",
+    "theme": "salutations",
+    "fr": "As-tu bien dormi ?",
+    "en": "Did you sleep well?",
+    "bm": "Hɛrɛ sira wa ?",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Salutations",
+    "theme": "salutations",
+    "fr": "Bienvenue",
+    "en": "Welcome",
+    "bm": "I bisimila",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Salutations",
+    "theme": "salutations",
+    "fr": "Au revoir",
+    "en": "Goodbye",
+    "bm": "K'an bɛn",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Salutations",
+    "theme": "salutations",
+    "fr": "À demain",
+    "en": "See you tomorrow",
+    "bm": "K'an bɛn sini",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Salutations",
+    "theme": "salutations",
+    "fr": "Pardon / excuse-moi",
+    "en": "Excuse me / sorry",
+    "bm": "Hakɛto",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Salutations",
+    "theme": "salutations",
+    "fr": "Oui",
+    "en": "Yes",
+    "bm": "Awɔ",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Salutations",
+    "theme": "salutations",
+    "fr": "Non",
+    "en": "No",
+    "bm": "Ayi",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Salutations",
+    "theme": "salutations",
+    "fr": "D'accord / bon",
+    "en": "Okay / well then",
+    "bm": "Ayiwa",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Salutations",
+    "theme": "salutations",
+    "fr": "Il n'y a pas de mal",
+    "en": "No problem",
+    "bm": "Tɔɔrɔ si tɛ",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Salutations",
+    "theme": "salutations",
+    "fr": "Merci beaucoup",
+    "en": "Thank you very much",
+    "bm": "I ni ce kosɛbɛ",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Nombres",
+    "theme": "nombres",
+    "fr": "Un (1)",
+    "en": "One",
+    "bm": "kelen",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Nombres",
+    "theme": "nombres",
+    "fr": "Deux (2)",
+    "en": "Two",
+    "bm": "fila",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Nombres",
+    "theme": "nombres",
+    "fr": "Trois (3)",
+    "en": "Three",
+    "bm": "saba",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Nombres",
+    "theme": "nombres",
+    "fr": "Quatre (4)",
+    "en": "Four",
+    "bm": "naani",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Nombres",
+    "theme": "nombres",
+    "fr": "Cinq (5)",
+    "en": "Five",
+    "bm": "duuru",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Nombres",
+    "theme": "nombres",
+    "fr": "Six (6)",
+    "en": "Six",
+    "bm": "wɔɔrɔ",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Nombres",
+    "theme": "nombres",
+    "fr": "Sept (7)",
+    "en": "Seven",
+    "bm": "wolonwula",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Nombres",
+    "theme": "nombres",
+    "fr": "Huit (8)",
+    "en": "Eight",
+    "bm": "segin",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Nombres",
+    "theme": "nombres",
+    "fr": "Neuf (9)",
+    "en": "Nine",
+    "bm": "kɔnɔntɔn",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Nombres",
+    "theme": "nombres",
+    "fr": "Dix (10)",
+    "en": "Ten",
+    "bm": "tan",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Nombres",
+    "theme": "nombres",
+    "fr": "Onze (11)",
+    "en": "Eleven",
+    "bm": "tan ni kelen",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Nombres",
+    "theme": "nombres",
+    "fr": "Douze (12)",
+    "en": "Twelve",
+    "bm": "tan ni fila",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Nombres",
+    "theme": "nombres",
+    "fr": "Vingt (20)",
+    "en": "Twenty",
+    "bm": "mugan",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Nombres",
+    "theme": "nombres",
+    "fr": "Trente (30)",
+    "en": "Thirty",
+    "bm": "bi saba",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Nombres",
+    "theme": "nombres",
+    "fr": "Cinquante (50)",
+    "en": "Fifty",
+    "bm": "bi duuru",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Nombres",
+    "theme": "nombres",
+    "fr": "Cent (100)",
+    "en": "One hundred",
+    "bm": "kɛmɛ",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Nombres",
+    "theme": "nombres",
+    "fr": "Mille (1 000)",
+    "en": "One thousand",
+    "bm": "waa",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Temps",
+    "theme": "jours",
+    "fr": "Lundi",
+    "en": "Monday",
+    "bm": "Ntɛnɛn",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Temps",
+    "theme": "jours",
+    "fr": "Mardi",
+    "en": "Tuesday",
+    "bm": "Tarata",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Temps",
+    "theme": "jours",
+    "fr": "Mercredi",
+    "en": "Wednesday",
+    "bm": "Araba",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Temps",
+    "theme": "jours",
+    "fr": "Jeudi",
+    "en": "Thursday",
+    "bm": "Alamisa",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Temps",
+    "theme": "jours",
+    "fr": "Vendredi",
+    "en": "Friday",
+    "bm": "Juma",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Temps",
+    "theme": "jours",
+    "fr": "Samedi",
+    "en": "Saturday",
+    "bm": "Sibiri",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Temps",
+    "theme": "jours",
+    "fr": "Dimanche",
+    "en": "Sunday",
+    "bm": "Kari",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Temps",
+    "theme": "temps",
+    "fr": "Aujourd'hui",
+    "en": "Today",
+    "bm": "bi",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Temps",
+    "theme": "temps",
+    "fr": "Demain",
+    "en": "Tomorrow",
+    "bm": "sini",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Temps",
+    "theme": "temps",
+    "fr": "Hier",
+    "en": "Yesterday",
+    "bm": "kunun",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Temps",
+    "theme": "temps",
+    "fr": "Maintenant",
+    "en": "Now",
+    "bm": "sisan",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Temps",
+    "theme": "temps",
+    "fr": "Matin",
+    "en": "Morning",
+    "bm": "sɔgɔma",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Temps",
+    "theme": "temps",
+    "fr": "Nuit",
+    "en": "Night",
+    "bm": "su",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Temps",
+    "theme": "temps",
+    "fr": "Semaine",
+    "en": "Week",
+    "bm": "dɔgɔkun",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Temps",
+    "theme": "temps",
+    "fr": "Mois",
+    "en": "Month",
+    "bm": "kalo",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Temps",
+    "theme": "temps",
+    "fr": "Année",
+    "en": "Year",
+    "bm": "san",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Temps",
+    "theme": "temps",
+    "fr": "Temps / moment",
+    "en": "Time / moment",
+    "bm": "waati",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Famille et personnes",
+    "theme": "famille",
+    "fr": "Mère",
+    "en": "Mother",
+    "bm": "ba",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Famille et personnes",
+    "theme": "famille",
+    "fr": "Père",
+    "en": "Father",
+    "bm": "fa",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Famille et personnes",
+    "theme": "famille",
+    "fr": "Enfant",
+    "en": "Child",
+    "bm": "denmisɛn",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Famille et personnes",
+    "theme": "famille",
+    "fr": "Fils / fille (enfant de)",
+    "en": "Son / daughter",
+    "bm": "den",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Famille et personnes",
+    "theme": "famille",
+    "fr": "Femme / épouse",
+    "en": "Woman / wife",
+    "bm": "muso",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Famille et personnes",
+    "theme": "famille",
+    "fr": "Homme / mari",
+    "en": "Man / husband",
+    "bm": "cɛ",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Famille et personnes",
+    "theme": "famille",
+    "fr": "Personne",
+    "en": "Person",
+    "bm": "mɔgɔ",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Famille et personnes",
+    "theme": "famille",
+    "fr": "Ami(e)",
+    "en": "Friend",
+    "bm": "teri",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Famille et personnes",
+    "theme": "famille",
+    "fr": "Famille",
+    "en": "Family",
+    "bm": "denbaya",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Famille et personnes",
+    "theme": "famille",
+    "fr": "Grand frère / grande sœur",
+    "en": "Older sibling",
+    "bm": "kɔrɔ",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Famille et personnes",
+    "theme": "famille",
+    "fr": "Petit frère / petite sœur",
+    "en": "Younger sibling",
+    "bm": "dɔgɔ",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Famille et personnes",
+    "theme": "famille",
+    "fr": "Enseignant / maître",
+    "en": "Teacher",
+    "bm": "karamɔgɔ",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Famille et personnes",
+    "theme": "famille",
+    "fr": "Élève",
+    "en": "Student / pupil",
+    "bm": "kalanden",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Famille et personnes",
+    "theme": "famille",
+    "fr": "Chef de village",
+    "en": "Village chief",
+    "bm": "dugutigi",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Corps et santé",
+    "theme": "corps",
+    "fr": "Tête",
+    "en": "Head",
+    "bm": "kun",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Corps et santé",
+    "theme": "corps",
+    "fr": "Œil",
+    "en": "Eye",
+    "bm": "ɲɛ",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Corps et santé",
+    "theme": "corps",
+    "fr": "Oreille",
+    "en": "Ear",
+    "bm": "tulo",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Corps et santé",
+    "theme": "corps",
+    "fr": "Bouche",
+    "en": "Mouth",
+    "bm": "da",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Corps et santé",
+    "theme": "corps",
+    "fr": "Nez",
+    "en": "Nose",
+    "bm": "nun",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Corps et santé",
+    "theme": "corps",
+    "fr": "Dent",
+    "en": "Tooth",
+    "bm": "ɲin",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Corps et santé",
+    "theme": "corps",
+    "fr": "Main / bras",
+    "en": "Hand / arm",
+    "bm": "bolo",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Corps et santé",
+    "theme": "corps",
+    "fr": "Pied / jambe",
+    "en": "Foot / leg",
+    "bm": "sen",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Corps et santé",
+    "theme": "corps",
+    "fr": "Ventre / intérieur",
+    "en": "Belly / inside",
+    "bm": "kɔnɔ",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Corps et santé",
+    "theme": "corps",
+    "fr": "Cœur",
+    "en": "Heart",
+    "bm": "dusukun",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Corps et santé",
+    "theme": "corps",
+    "fr": "Cheveux",
+    "en": "Hair",
+    "bm": "kunsigi",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Corps et santé",
+    "theme": "corps",
+    "fr": "Maladie",
+    "en": "Illness",
+    "bm": "bana",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Corps et santé",
+    "theme": "corps",
+    "fr": "Médicament",
+    "en": "Medicine",
+    "bm": "fura",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Corps et santé",
+    "theme": "corps",
+    "fr": "Médecin",
+    "en": "Doctor",
+    "bm": "dɔgɔtɔrɔ",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Corps et santé",
+    "theme": "corps",
+    "fr": "Hôpital",
+    "en": "Hospital",
+    "bm": "dɔgɔtɔrɔso",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Maison et vie quotidienne",
+    "theme": "maison",
+    "fr": "Maison",
+    "en": "House",
+    "bm": "so",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Maison et vie quotidienne",
+    "theme": "nourriture",
+    "fr": "Eau",
+    "en": "Water",
+    "bm": "ji",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Maison et vie quotidienne",
+    "theme": "nourriture",
+    "fr": "Nourriture / repas",
+    "en": "Food / meal",
+    "bm": "dumuni",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Maison et vie quotidienne",
+    "theme": "nourriture",
+    "fr": "Riz",
+    "en": "Rice",
+    "bm": "malo",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Maison et vie quotidienne",
+    "theme": "nourriture",
+    "fr": "Mil",
+    "en": "Millet",
+    "bm": "ɲɔ",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Maison et vie quotidienne",
+    "theme": "nourriture",
+    "fr": "Viande",
+    "en": "Meat",
+    "bm": "sogo",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Maison et vie quotidienne",
+    "theme": "nourriture",
+    "fr": "Lait",
+    "en": "Milk",
+    "bm": "nɔnɔ",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Maison et vie quotidienne",
+    "theme": "nourriture",
+    "fr": "Sel",
+    "en": "Salt",
+    "bm": "kɔgɔ",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Maison et vie quotidienne",
+    "theme": "nourriture",
+    "fr": "Pain",
+    "en": "Bread",
+    "bm": "buru",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Maison et vie quotidienne",
+    "theme": "maison",
+    "fr": "Feu",
+    "en": "Fire",
+    "bm": "tasuma",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Maison et vie quotidienne",
+    "theme": "maison",
+    "fr": "Lit",
+    "en": "Bed",
+    "bm": "dilan",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Maison et vie quotidienne",
+    "theme": "maison",
+    "fr": "Porte",
+    "en": "Door",
+    "bm": "da",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Maison et vie quotidienne",
+    "theme": "maison",
+    "fr": "Vêtements",
+    "en": "Clothes",
+    "bm": "fini",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Maison et vie quotidienne",
+    "theme": "maison",
+    "fr": "Route / chemin",
+    "en": "Road / path",
+    "bm": "sira",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Maison et vie quotidienne",
+    "theme": "maison",
+    "fr": "Village / ville",
+    "en": "Village / town",
+    "bm": "dugu",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Commerce et travail",
+    "theme": "commerce",
+    "fr": "Marché",
+    "en": "Market",
+    "bm": "sugu",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Commerce et travail",
+    "theme": "commerce",
+    "fr": "Argent",
+    "en": "Money",
+    "bm": "wari",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Commerce et travail",
+    "theme": "commerce",
+    "fr": "Travail",
+    "en": "Work",
+    "bm": "baara",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Commerce et travail",
+    "theme": "commerce",
+    "fr": "Prix",
+    "en": "Price",
+    "bm": "sɔngɔ",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Commerce et travail",
+    "theme": "commerce",
+    "fr": "Boutique",
+    "en": "Shop",
+    "bm": "butiki",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Commerce et travail",
+    "theme": "commerce",
+    "fr": "Champ",
+    "en": "Field",
+    "bm": "foro",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Commerce et travail",
+    "theme": "commerce",
+    "fr": "Cultivateur",
+    "en": "Farmer",
+    "bm": "sɛnɛkɛla",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Commerce et travail",
+    "theme": "commerce",
+    "fr": "Cultiver",
+    "en": "To farm",
+    "bm": "sɛnɛ",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Commerce et travail",
+    "theme": "commerce",
+    "fr": "Commerce",
+    "en": "Business / trade",
+    "bm": "jago",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Nature et animaux",
+    "theme": "nature",
+    "fr": "Soleil / journée",
+    "en": "Sun / day",
+    "bm": "tile",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Nature et animaux",
+    "theme": "nature",
+    "fr": "Lune",
+    "en": "Moon",
+    "bm": "kalo",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Nature et animaux",
+    "theme": "nature",
+    "fr": "Pluie",
+    "en": "Rain",
+    "bm": "sanji",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Nature et animaux",
+    "theme": "nature",
+    "fr": "Arbre",
+    "en": "Tree",
+    "bm": "jiri",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Nature et animaux",
+    "theme": "nature",
+    "fr": "Fleuve",
+    "en": "River",
+    "bm": "ba",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Nature et animaux",
+    "theme": "nature",
+    "fr": "Terre / sol",
+    "en": "Earth / ground",
+    "bm": "dugukolo",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Nature et animaux",
+    "theme": "nature",
+    "fr": "Ciel",
+    "en": "Sky",
+    "bm": "sankolo",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Nature et animaux",
+    "theme": "nature",
+    "fr": "Vent",
+    "en": "Wind",
+    "bm": "fiɲɛ",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Nature et animaux",
+    "theme": "animaux",
+    "fr": "Vache",
+    "en": "Cow",
+    "bm": "misi",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Nature et animaux",
+    "theme": "animaux",
+    "fr": "Chèvre",
+    "en": "Goat",
+    "bm": "ba",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Nature et animaux",
+    "theme": "animaux",
+    "fr": "Mouton",
+    "en": "Sheep",
+    "bm": "saga",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Nature et animaux",
+    "theme": "animaux",
+    "fr": "Poulet",
+    "en": "Chicken",
+    "bm": "shɛ",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Nature et animaux",
+    "theme": "animaux",
+    "fr": "Chien",
+    "en": "Dog",
+    "bm": "wulu",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Nature et animaux",
+    "theme": "animaux",
+    "fr": "Cheval",
+    "en": "Horse",
+    "bm": "so",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Nature et animaux",
+    "theme": "nourriture",
+    "fr": "Poisson",
+    "en": "Fish",
+    "bm": "jɛgɛ",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Nature et animaux",
+    "theme": "animaux",
+    "fr": "Lion",
+    "en": "Lion",
+    "bm": "waraba",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Nature et animaux",
+    "theme": "animaux",
+    "fr": "Éléphant",
+    "en": "Elephant",
+    "bm": "sama",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Verbes",
+    "theme": "verbes",
+    "fr": "Manger",
+    "en": "To eat",
+    "bm": "dun",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Verbes",
+    "theme": "verbes",
+    "fr": "Boire",
+    "en": "To drink",
+    "bm": "min",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Verbes",
+    "theme": "verbes",
+    "fr": "Aller",
+    "en": "To go",
+    "bm": "taa",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Verbes",
+    "theme": "verbes",
+    "fr": "Venir",
+    "en": "To come",
+    "bm": "na",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Verbes",
+    "theme": "verbes",
+    "fr": "Voir",
+    "en": "To see",
+    "bm": "ye",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Verbes",
+    "theme": "verbes",
+    "fr": "Dire",
+    "en": "To say",
+    "bm": "fɔ",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Verbes",
+    "theme": "verbes",
+    "fr": "Parler",
+    "en": "To speak",
+    "bm": "kuma",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Verbes",
+    "theme": "verbes",
+    "fr": "Écouter",
+    "en": "To listen",
+    "bm": "lamɛn",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Verbes",
+    "theme": "verbes",
+    "fr": "Écrire",
+    "en": "To write",
+    "bm": "sɛbɛn",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Verbes",
+    "theme": "verbes",
+    "fr": "Lire / étudier",
+    "en": "To read / to study",
+    "bm": "kalan",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Verbes",
+    "theme": "verbes",
+    "fr": "Aider",
+    "en": "To help",
+    "bm": "dɛmɛ",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Verbes",
+    "theme": "verbes",
+    "fr": "Dormir",
+    "en": "To sleep",
+    "bm": "sunɔgɔ",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Verbes",
+    "theme": "verbes",
+    "fr": "Acheter",
+    "en": "To buy",
+    "bm": "san",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Verbes",
+    "theme": "verbes",
+    "fr": "Vendre",
+    "en": "To sell",
+    "bm": "feere",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Verbes",
+    "theme": "verbes",
+    "fr": "Donner",
+    "en": "To give",
+    "bm": "di",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Verbes",
+    "theme": "verbes",
+    "fr": "Prendre",
+    "en": "To take",
+    "bm": "ta",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Verbes",
+    "theme": "verbes",
+    "fr": "Savoir / connaître",
+    "en": "To know",
+    "bm": "dɔn",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Verbes",
+    "theme": "verbes",
+    "fr": "Vouloir / aimer",
+    "en": "To want / to like",
+    "bm": "fɛ",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Verbes",
+    "theme": "verbes",
+    "fr": "Appeler",
+    "en": "To call",
+    "bm": "wele",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Verbes",
+    "theme": "verbes",
+    "fr": "Envoyer",
+    "en": "To send (someone)",
+    "bm": "ci",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Verbes",
+    "theme": "verbes",
+    "fr": "Chercher",
+    "en": "To look for",
+    "bm": "ɲini",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Verbes",
+    "theme": "verbes",
+    "fr": "Trouver / obtenir",
+    "en": "To find / to get",
+    "bm": "sɔrɔ",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Verbes",
+    "theme": "verbes",
+    "fr": "S'asseoir",
+    "en": "To sit down",
+    "bm": "sigi",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Verbes",
+    "theme": "verbes",
+    "fr": "Se lever / se réveiller",
+    "en": "To get up / wake up",
+    "bm": "wuli",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Verbes",
+    "theme": "verbes",
+    "fr": "Courir",
+    "en": "To run",
+    "bm": "boli",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Verbes",
+    "theme": "verbes",
+    "fr": "Payer",
+    "en": "To pay",
+    "bm": "sara",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Verbes",
+    "theme": "verbes",
+    "fr": "Comprendre",
+    "en": "To understand",
+    "bm": "faamu",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Verbes",
+    "theme": "verbes",
+    "fr": "Apprendre",
+    "en": "To learn",
+    "bm": "kalan",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Qualités",
+    "theme": "qualites",
+    "fr": "Bon",
+    "en": "Good",
+    "bm": "ɲi",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Qualités",
+    "theme": "qualites",
+    "fr": "Mauvais",
+    "en": "Bad",
+    "bm": "jugu",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Qualités",
+    "theme": "qualites",
+    "fr": "Nouveau",
+    "en": "New",
+    "bm": "kura",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Qualités",
+    "theme": "qualites",
+    "fr": "Vieux / ancien",
+    "en": "Old",
+    "bm": "kɔrɔ",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Qualités",
+    "theme": "qualites",
+    "fr": "Chaud",
+    "en": "Hot",
+    "bm": "goni",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Qualités",
+    "theme": "qualites",
+    "fr": "Froid",
+    "en": "Cold",
+    "bm": "nɛnɛ",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Qualités",
+    "theme": "qualites",
+    "fr": "Beaucoup",
+    "en": "A lot / many",
+    "bm": "caman",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Qualités",
+    "theme": "qualites",
+    "fr": "Un peu",
+    "en": "A little",
+    "bm": "dɔɔnin",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Qualités",
+    "theme": "qualites",
+    "fr": "Vite",
+    "en": "Quickly",
+    "bm": "joona",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Qualités",
+    "theme": "qualites",
+    "fr": "Tout / tout le monde",
+    "en": "All / everyone",
+    "bm": "bɛɛ",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Qualités",
+    "theme": "couleurs",
+    "fr": "Blanc",
+    "en": "White",
+    "bm": "jɛ",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Qualités",
+    "theme": "couleurs",
+    "fr": "Noir",
+    "en": "Black",
+    "bm": "fin",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Qualités",
+    "theme": "couleurs",
+    "fr": "Rouge",
+    "en": "Red",
+    "bm": "bilen",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Questions",
+    "theme": "questions",
+    "fr": "Qui ?",
+    "en": "Who?",
+    "bm": "jɔn ?",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Questions",
+    "theme": "questions",
+    "fr": "Quoi ?",
+    "en": "What?",
+    "bm": "mun ?",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Questions",
+    "theme": "questions",
+    "fr": "Où ?",
+    "en": "Where?",
+    "bm": "min ?",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Questions",
+    "theme": "questions",
+    "fr": "Quand ?",
+    "en": "When?",
+    "bm": "tuma jumɛn ?",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Questions",
+    "theme": "questions",
+    "fr": "Pourquoi ?",
+    "en": "Why?",
+    "bm": "mun na ?",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Questions",
+    "theme": "questions",
+    "fr": "Combien ?",
+    "en": "How much / how many?",
+    "bm": "joli ?",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Questions",
+    "theme": "questions",
+    "fr": "Comment ?",
+    "en": "How?",
+    "bm": "cogo di ?",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Langue et savoir",
+    "theme": "langue",
+    "fr": "Voix / langue",
+    "en": "Voice / language",
+    "bm": "kan",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Langue et savoir",
+    "theme": "langue",
+    "fr": "Langue bambara",
+    "en": "Bambara language",
+    "bm": "bamanankan",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Langue et savoir",
+    "theme": "langue",
+    "fr": "Langue française",
+    "en": "French language",
+    "bm": "faransikan",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Langue et savoir",
+    "theme": "langue",
+    "fr": "Langue anglaise",
+    "en": "English language",
+    "bm": "angilɛkan",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Langue et savoir",
+    "theme": "langue",
+    "fr": "Mot",
+    "en": "Word",
+    "bm": "daɲɛ",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Langue et savoir",
+    "theme": "langue",
+    "fr": "Phrase / parole",
+    "en": "Sentence / speech",
+    "bm": "kumasen",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Langue et savoir",
+    "theme": "langue",
+    "fr": "Information / nouvelle",
+    "en": "Information / news",
+    "bm": "kunnafoni",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Langue et savoir",
+    "theme": "langue",
+    "fr": "Connaissance / savoir",
+    "en": "Knowledge",
+    "bm": "dɔnniya",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Langue et savoir",
+    "theme": "langue",
+    "fr": "Compte / nombre",
+    "en": "Count / number",
+    "bm": "jate",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Langue et savoir",
+    "theme": "langue",
+    "fr": "École",
+    "en": "School",
+    "bm": "lakɔli",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Langue et savoir",
+    "theme": "langue",
+    "fr": "Livre",
+    "en": "Book",
+    "bm": "gafe",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Langue et savoir",
+    "theme": "langue",
+    "fr": "Image / photo",
+    "en": "Picture / image",
+    "bm": "ja",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Technologie",
+    "theme": "technologie",
+    "fr": "Téléphone",
+    "en": "Phone",
+    "bm": "telefɔni",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Technologie",
+    "theme": "technologie",
+    "fr": "Message",
+    "en": "Message",
+    "bm": "cikan",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Phrases pour les vidéos",
+    "theme": "phrases",
+    "fr": "Je ne comprends pas",
+    "en": "I don't understand",
+    "bm": "N ma faamu",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Phrases pour les vidéos",
+    "theme": "phrases",
+    "fr": "Je parle bambara",
+    "en": "I speak Bambara",
+    "bm": "N bɛ bamanankan fɔ",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Phrases pour les vidéos",
+    "theme": "phrases",
+    "fr": "J'apprends le bambara",
+    "en": "I am learning Bambara",
+    "bm": "N bɛ bamanankan kalan",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Phrases pour les vidéos",
+    "theme": "phrases",
+    "fr": "Aidons le bambara",
+    "en": "Let's help the Bambara language",
+    "bm": "An ka bamanankan dɛmɛ",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Temps",
+    "theme": "mois",
+    "fr": "Janvier",
+    "en": "January",
+    "bm": "Zanwuyekalo",
+    "verifie": false,
+    "notes": "nom du mois emprunté au français + kalo (mois)",
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Temps",
+    "theme": "mois",
+    "fr": "Février",
+    "en": "February",
+    "bm": "Feburuyekalo",
+    "verifie": false,
+    "notes": "nom du mois emprunté au français + kalo (mois)",
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Temps",
+    "theme": "mois",
+    "fr": "Mars",
+    "en": "March",
+    "bm": "Marisikalo",
+    "verifie": false,
+    "notes": "nom du mois emprunté au français + kalo (mois)",
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Temps",
+    "theme": "mois",
+    "fr": "Avril",
+    "en": "April",
+    "bm": "Awirilikalo",
+    "verifie": false,
+    "notes": "nom du mois emprunté au français + kalo (mois)",
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Temps",
+    "theme": "mois",
+    "fr": "Mai",
+    "en": "May",
+    "bm": "Mɛkalo",
+    "verifie": false,
+    "notes": "nom du mois emprunté au français + kalo (mois)",
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Temps",
+    "theme": "mois",
+    "fr": "Juin",
+    "en": "June",
+    "bm": "Zuwɛnkalo",
+    "verifie": false,
+    "notes": "nom du mois emprunté au français + kalo (mois)",
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Temps",
+    "theme": "mois",
+    "fr": "Juillet",
+    "en": "July",
+    "bm": "Zuluyekalo",
+    "verifie": false,
+    "notes": "nom du mois emprunté au français + kalo (mois)",
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Temps",
+    "theme": "mois",
+    "fr": "Août",
+    "en": "August",
+    "bm": "Utikalo",
+    "verifie": false,
+    "notes": "nom du mois emprunté au français + kalo (mois)",
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Temps",
+    "theme": "mois",
+    "fr": "Septembre",
+    "en": "September",
+    "bm": "Sɛtanburukalo",
+    "verifie": false,
+    "notes": "nom du mois emprunté au français + kalo (mois)",
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Temps",
+    "theme": "mois",
+    "fr": "Octobre",
+    "en": "October",
+    "bm": "Ɔkutɔburukalo",
+    "verifie": false,
+    "notes": "nom du mois emprunté au français + kalo (mois)",
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Temps",
+    "theme": "mois",
+    "fr": "Novembre",
+    "en": "November",
+    "bm": "Nowanburukalo",
+    "verifie": false,
+    "notes": "nom du mois emprunté au français + kalo (mois)",
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Temps",
+    "theme": "mois",
+    "fr": "Décembre",
+    "en": "December",
+    "bm": "Desanburukalo",
+    "verifie": false,
+    "notes": "nom du mois emprunté au français + kalo (mois)",
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Maison et vie quotidienne",
+    "theme": "nourriture",
+    "fr": "Arachide",
+    "en": "Peanut",
+    "bm": "tiga",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Maison et vie quotidienne",
+    "theme": "nourriture",
+    "fr": "Maïs",
+    "en": "Maize",
+    "bm": "kaba",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Maison et vie quotidienne",
+    "theme": "nourriture",
+    "fr": "Huile",
+    "en": "Oil",
+    "bm": "tulu",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Maison et vie quotidienne",
+    "theme": "nourriture",
+    "fr": "Sauce",
+    "en": "Sauce",
+    "bm": "nan",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Maison et vie quotidienne",
+    "theme": "nourriture",
+    "fr": "Tô (pâte de mil)",
+    "en": "Millet paste (tô)",
+    "bm": "tò",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Maison et vie quotidienne",
+    "theme": "nourriture",
+    "fr": "Sucre",
+    "en": "Sugar",
+    "bm": "sukaro",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Maison et vie quotidienne",
+    "theme": "nourriture",
+    "fr": "Banane",
+    "en": "Banana",
+    "bm": "namasa",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Maison et vie quotidienne",
+    "theme": "nourriture",
+    "fr": "Mangue",
+    "en": "Mango",
+    "bm": "mangoro",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Maison et vie quotidienne",
+    "theme": "nourriture",
+    "fr": "Haricot",
+    "en": "Bean",
+    "bm": "shɔ",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Maison et vie quotidienne",
+    "theme": "nourriture",
+    "fr": "Oignon",
+    "en": "Onion",
+    "bm": "jaba",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Maison et vie quotidienne",
+    "theme": "nourriture",
+    "fr": "Œuf",
+    "en": "Egg",
+    "bm": "shɛfan",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Maison et vie quotidienne",
+    "theme": "nourriture",
+    "fr": "Karité (beurre)",
+    "en": "Shea butter",
+    "bm": "shi tulu",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Verbes",
+    "theme": "verbes",
+    "fr": "Travailler",
+    "en": "To work",
+    "bm": "ka baara kɛ",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Verbes",
+    "theme": "verbes",
+    "fr": "Marcher",
+    "en": "To walk",
+    "bm": "ka taama",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Verbes",
+    "theme": "verbes",
+    "fr": "Compter",
+    "en": "To count",
+    "bm": "ka jate",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Phrases pour les vidéos",
+    "theme": "phrases",
+    "fr": "Combien ça coûte ?",
+    "en": "How much is it?",
+    "bm": "A sɔngɔ ye joli ye ?",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Phrases pour les vidéos",
+    "theme": "phrases",
+    "fr": "Parles-tu bambara ?",
+    "en": "Do you speak Bambara?",
+    "bm": "I bɛ bamanankan fɔ wa ?",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Phrases pour les vidéos",
+    "theme": "phrases",
+    "fr": "Oui, je parle un peu bambara",
+    "en": "Yes, I speak a little Bambara",
+    "bm": "Awɔ, n bɛ bamanankan fɔ dɔɔnin",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Phrases pour les vidéos",
+    "theme": "phrases",
+    "fr": "J’ai faim",
+    "en": "I am hungry",
+    "bm": "Kɔngɔ bɛ n na",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Phrases pour les vidéos",
+    "theme": "phrases",
+    "fr": "J’ai soif",
+    "en": "I am thirsty",
+    "bm": "Minnɔgɔ bɛ n na",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Phrases pour les vidéos",
+    "theme": "phrases",
+    "fr": "Je vais au marché",
+    "en": "I am going to the market",
+    "bm": "N bɛ taa sugu la",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Phrases pour les vidéos",
+    "theme": "phrases",
+    "fr": "Quel jour sommes-nous ?",
+    "en": "What day is it today?",
+    "bm": "Bi ye tile jumɛn ye ?",
+    "verifie": false,
+    "source": "Liste Minta Services, proposition en attente de relecture"
   }
 ]
