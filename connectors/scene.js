@@ -12,7 +12,7 @@ const ANTHROPIC_BASE_URL = process.env.ANTHROPIC_BASE_URL || 'https://api.anthro
 
 const AGENTS = [
   { id: 'courrier', nom: 'Courrier', role: 'e-mails Gmail du Professeur Minta : combien sont arrivés, lesquels comptent (client, partenariat, promo, spam), et brouillons de réponse à approuver', prive: true, sources: ['courrier'], brouillon: true, mots: 110 },
-  { id: 'reseaux', nom: 'Réseaux', role: 'Facebook, Instagram, Messenger, publicités Meta et WhatsApp de Mande-IA : combien de commentaires et de messages, et ce que les gens demandent', prive: true, sources: ['reseaux', 'pubs', 'whatsapp'], mots: 110 },
+  { id: 'reseaux', nom: 'Réseaux', role: 'Facebook, Instagram, Messenger, TikTok, publicités Meta et WhatsApp de Mande-IA : combien de commentaires et de messages, ce que les gens demandent, et les vues des dernières vidéos TikTok', prive: true, sources: ['reseaux', 'tiktok', 'pubs', 'whatsapp'], mots: 110 },
   { id: 'caisse', nom: 'Caisse', role: 'paiements Orange Money, Moov Money et Wave par CinetPay, abonnés Pro, commandes en attente, parrainage, et tous les prix, budgets et calculs en FCFA', sources: ['caisse', 'activite'], mots: 100 },
   { id: 'chercheur', nom: 'Chercheur', role: 'recherche sur le web avec sources : actualité, sciences, santé, histoire du Mali et de l’Afrique (Kurukan Fuga, Soundiata, Mansa Moussa), agriculture et culture générale', web: true, mots: 110 },
   { id: 'stratege', nom: 'Stratège', role: 'stratégie et plans d’action pour Minta Services et les entrepreneurs au Mali, appuyés sur les chiffres réels trouvés par les autres agents', strategie: true, mots: 110 },

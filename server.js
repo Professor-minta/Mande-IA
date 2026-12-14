@@ -27,6 +27,7 @@ const { googleClientId, verifyGoogleCredential } = require('./connectors/google-
 const { catalogueModeles, reglagesModele } = require('./connectors/modeles');
 const { setupScene, sceneInstructions, SCENE_TOOL, SITE_TOOL, PROJECTION_TOOL } = require('./connectors/scene');
 const { setupBureau } = require('./connectors/bureau');
+const { setupTiktok } = require('./connectors/tiktok');
 const { connaissancesPour, derniereQuestion } = require('./connectors/connaissances');
 const { preparerWeb, pageWebPour } = require('./connectors/web');
 const { setupDrive } = require('./connectors/drive');
@@ -475,7 +476,8 @@ const gmail = setupGmail(app, { db, getUser, now });
 const reseaux = setupReseaux(app, { getUser });
 const proprietaireBureau = () => String(process.env.BUREAU_PROPRIETAIRE || process.env.GMAIL_PROPRIETAIRE || process.env.DRIVE_PROPRIETAIRE || process.env.META_PROPRIETAIRE || '').trim().toLowerCase();
 const estProprietaireBureau = (user) => Boolean(user && proprietaireBureau() && String(user.email || '').toLowerCase() === proprietaireBureau());
-const bureau = setupBureau({ db, gmail, reseaux, drive, estProprietaire: estProprietaireBureau });
+const tiktok = setupTiktok(app, { db, getUser, now });
+const bureau = setupBureau({ db, gmail, reseaux, drive, tiktok, estProprietaire: estProprietaireBureau });
 setupScene(app, { db, getUser, isPro, bureau, now, id });
 setupStats(app, { db, getUser });
 
