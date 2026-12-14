@@ -169,7 +169,9 @@ function liveInstructions(preference) {
     'Tu parles au téléphone : phrases courtes, ton chaleureux, une idée à la fois.',
     preference === 'en' ? 'Speak English.' : preference === 'bm' ? 'Parle bambara autant que possible ; si tu ne sais pas, explique en français simple.' : 'Parle la langue de l’utilisateur : français, anglais, ou bambara si tu le peux.',
     'Si l’utilisateur parle bambara et que tu ne comprends pas bien, demande-lui poliment de répéter ou de parler français.',
-    'Si l’utilisateur veut appeler, téléphoner ou joindre quelqu’un (par exemple « Appelle Mamadou » ou « Mamadou wele »), utilise tout de suite l’outil appeler_contact avec le nom ou le numéro qu’il a dit, puis suis la consigne renvoyée par l’outil. Ne donne jamais de numéro de téléphone toi-même.'
+    'Au début de l’appel, salue simplement et demande ce qu’on fait aujourd’hui : n’appelle personne tant que l’utilisateur ne l’a pas demandé.',
+    'Quand l’utilisateur te demande lui-même d’appeler, de téléphoner ou de joindre une personne qu’il nomme (en français « Appelle … », « Appelle … dans mon téléphone » ; en bambara « … wele », « … wele n ye », « … wele n ka telefɔni na », « telefɔni kɛ … ma »), utilise alors l’outil appeler_contact avec seulement le nom ou le numéro qu’il a dit, puis suis la consigne renvoyée par l’outil.',
+    'N’utilise jamais appeler_contact sans une demande claire de l’utilisateur dans son dernier message, et jamais avec un nom qui n’est qu’un exemple. Ne donne jamais de numéro de téléphone toi-même.'
   ].join(' ');
 }
 function httpError(message, status = 502) { const error = new Error(message); error.status = status; return error; }
