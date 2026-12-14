@@ -439,6 +439,7 @@
       log.item.className = '';
       log.meta.textContent = seconds;
       log.answer.textContent = masquer(data.code ? `${data.texte}\n\n[code affiché à l’écran]` : data.texte);
+      document.dispatchEvent(new CustomEvent('scene:reponse', { detail: { id: agent.id, nom: agent.nom, texte: log.answer.textContent, duree: `répondu en ${seconds}` } }));
       ajouterPreuves(log.item, data.preuves);
       montrerPreuve(agent.nom, data.preuves, data.brouillon);
       if (data.brouillon) ajouterBrouillon(log.item, data.journal?.id, data.brouillon, data.journal?.statut || 'en_attente');
@@ -454,6 +455,7 @@
       markAgent(agent.id, 'error', 'indisponible');
       log.item.className = 'is-error';
       log.answer.textContent = error.message;
+      document.dispatchEvent(new CustomEvent('scene:reponse', { detail: { id: agent.id, nom: agent.nom, texte: error.message, erreur: true } }));
       output = { agent: agent.nom, erreur: error.message, consigne: 'Dis simplement que cet agent ne répond pas pour le moment, et propose de réessayer.' };
     }
     call.pending -= 1;
