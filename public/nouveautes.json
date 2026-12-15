@@ -1,12 +1,12 @@
 {
-  "version": "2026-12-06-4",
+  "version": "2026-12-15-1",
   "entries": [
     {
-      "date": "2026-12-06",
-      "titre": "Nouvelles dates de la formation en direct",
+      "date": "2026-12-15",
+      "titre": "La formation tech passe en présentiel",
       "points": [
-        "La formation tech Minta Academy a lieu du lundi 11 au jeudi 28 janvier 2027, du lundi au jeudi de 18 h à 20 h, sur Google Meet.",
-        "Inscriptions jusqu'au vendredi 8 janvier 2027 : https://mintaservices.com/academy/bamako",
+        "La formation tech Minta Academy a lieu en salle, le samedi et le dimanche de 15 h à 18 h, du 9 au 31 janvier 2027 : 8 séances de 3 heures.",
+        "Inscriptions jusqu'au jeudi 7 janvier 2027 : https://mintaservices.com/academy/bamako",
         "Nouveau module : Claude, MCP et Claude Code."
       ]
     },
@@ -37,7 +37,7 @@
       "points": [
         "Un écran plus calme : la discussion au centre, et tout le reste dans le menu, en haut à gauche.",
         "Le menu regroupe Nouvelle discussion, Conversations, Découvrir, Paramètres et votre compte.",
-        "Mande-IA connaît les dates de la formation Minta Academy à Bamako : du 11 au 28 janvier 2027."
+        "Mande-IA connaît les dates de la formation Minta Academy."
       ]
     },
     {

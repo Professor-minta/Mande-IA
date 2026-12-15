@@ -5,14 +5,14 @@ source: https://mintaservices.com/academy/anglais
 ---
 
 ## Le cours en bref
-- Practical English est le cours d'anglais parlé de Minta Academy, donné en ligne par le Professeur Issa Minta depuis Ségou. Il a vécu plus de six ans en Afrique du Sud.
+- Practical English est le cours d'anglais parlé de Minta Academy, donné en salle par le Professeur Issa Minta (l'adresse est envoyée sur WhatsApp aux inscrits ; ne jamais citer de ville). Il a vécu plus de six ans en Afrique du Sud.
 - Pour qui : élèves, étudiants, enseignants, commerçants et travailleurs qui ont déjà des bases et veulent parler avec confiance. Avant l'inscription, la personne envoie un message vocal d'une minute en anglais pour connaître son niveau.
-- Durée : 3 mois, 36 leçons, du mercredi 9 décembre 2026 au dimanche 7 mars 2027, avec une pause des fêtes du 28 décembre au 3 janvier.
-- Chaque semaine : la leçon arrive le mercredi sur WhatsApp (vidéo courte, phrases, audio, devoir en vocal) ; Google Meet le samedi et le dimanche de 10 h à 10 h 55 ; un petit défi chaque jour dans le groupe WhatsApp.
-- Prix : 15 000 FCFA par mois, sans frais d'inscription, soit 45 000 FCFA pour les 3 mois. Le mois se paie avant son premier cours (avant le 9 décembre, le 13 janvier et le 10 février), par Orange Money ou Moov Money, avec un reçu. 20 places par groupe. Attestation de participation à la fin.
+- Durée : 3 mois, 36 leçons, du samedi 9 janvier au dimanche 28 mars 2027, sans pause.
+- Chaque semaine : la leçon arrive le mercredi sur WhatsApp (vidéo courte, phrases, audio, devoir en vocal) ; séance en salle le samedi et le dimanche à 10 h ; un petit défi chaque jour dans le groupe WhatsApp.
+- Prix : 15 000 FCFA par mois, sans frais d'inscription, soit 45 000 FCFA pour les 3 mois. Le mois se paie avant son premier cours, par Orange Money ou Moov Money, avec un reçu. 20 places par groupe. Attestation de participation à la fin.
 - Il n'y a pas de séance gratuite. Pour découvrir le cours avant de s'inscrire : les vidéos gratuites de Minta Services sur WhatsApp et sur les réseaux sociaux, et la communauté WhatsApp (+223 77 29 52 59).
 - Inscription : écrire ENGLISH sur WhatsApp au +223 77 29 52 59, ou remplir la pré-inscription sur https://mintaservices.com/academy/anglais
-- Il faut : un téléphone ou un ordinateur avec WhatsApp et Google Meet, des écouteurs avec micro, assez de forfait pour une heure de vidéo le samedi et le dimanche.
+- Il faut : un téléphone avec WhatsApp pour la leçon et les défis de la semaine, un cahier et un stylo pour les séances en salle, des écouteurs pour les audios.
 
 ## Pour les cadres et les professionnels
 - Le cours convient aux cadres, aux employés de banque, d'ONG et de grandes entreprises : les leçons se passent le samedi et le dimanche matin, en dehors des heures de bureau, et la leçon du mercredi se suit à son rythme sur WhatsApp.

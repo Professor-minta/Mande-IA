@@ -6,10 +6,10 @@
   const duree = (s) => { const j = Math.floor(s / 86400); const h = Math.floor((s % 86400) / 3600); const m = Math.floor((s % 3600) / 60); return j ? `${j} j ${h} h` : h ? `${h} h ${m} min` : `${m} min`; };
 
   const AGENDA = [
-    { date: '2026-12-09', titre: 'Practical English : début', detail: '3 mois · 15 000 FCFA / mois' },
-    { date: '2027-01-08', titre: 'Fin des inscriptions', detail: 'Formation tech Minta Academy' },
-    { date: '2027-01-11', titre: 'Formation tech : 1re séance', detail: 'Lun–jeu · 18 h–20 h · Google Meet' },
-    { date: '2027-01-28', titre: 'Formation tech : dernière séance', detail: '12 séances en 3 semaines' }
+    { date: '2027-01-07', titre: 'Fin des inscriptions', detail: 'Formation tech Minta Academy' },
+    { date: '2027-01-09', titre: 'Formation tech : 1re séance', detail: 'Sam–dim · 15 h–18 h · présentiel' },
+    { date: '2027-01-09', titre: 'Practical English : début', detail: 'Sam–dim · 10 h · 15 000 FCFA / mois' },
+    { date: '2027-01-31', titre: 'Formation tech : dernière séance', detail: '8 séances en 4 semaines' }
   ];
   const PLUGINS = [
     { id: 'live', nom: 'Voix en direct', sante: 'live' },
