@@ -15,6 +15,17 @@ function reference() {
   return `MS-${code}`;
 }
 
+const DEMANDE_OFFRES = {
+  'formation-tech': { libelle: 'Formation tech Minta Academy', prix: 75000 },
+  'formation-etudiant': { libelle: 'Formation tech Minta Academy, tarif étudiant', prix: 50000 },
+  'maquette-vitrine': { libelle: 'Maquette gratuite de site vitrine', prix: 0 },
+  'vitrine-essentiel': { libelle: 'Pack site vitrine Essentiel (1re année)', prix: 45000 },
+  'vitrine-business': { libelle: 'Pack site vitrine Business (1re année)', prix: 75000 },
+  'mande-ia-entreprise': { libelle: 'Mande-IA installé en entreprise (devis)', prix: null },
+};
+const DEMANDE_STATUTS = ['nouvelle', 'contactee', 'payee', 'annulee'];
+const clip = (v, n) => String(v ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, n);
+
 function publicCatalogue() {
   return Object.entries(CATALOGUE).map(([type, item]) => ({ type, titre: item.titre, description: item.description, extensions: item.extensions || null, formules: item.formules || null }));
 }
@@ -40,6 +51,44 @@ CREATE INDEX IF NOT EXISTS commandes_user ON commandes(user_id);`);
   const isOwner = (req) => { const owner = ownerEmail(); const user = req.session?.userId ? getUser(req.session.userId) : null; return Boolean(owner && user && String(user.email || '').toLowerCase() === owner); };
   const adminJson = (req, res, next) => (isOwner(req) ? next() : res.status(404).json({ error: 'Introuvable.' }));
   const publicOrder = (row) => ({ reference: row.reference, type: row.type, libelle: row.libelle, montant: row.montant, statut: row.statut, createdAt: row.created_at, updatedAt: row.updated_at });
+
+  db.exec(`CREATE TABLE IF NOT EXISTS demandes (id TEXT PRIMARY KEY, reference TEXT UNIQUE NOT NULL, offre TEXT NOT NULL, libelle TEXT NOT NULL, montant INTEGER, nom TEXT NOT NULL, whatsapp TEXT NOT NULL, ville TEXT, note TEXT, source TEXT, statut TEXT NOT NULL DEFAULT 'nouvelle', created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS demandes_date ON demandes(created_at);`);
+  const demandeLimit = rateLimit({ windowMs: 60 * 60 * 1000, limit: 6, standardHeaders: true, legacyHeaders: false, message: { error: 'Trop de demandes en une heure. Écrivez-nous sur WhatsApp.' } });
+
+  app.post('/api/demandes', demandeLimit, (req, res) => {
+    if (req.body?.site_web) return res.status(201).json({ ok: true });
+    const offre = DEMANDE_OFFRES[String(req.body?.offre || '')];
+    if (!offre) return res.status(400).json({ error: 'Choisissez une offre.' });
+    const nom = clip(req.body?.nom, 80);
+    if (nom.length < 2) return res.status(400).json({ error: 'Entrez votre nom.' });
+    const whatsapp = String(req.body?.whatsapp || '').replace(/[^\d+]/g, '').slice(0, 20);
+    if (whatsapp.replace(/\D/g, '').length < 8) return res.status(400).json({ error: 'Entrez votre numéro WhatsApp.' });
+    const source = clip(req.body?.source, 160);
+    const ville = clip(req.body?.ville, 80) || null;
+    const note = clip(req.body?.note, 600) || null;
+    const offreId = String(req.body.offre);
+    const existante = db.prepare("SELECT reference FROM demandes WHERE whatsapp = ? AND offre = ? AND statut = 'nouvelle' AND created_at > ?").get(whatsapp, offreId, new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString());
+    const stamp = now();
+    const ref = existante?.reference || reference().replace('MS-', 'PUB-');
+    if (!existante) db.prepare('INSERT INTO demandes (id, reference, offre, libelle, montant, nom, whatsapp, ville, note, source, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').run(id(), ref, offreId, offre.libelle, offre.prix, nom, whatsapp, ville, note, source || null, stamp, stamp);
+    console.log(`Demande ${ref} : ${offre.libelle}${source ? ` (${source})` : ''}.`);
+    const info = manualInfo();
+    res.status(201).json({ reference: ref, libelle: offre.libelle, montant: offre.prix, paiement: offre.prix && info.moyens.length ? info : null, whatsapp: info.whatsapp });
+  });
+
+  app.get('/api/admin/demandes', adminLimit, adminJson, (req, res) => {
+    const rows = db.prepare('SELECT * FROM demandes ORDER BY created_at DESC LIMIT 300').all();
+    res.set('Cache-Control', 'no-store').json({ demandes: rows });
+  });
+
+  app.post('/api/admin/demandes/statut', adminLimit, adminJson, (req, res) => {
+    const statut = String(req.body?.statut || '');
+    if (!DEMANDE_STATUTS.includes(statut)) return res.status(400).json({ error: 'Statut inconnu.' });
+    const updated = db.prepare('UPDATE demandes SET statut = ?, updated_at = ? WHERE reference = ?').run(statut, now(), String(req.body?.reference || '').trim().toUpperCase());
+    if (!updated.changes) return res.status(404).json({ error: 'Demande introuvable.' });
+    res.json({ ok: true });
+  });
 
   app.get('/api/commandes/catalogue', (req, res) => res.json({ catalogue: publicCatalogue() }));
 

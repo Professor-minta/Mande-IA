@@ -34,6 +34,9 @@
   <h1>Commandes et sites</h1>
   <p class="doux">Domaines, hébergement, VPS et e-mails commandés dans Mande-IA, et les sites créés par les clients.</p>
   <p><a href="/admin/prospects">Prospection : maquettes pour les entreprises →</a></p>
+  <h2>Demandes venues des publicités</h2>
+  <p class="doux">Inscriptions et demandes envoyées depuis les pages de pub de mintaservices.com.</p>
+  <div id="demandes"><p class="doux">Chargement…</p></div>
   <h2>Commandes</h2>
   <div id="commandes"><p class="doux">Chargement…</p></div>
   <h2>Commissions d’affiliation à payer</h2>
@@ -91,7 +94,30 @@ async function charger() {
     el('div', { className: 'actions' }, el('button', { className: 'ok', textContent: 'Marquer payé', onclick: async () => { if (!confirm(`Confirmer le paiement de ${a.montant.toLocaleString('fr-FR')} FCFA à ${a.email} ?`)) return; try { await post('/api/admin/parrainage/payer', { email: a.email }); charger(); } catch (e) { alert(e.message); } } }))));
   $('#affilies').replaceChildren(...(affilies.length ? affilies : [el('p', { className: 'doux', textContent: 'Rien à payer pour le moment.' })]));
 }
+const ETATS_DEMANDE = { nouvelle: 'Nouvelle', contactee: 'Contactée', payee: 'Payée', annulee: 'Annulée' };
+async function chargerDemandes() {
+  const res = await fetch('/api/admin/demandes');
+  if (!res.ok) { $('#demandes').replaceChildren(); return; }
+  const { demandes } = await res.json();
+  const liste = demandes.map((d) => {
+    const actions = el('div', { className: 'actions' });
+    for (const statut of ['contactee', 'payee', 'annulee']) {
+      if (statut === d.statut) continue;
+      actions.append(el('button', { className: statut === 'annulee' ? 'non' : 'ok', textContent: `Marquer ${ETATS_DEMANDE[statut].toLowerCase()}`, onclick: async () => { try { await post('/api/admin/demandes/statut', { reference: d.reference, statut }); chargerDemandes(); } catch (e) { alert(e.message); } } }));
+    }
+    const wa = el('a', { href: `https://wa.me/${d.whatsapp.replace(/\D/g, '')}?text=${encodeURIComponent(`Bonjour ${d.nom}, ici Minta Services. À propos de votre demande ${d.reference} (${d.libelle}) :`)}`, target: '_blank', rel: 'noopener', textContent: `WhatsApp ${d.whatsapp}` });
+    return el('div', { className: 'carte' },
+      el('div', { className: 'ligne' }, el('span', { className: 'ref', textContent: d.reference }), el('span', { className: `etat ${d.statut === 'payee' ? 'payee' : d.statut === 'annulee' ? 'annulee' : ''}`, textContent: ETATS_DEMANDE[d.statut] || d.statut })),
+      el('div', { className: 'ligne' }, el('strong', { textContent: `${d.nom} · ${d.libelle}` }), el('span', { className: 'montant', textContent: d.montant ? `${d.montant.toLocaleString('fr-FR')} FCFA` : d.montant === 0 ? 'Gratuit' : 'Sur devis' })),
+      el('p', { className: 'doux', textContent: [new Date(d.created_at).toLocaleString('fr-FR'), d.ville, d.source && `Source : ${d.source}`].filter(Boolean).join(' · ') }),
+      wa,
+      d.note ? el('pre', { textContent: d.note }) : '',
+      actions);
+  });
+  $('#demandes').replaceChildren(...(liste.length ? liste : [el('p', { className: 'doux', textContent: 'Aucune demande pour le moment.' })]));
+}
 charger();
+chargerDemandes();
 </script>
 </body>
 </html>
