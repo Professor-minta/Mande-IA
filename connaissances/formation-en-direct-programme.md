@@ -5,7 +5,7 @@ source: https://mintaservices.com/academy/bamako
 ---
 
 ## Les 8 séances, date par date
-Toutes les séances ont lieu en présentiel, en salle avec le formateur, le samedi et le dimanche de 15 h à 18 h. L'adresse de la salle est envoyée sur WhatsApp à chaque inscrit ; ne jamais citer de ville. Chaque élève apporte son ordinateur portable. Il n'y a pas de séance sur Google Meet.
+Toutes les séances ont lieu en présentiel, en salle avec le formateur, le samedi et le dimanche de 18 h à 20 h. L'adresse de la salle est envoyée sur WhatsApp à chaque inscrit ; ne jamais citer de ville. Chaque élève apporte son ordinateur portable. Il n'y a pas de séance sur Google Meet.
 
 - Séance 1, samedi 9 janvier 2027 : Gmail, sécurité et paiement en ligne (compte protégé, double authentification, la carte qu'acceptent les services en ligne).
 - Séance 2, dimanche 10 janvier : Ton nom de domaine sur Namecheap, et les DNS.

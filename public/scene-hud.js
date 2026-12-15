@@ -7,7 +7,7 @@
 
   const AGENDA = [
     { date: '2027-01-07', titre: 'Fin des inscriptions', detail: 'Formation tech Minta Academy' },
-    { date: '2027-01-09', titre: 'Formation tech : 1re séance', detail: 'Sam–dim · 15 h–18 h · présentiel' },
+    { date: '2027-01-09', titre: 'Formation tech : 1re séance', detail: 'Sam–dim · 18 h–20 h · présentiel' },
     { date: '2027-01-09', titre: 'Practical English : début', detail: 'Sam–dim · 10 h · 15 000 FCFA / mois' },
     { date: '2027-01-31', titre: 'Formation tech : dernière séance', detail: '8 séances en 4 semaines' }
   ];
