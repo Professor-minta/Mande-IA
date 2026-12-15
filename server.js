@@ -93,7 +93,7 @@ setInterval(purgeOldRecords, 24 * 60 * 60 * 1000).unref();
 app.set('trust proxy', 1);
 app.use(helmet({ contentSecurityPolicy: false, crossOriginEmbedderPolicy: false, crossOriginOpenerPolicy: { policy: 'same-origin-allow-popups' } }));
 const SITE_ORIGINS = new Set(String(process.env.CORS_ORIGINS || 'https://mintaservices.com,https://www.mintaservices.com').split(',').map((o) => o.trim().replace(/\/+$/, '')).filter(Boolean));
-const CORS_PATHS = new Set(['/api/ai/stream', '/api/health', '/api/commandes/catalogue', '/api/parrainage']);
+const CORS_PATHS = new Set(['/api/ai/stream', '/api/health', '/api/commandes/catalogue', '/api/parrainage', '/api/demandes']);
 app.use((req, res, next) => {
   const origin = req.get('origin');
   if (!origin || !SITE_ORIGINS.has(origin) || !CORS_PATHS.has(req.path)) return next();
