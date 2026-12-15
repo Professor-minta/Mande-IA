@@ -557,7 +557,7 @@
     if (lignes > 0.5 && largeur > 700) {
       c.font = '600 11px ui-monospace, monospace';
       c.fillStyle = rgba(CYAN, 0.75 * lignes);
-      const statut = { idle: 'STATUT : VEILLE', connecting: 'STATUT : CONNEXION', live: parle ? 'STATUT : MANDE-IA PARLE' : 'STATUT : ÉCOUTE', working: 'STATUT : AGENTS AU TRAVAIL' }[etat] || 'STATUT : EN DIRECT';
+      const statut = { idle: 'STATUT : VEILLE', connecting: 'STATUT : CONNEXION', live: body.dataset.voice === 'ai' ? 'STATUT : MANDE-IA PARLE' : 'STATUT : ÉCOUTE', working: 'STATUT : AGENTS AU TRAVAIL' }[etat] || 'STATUT : EN DIRECT';
       c.fillText(statut, X + t * 0.36, Y + t * 0.2);
     } else if (f > 0.02 && f < 0.95 && largeur > 700) {
       c.font = '600 11px ui-monospace, monospace';
@@ -839,8 +839,8 @@
   function majEtat() {
     const etat = body.dataset.state || 'idle';
     const textes = { idle: 'En veille', connecting: 'Connexion…', live: 'En écoute', working: 'Agents au travail' };
-    const niveau = Number(window.sceneNiveau) || 0;
-    $('#im-etat').textContent = etat === 'live' && niveau > 0.08 ? 'Mande-IA parle' : textes[etat] || 'En direct';
+    const texte = etat === 'live' && body.dataset.voice === 'ai' ? 'Mande-IA parle' : textes[etat] || 'En direct';
+    if ($('#im-etat').textContent !== texte) $('#im-etat').textContent = texte;
     $('#im-etat').dataset.etat = etat;
     if (etat === 'idle' && actif && Date.now() - ECOUTE.reveil > 8000) {
       cible = 0;
@@ -922,15 +922,25 @@
   function ecrireTableau() {
     clearInterval(TAB.minuterie);
     TAB.n = 0;
+    TAB.reste = 0;
+    TAB.silence = 0;
     const cible = $('#im-tab-texte');
     TAB.minuterie = setInterval(() => {
-      TAB.n = Math.min(TAB.texte.length, TAB.n + (largeur < 700 ? 4 : 3));
+      const parle = body.dataset.voice === 'ai';
+      TAB.silence = parle ? 0 : TAB.silence + 0.05;
+      const vitesse = parle ? 15 : TAB.silence > 3 ? 60 : 9;
+      TAB.reste += vitesse * 0.05;
+      const pas = Math.floor(TAB.reste);
+      if (!pas) return;
+      TAB.reste -= pas;
+      TAB.n = Math.min(TAB.texte.length, TAB.n + pas);
       cible.textContent = TAB.texte.slice(0, TAB.n);
       if (cible.scrollHeight - cible.scrollTop - cible.clientHeight < 60) cible.scrollTop = cible.scrollHeight;
       cible.classList.toggle('is-ecrit', TAB.n < TAB.texte.length);
       if (TAB.n >= TAB.texte.length) clearInterval(TAB.minuterie);
-    }, 28);
+    }, 50);
   }
+
   document.addEventListener('scene:log', (ev) => {
     clearTimeout(TAB.cache);
     clearInterval(TAB.minuterie);
@@ -948,7 +958,7 @@
     TAB.texte = ev.detail.texte || '';
     ecrireTableau();
     clearTimeout(TAB.cache);
-    TAB.cache = setTimeout(() => { $('#im-tableau').hidden = true; }, 30000);
+    TAB.cache = setTimeout(() => { $('#im-tableau').hidden = true; }, 30000 + (TAB.texte.length / 15) * 1000);
   });
   let minuteriePreuve = 0;
   document.addEventListener('scene:preuve', (ev) => {
