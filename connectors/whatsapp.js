@@ -43,7 +43,7 @@ const MENU = [
     title: 'Minta Services',
     rows: [
       { id: 'createur', title: 'Qui a créé Mande-IA', description: 'Le Professeur Issa Minta et Minta Services' },
-      { id: 'academy', title: 'Rejoindre Minta Academy', description: 'Formation tech en direct sur Google Meet' },
+      { id: 'academy', title: 'Rejoindre Minta Academy', description: 'Formation tech en présentiel, le week-end' },
       { id: 'entrepreneuriat', title: 'Minta Entrepreneurship', description: 'Le programme pour les porteurs de projets' },
       { id: 'professeur', title: 'Rencontrer Pr Issa Minta', description: 'Écrire au Professeur sur WhatsApp' }
     ]
@@ -53,8 +53,8 @@ const ROWS = Object.fromEntries(MENU.flatMap((section) => section.rows).map((row
 
 const STATIC_REPLIES = {
   createur: '*Mande-IA* a été créé au Mali par le Professeur *Issa Minta*, professeur de technologie et fondateur de *Minta Services*.\n\nSon objectif : rendre l’intelligence artificielle accessible en bambara, en français et en anglais.\n\nEssayez aussi Mande-IA sur le web : https://ia.mintaservices.com\nLe code est ouvert : https://github.com/Professor-minta/Mande-IA',
-  academy: '*Minta Academy* est la formation tech de Minta Services, en direct sur Google Meet avec un formateur : 12 séances, du nom de domaine et du serveur jusqu’à l’intelligence artificielle sans internet. Du 11 au 28 janvier 2027, du lundi au jeudi de 18 h à 20 h. 75 000 FCFA, 50 000 FCFA pour les étudiants.\n\nProgramme et pré-inscription : https://mintaservices.com/academy/bamako',
-  formations: '*Les formations Minta Academy* ont lieu en direct sur Google Meet, avec le Professeur Issa Minta :\n\n• *Formation tech* : 12 séances du 11 au 28 janvier 2027, du lundi au jeudi de 18 h à 20 h. 75 000 FCFA, 50 000 FCFA pour les étudiants. https://mintaservices.com/academy/bamako\n• *Practical English* : 3 mois, Google Meet le samedi et le dimanche à 10 h. 15 000 FCFA par mois. https://mintaservices.com/academy/anglais\n\nAvant de t’inscrire, regarde nos vidéos gratuites sur WhatsApp et sur nos réseaux. Pour rejoindre la communauté ou t’inscrire : https://wa.me/22377295259',
+  academy: '*Minta Academy* est la formation tech de Minta Services, en présentiel avec un formateur : 8 séances de 3 heures, du nom de domaine et du serveur jusqu’à l’intelligence artificielle sans internet. Du samedi 9 au dimanche 31 janvier 2027, le samedi et le dimanche de 15 h à 18 h. Inscriptions jusqu’au 7 janvier, 15 places. 75 000 FCFA, 50 000 FCFA pour les étudiants. L’adresse de la salle est envoyée sur WhatsApp aux inscrits.\n\nProgramme et pré-inscription : https://mintaservices.com/academy/bamako',
+  formations: '*Les formations Minta Academy* ont lieu en présentiel, en salle avec le Professeur Issa Minta (adresse envoyée sur WhatsApp aux inscrits) :\n\n• *Formation tech* : 8 séances du 9 au 31 janvier 2027, le samedi et le dimanche de 15 h à 18 h. 75 000 FCFA, 50 000 FCFA pour les étudiants. https://mintaservices.com/academy/bamako\n• *Practical English* : 3 mois, du 9 janvier au 28 mars 2027, en salle le samedi et le dimanche à 10 h. 15 000 FCFA par mois. https://mintaservices.com/academy/anglais\n\nAvant de t’inscrire, regarde nos vidéos gratuites sur WhatsApp et sur nos réseaux. Pour rejoindre la communauté ou t’inscrire : https://wa.me/22377295259',
   entrepreneuriat: '*Minta Entrepreneurship* accompagne les entrepreneurs maliens et africains, de l’idée au premier client : incubation, outils numériques, intelligence artificielle et réseau.\n\nPrésentez votre projet : https://mintaservices.com/entrepreneuriat/\nE-mail : contact@mintaservices.com',
   professeur: 'Pour écrire directement au Professeur Issa Minta : https://wa.me/22377295259'
 };
