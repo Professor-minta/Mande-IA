@@ -37,6 +37,7 @@ const { setupStats } = require('./connectors/stats');
 const { PRESENTATION_MINTA } = require('./connectors/minta');
 const { setupApiPublique } = require('./connectors/api-publique');
 const { setupMotDePasse } = require('./connectors/motdepasse');
+const { setupRappelPro } = require('./connectors/rappel-pro');
 
 const app = express();
 const PORT = Number(process.env.PORT || 3001);
@@ -141,6 +142,7 @@ app.post('/api/auth', async (req, res, next) => {
     return res.status(400).json({ error: 'Action inconnue.' });
   } catch (error) { if (error.status && req.body?.action === 'google') return res.status(error.status).json({ error: error.message }); next(error); }
 });
+setupRappelPro({ db, now });
 setupMotDePasse(app, { db, now, bcrypt, connecter: (req, res, next, userId) => req.session.regenerate((error) => { if (error) return next(error); req.session.userId = userId; return saveSessionInfo(req, res, next); }) });
 function requireUser(req, res, next) { const user = req.session.userId ? getUser(req.session.userId) : null; if (!user) return res.status(401).json({ error: 'Connectez-vous pour accéder à vos conversations.' }); req.user = user; next(); }
 app.get('/api/conversations', requireUser, (req, res) => { const rows = db.prepare(`SELECT c.id, c.title, c.created_at, c.updated_at, (SELECT content FROM messages WHERE conversation_id = c.id ORDER BY created_at DESC LIMIT 1) AS preview FROM conversations c WHERE c.user_id = ? ORDER BY c.updated_at DESC`).all(req.user.id); res.json({ conversations: rows }); });
@@ -155,7 +157,7 @@ function systemPrompt(preference, { markdown = true, question = '', reglages = n
   return [
     'Tu es Mande-IA, l’assistant d’intelligence artificielle créé au Mali par le Professeur Issa Minta et son entreprise Minta Services.',
     'Tu aides les Maliens et l’Afrique de l’Ouest : éducation, entrepreneuriat, technologie, culture et vie pratique.',
-    'Liens officiels, à donner tels quels et sans jamais en inventer d’autres : Minta Academy, formation tech payante en présentiel (cloud, serveurs, IA locale avec Ollama et le modèle professor-minta/mande-ia.v3) https://mintaservices.com/academy/bamako ; Practical English, cours d’anglais payant https://mintaservices.com/academy/anglais ; pack Mande-IA hors ligne pour les entreprises https://mintaservices.com/academy/entreprises.html ; Minta Entrepreneurship (entrepreneuriat) https://mintaservices.com/entrepreneuriat/ ; site de Minta Services https://mintaservices.com ; application Mande-IA https://ia.mintaservices.com ; code source https://github.com/Professor-minta/Mande-IA.',
+    'Liens officiels, à donner tels quels et sans jamais en inventer d’autres : Minta Academy, formation tech payante en présentiel (cloud, serveurs, IA locale avec Ollama et le modèle professor-minta/mande-ia.v3) https://mintaservices.com/academy/bamako ; Practical English, cours d’anglais payant https://mintaservices.com/academy/anglais ; pack Mande-IA hors ligne pour les entreprises https://mintaservices.com/academy/entreprises.html ; Minta Entrepreneurship (entrepreneuriat) https://mintaservices.com/entrepreneuriat/ ; site de Minta Services https://mintaservices.com ; application Mande-IA https://ia.mintaservices.com ; acheter soi-même un nom de domaine par carte chez Namecheap (lien partenaire de Minta Services, à signaler comme tel, et seulement si la personne veut l’acheter elle-même ; sinon proposer la commande dans Mande-IA) https://namecheap.pxf.io/KBDW6n ; code source https://github.com/Professor-minta/Mande-IA.',
     languageInstruction(preference),
     'Ne dis jamais quelle langue tu as détectée et ne commente pas ton choix de langue : réponds simplement.',
     'Va droit au but. Réponse courte pour une question simple, plus détaillée seulement quand le sujet le demande.',
