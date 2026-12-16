@@ -452,16 +452,38 @@ function handleDriveReturn() {
   setStatus(messages[result] || '', { timeout: 8000 });
 }
 
-function openAuth() {
+const VUES_AUTH = {
+  connexion: { titre: 'Se connecter', intro: 'Content de vous revoir.', bouton: 'Continuer', mdp: 'Mot de passe', auto: 'current-password' },
+  inscription: { titre: 'Créer un compte', intro: 'Gratuit. Gardez vos discussions et vos sites sur tous vos appareils.', bouton: 'Créer mon compte', mdp: 'Mot de passe', auto: 'new-password' },
+  oubli: { titre: 'Mot de passe oublié', intro: 'Entrez votre e-mail : nous vous envoyons un lien pour choisir un nouveau mot de passe.', bouton: 'Envoyer le lien', mdp: '', auto: 'off' },
+  nouveau: { titre: 'Nouveau mot de passe', intro: 'Choisissez votre nouveau mot de passe.', bouton: 'Enregistrer et me connecter', mdp: 'Nouveau mot de passe', auto: 'new-password' }
+};
+function vueAuth(vue) {
+  const v = VUES_AUTH[vue] || VUES_AUTH.connexion;
+  const form = $('#auth-form');
+  form.dataset.vue = vue;
+  $('#auth-title').textContent = v.titre;
+  $('#account-state').textContent = v.intro;
+  $('#auth-submit').textContent = v.bouton;
+  $('#password-label').textContent = v.mdp;
+  $('#password').autocomplete = v.auto;
   $('#auth-error').textContent = '';
+  $('#auth-ok').textContent = '';
+  $('#auth-submit').disabled = false;
+  $('#google-zone').hidden = Boolean(state.user) || !state.googleClientId || vue === 'oubli' || vue === 'nouveau';
+  if (!$('#google-zone').hidden) renderGoogleButton();
+}
+function openAuth(vue = 'connexion') {
+  if (typeof vue !== 'string') vue = 'connexion';
   $('#email').value = state.user?.email || '';
   $('#password').value = '';
-  const signedIn = Boolean(state.user);
-  $('#auth-title').textContent = signedIn ? 'Mon compte' : 'Gardez vos conversations';
-  $('#account-state').textContent = signedIn ? `Connecté avec ${state.user.email}.` : 'Créez un compte gratuit ou connectez-vous. Vous pouvez aussi continuer sans compte.';
+  const signedIn = Boolean(state.user) && vue !== 'nouveau';
   $('#auth-form').hidden = signedIn;
-  $('#google-zone').hidden = signedIn || !state.googleClientId;
-  if (!signedIn && state.googleClientId) renderGoogleButton();
+  if (signedIn) {
+    $('#auth-title').textContent = 'Mon compte';
+    $('#account-state').textContent = `Connecté avec ${state.user.email}.`;
+    $('#google-zone').hidden = true;
+  } else vueAuth(vue);
   $('#logout').hidden = !signedIn;
   $('#delete-zone').hidden = !signedIn;
   const passwordless = signedIn && state.user.hasPassword === false;
@@ -473,21 +495,67 @@ function openAuth() {
   $('#delete-account-open').hidden = false;
   $('#delete-password').value = '';
   $('#delete-error').textContent = '';
-  $('#auth-dialog').showModal();
+  if (!$('#auth-dialog').open) $('#auth-dialog').showModal();
+  if (!signedIn) setTimeout(() => (vue === 'inscription' ? $('#auth-name') : vue === 'nouveau' ? $('#password') : $('#email')).focus(), 50);
 }
-async function submitAuth(action) {
+async function apresConnexion(message) {
+  $('#auth-dialog').close();
+  renderUsage();
+  await loadConversations();
+  loadSites().catch(() => {});
+  setStatus(message, { timeout: 4000 });
+}
+async function submitAuth() {
+  const vue = $('#auth-form').dataset.vue || 'connexion';
   const email = $('#email').value.trim();
   const password = $('#password').value;
-  if (!email || !password) { $('#auth-error').textContent = 'Entrez votre adresse e-mail et votre mot de passe.'; return; }
+  const erreur = (texte) => { $('#auth-error').textContent = texte; };
+  erreur(''); $('#auth-ok').textContent = '';
+  if (vue === 'inscription' && $('#auth-name').value.trim().length < 2) return erreur('Entrez votre nom complet.');
+  if (vue !== 'nouveau' && !email) return erreur('Entrez votre adresse e-mail.');
+  if (vue !== 'oubli' && !password) return erreur('Entrez votre mot de passe.');
+  if ((vue === 'inscription' || vue === 'nouveau') && password.length < 8) return erreur('Le mot de passe doit avoir au moins 8 caractères.');
+  const bouton = $('#auth-submit');
+  bouton.disabled = true;
   try {
-    const data = await postJSON('/api/auth', { action, email, password, ref: savedRef() });
+    if (vue === 'oubli') {
+      const data = await postJSON('/api/auth/oubli', { email });
+      $('#auth-ok').textContent = data.message;
+      return;
+    }
+    if (vue === 'nouveau') {
+      const data = await postJSON('/api/auth/reinitialiser', { token: state.jetonReset, password });
+      state.jetonReset = null;
+      state.user = data.user; state.usage = data.usage;
+      await apresConnexion('Mot de passe changé. Vous êtes connecté.');
+      return;
+    }
+    const corps = vue === 'inscription'
+      ? { action: 'register', email, password, name: $('#auth-name').value.trim(), phone: $('#auth-phone').value.trim(), ref: savedRef() }
+      : { action: 'login', email, password, ref: savedRef() };
+    const data = await postJSON('/api/auth', corps);
     state.user = data.user; state.usage = data.usage;
-    $('#auth-dialog').close();
-    renderUsage();
-    await loadConversations();
-    loadSites().catch(() => {});
-    setStatus(action === 'register' ? 'Compte créé. Vos discussions sont maintenant sauvegardées.' : 'Vous êtes connecté.', { timeout: 4000 });
-  } catch (error) { $('#auth-error').textContent = error.message; }
+    await apresConnexion(vue === 'inscription' ? 'Compte créé. Vos discussions sont maintenant sauvegardées.' : 'Vous êtes connecté.');
+  } catch (error) {
+    erreur(error.message);
+    const code = error.payload?.code;
+    if (code === 'existe' || code === 'inconnu') {
+      const cible = code === 'existe' ? 'connexion' : 'inscription';
+      const lien = Object.assign(document.createElement('button'), { type: 'button', className: 'lien', textContent: code === 'existe' ? 'Se connecter' : 'Créer un compte' });
+      lien.onclick = () => { const mail = $('#email').value; vueAuth(cible); $('#email').value = mail; };
+      $('#auth-error').append(' ', lien);
+    }
+  } finally { bouton.disabled = false; }
+}
+function handleResetLink() {
+  const params = new URLSearchParams(location.search);
+  const jeton = params.get('reinitialiser');
+  if (!jeton) return false;
+  params.delete('reinitialiser');
+  history.replaceState(null, '', location.pathname + (params.toString() ? `?${params}` : ''));
+  state.jetonReset = jeton;
+  openAuth('nouveau');
+  return true;
 }
 async function logout() {
   await postJSON('/api/auth', { action: 'logout' });
@@ -1687,8 +1755,14 @@ $('#open-history').onclick = () => setMenu(!document.body.classList.contains('me
 $('#new-chat').onclick = newConversation;
 $('#history-new').onclick = newConversation;
 $('#close-auth').onclick = () => $('#auth-dialog').close();
-$('#auth-form').addEventListener('submit', (event) => { event.preventDefault(); submitAuth('login'); });
-$('#register').onclick = () => submitAuth('register');
+$('#auth-form').addEventListener('submit', (event) => { event.preventDefault(); submitAuth(); });
+$('#auth-forgot').onclick = () => { const mail = $('#email').value; vueAuth('oubli'); $('#email').value = mail; $('#email').focus(); };
+$$('[data-vue-lien]').forEach((b) => { b.onclick = () => { const mail = $('#email').value; vueAuth(b.dataset.vueLien); $('#email').value = mail; }; });
+$('#top-login').onclick = () => openAuth('connexion');
+$('#top-signup').onclick = () => openAuth('inscription');
+$('#side-login').onclick = () => { setMenu(false); openAuth('connexion'); };
+$('#side-signup').onclick = () => { setMenu(false); openAuth('inscription'); };
+$('#side-guest-settings').onclick = (event) => { event.stopPropagation(); toggleAccountMenu(true, 'side'); };
 $('#logout').onclick = () => logout().catch((error) => setStatus(error.message, { timeout: 5000 }));
 $('#delete-account-open').onclick = () => { $('#delete-account-open').hidden = true; $('#delete-form').hidden = false; $('#delete-password').focus(); };
 $('#delete-form').addEventListener('submit', (event) => { event.preventDefault(); deleteAccount(); });
@@ -1711,7 +1785,6 @@ function choisirLangue(langue) {
 }
 $('#language-select').onchange = (event) => { choisirLangue(event.target.value); };
 $$('.langue').forEach((b) => { b.addEventListener('click', () => { choisirLangue(b.dataset.lang); $('#prompt').focus(); }); });
-$('#start-chat').addEventListener('click', () => { $('#prompt').focus(); });
 marquerLangue();
 $('#voice-toggle').onchange = (event) => { preferences.voice = event.target.checked; store.set('mande-voice', String(preferences.voice)); };
 $('#share-app').onclick = shareApp;
@@ -1837,9 +1910,8 @@ function renderAccount() {
   $('#am-pro').hidden = pro;
   document.body.classList.toggle('is-pro', pro);
   if (state.modelesPro !== pro) { state.modelesPro = pro; loadModeles(); }
-  const hello = $('#bonjour');
-  hello.hidden = !state.user;
-  hello.textContent = state.user ? `Par où commençons-nous, ${name.split(' ')[0]} ?` : '';
+  document.body.classList.toggle('is-guest', !state.user);
+  $('#titre-accueil').textContent = state.user ? `Par où commençons-nous, ${name.split(' ')[0]} ?` : 'Par où commençons-nous ?';
 }
 
 function toggleAccountMenu(open, from = 'top') {
@@ -1882,8 +1954,8 @@ function setComposeMode(mode, { focus = true } = {}) {
   document.body.classList.toggle('mode-site', site);
   const choisi = modeleChoisi();
   const agent = state.modele.startsWith('agent:');
-  $('#mode-label').textContent = site ? 'Design · Créateur de sites' : `${agent ? 'Agent' : 'Discussion'} · ${choisi ? choisi.nom.replace(/^Agent /, '') : 'Mande-IA v3'}`;
-  $('#mode-icon use').setAttribute('href', site ? '#i-globe' : agent ? '#i-bot' : '#i-chat');
+  $('#mode-label').textContent = site ? 'Site web' : choisi ? choisi.nom.replace(/^Agent /, '') : 'm-v3';
+  $('#mode-chip').classList.toggle('is-agent', !site && agent);
   $('#mode-chip').classList.toggle('is-pro', !site && Boolean(choisi?.pro));
   $$('#mode-menu [data-mode]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.mode === state.composeMode && (b.dataset.mode === 'site' || !b.dataset.modele || b.dataset.modele === state.modele))));
   renderSiteTarget();
@@ -1912,35 +1984,44 @@ function choisirModele(modele) {
   store.set('mande-modele', modele.id);
   setComposeMode('chat');
 }
+function optionModele(modele) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.setAttribute('role', 'menuitemradio');
+  button.dataset.mode = modele.mode === 'site' ? 'site' : 'chat';
+  if (modele.mode !== 'site') button.dataset.modele = modele.id;
+  button.className = 'mode-option';
+  const text = document.createElement('span');
+  const name = Object.assign(document.createElement('strong'), { textContent: modele.nom });
+  if (modele.pro) name.append(Object.assign(document.createElement('em'), { className: 'badge-pro', textContent: 'Pro' }));
+  text.append(name, Object.assign(document.createElement('small'), { textContent: modele.detail }));
+  const check = icon('check');
+  check.classList.add('mode-check');
+  button.append(text, check);
+  button.onclick = (event) => { event.stopPropagation(); choisirModele(modele); };
+  return button;
+}
 function renderModeMenu() {
   const menu = $('#mode-menu');
   if (!state.modeles) return;
-  const parts = [Object.assign(document.createElement('p'), { className: 'mode-menu-title', textContent: 'L’IA qui construit votre projet' })];
+  const principaux = [];
+  const autres = [];
   state.modeles.forEach((section) => {
-    const head = document.createElement('div');
-    head.className = 'mode-section';
-    head.append(Object.assign(document.createElement('strong'), { textContent: section.titre }), Object.assign(document.createElement('small'), { textContent: section.description }));
-    parts.push(head);
-    section.modeles.forEach((modele) => {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.setAttribute('role', 'menuitemradio');
-      button.dataset.mode = modele.mode === 'site' ? 'site' : 'chat';
-      if (modele.mode !== 'site') button.dataset.modele = modele.id;
-      button.className = 'mode-option';
-      const text = document.createElement('span');
-      const name = Object.assign(document.createElement('strong'), { textContent: modele.nom });
-      if (modele.pro) name.append(Object.assign(document.createElement('em'), { className: 'badge-pro', textContent: '⚡ Pro' }));
-      if (modele.defaut) name.append(Object.assign(document.createElement('em'), { className: 'badge-defaut', textContent: 'par défaut' }));
-      text.append(name, Object.assign(document.createElement('small'), { textContent: modele.detail }));
-      const check = icon('check');
-      check.classList.add('mode-check');
-      button.append(text, check);
-      button.onclick = () => choisirModele(modele);
-      parts.push(button);
-    });
+    if (section.id === 'discussion') principaux.push(...section.modeles.map(optionModele));
+    else {
+      if (!section.plus) autres.push(Object.assign(document.createElement('p'), { className: 'mode-menu-title', textContent: section.titre }));
+      autres.push(...section.modeles.map(optionModele));
+    }
   });
-  menu.replaceChildren(...parts);
+  const plus = document.createElement('button');
+  plus.type = 'button';
+  plus.className = 'mode-plus';
+  plus.setAttribute('aria-expanded', 'false');
+  plus.append(Object.assign(document.createElement('span'), { textContent: 'Plus de modèles' }), icon('chevron'));
+  const tiroir = Object.assign(document.createElement('div'), { className: 'mode-tiroir', hidden: true });
+  tiroir.append(...autres);
+  plus.onclick = (event) => { event.stopPropagation(); tiroir.hidden = !tiroir.hidden; plus.setAttribute('aria-expanded', String(!tiroir.hidden)); };
+  menu.replaceChildren(...principaux, plus, tiroir);
   setComposeMode(state.composeMode, { focus: false });
 }
 async function loadModeles() {
@@ -1954,6 +2035,7 @@ async function loadModeles() {
 }
 function toggleModeMenu(open) {
   $('#mode-menu').hidden = !open;
+  if (open) { const choisi = modeleChoisi(); const dansPlus = state.composeMode === 'site' || (choisi && !(state.modeles?.[0]?.modeles || []).some((m) => m.id === choisi.id)); const tiroir = $('#mode-menu .mode-tiroir'); if (tiroir) { tiroir.hidden = !dansPlus; $('#mode-menu .mode-plus').setAttribute('aria-expanded', String(dansPlus)); } }
   $('#mode-chip').setAttribute('aria-expanded', String(open));
 }
 
@@ -2352,5 +2434,5 @@ checkHealth().catch(() => {});
 loadNews().catch(() => {});
 handleLaunchAction().catch(() => {});
 setupInstall().catch(() => {});
-checkAuth().then(() => { loadSites().catch(() => {}); handleModeParam(); if (new URLSearchParams(location.search).get('connexion') !== null) { history.replaceState(null, '', location.pathname); if (!state.user) openAuth(); } }).then(handlePaymentReturn).then(handleDriveReturn).catch(() => setStatus('Impossible de joindre le serveur. Vérifiez votre connexion, puis rechargez la page.'));
+checkAuth().then(() => { loadSites().catch(() => {}); handleModeParam(); if (handleResetLink()) return; const params = new URLSearchParams(location.search); const vue = params.has('inscription') ? 'inscription' : params.has('connexion') ? 'connexion' : null; if (vue) { history.replaceState(null, '', location.pathname); if (!state.user) openAuth(vue); } }).then(handlePaymentReturn).then(handleDriveReturn).catch(() => setStatus('Impossible de joindre le serveur. Vérifiez votre connexion, puis rechargez la page.'));
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/service-worker.js').catch(() => {});
