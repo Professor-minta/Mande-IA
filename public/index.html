@@ -13,7 +13,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&display=swap">
-    <link rel="stylesheet" href="/style.css?v=37">
+    <link rel="stylesheet" href="/style.css?v=38">
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -122,6 +122,13 @@
         <a class="side-item side-link" href="/api"><svg><use href="#i-code"/></svg><span>API développeurs</span></a>
         <p class="side-label">Discussions</p>
         <div class="side-chats" id="side-chats"></div>
+        <div class="side-guest guest-only" id="side-guest">
+          <strong>Des réponses faites pour vous</strong>
+          <small>Connectez-vous pour garder vos discussions et vos sites.</small>
+          <button class="pill-button is-small is-wide" id="side-login" type="button">Se connecter</button>
+          <button class="pill-button is-small is-wide is-ghost" id="side-signup" type="button">Créer un compte</button>
+          <button class="side-guest-settings" id="side-guest-settings" type="button"><svg><use href="#i-gear"/></svg>Langue et apparence</button>
+        </div>
         <button class="rail-account account-card" id="account-card" type="button" aria-haspopup="menu" aria-controls="account-menu">
           <span class="avatar-initials" data-avatar>?</span>
           <span class="account-text"><strong class="account-label">Invité</strong><small class="account-mail">Se connecter</small><span class="plan-badge" data-plan>Plan gratuit</span></span>
@@ -145,59 +152,25 @@
           </a>
           <div class="topbar-actions">
             <button class="icon-button" id="new-chat" aria-label="Nouvelle discussion" hidden><svg><use href="#i-edit"/></svg></button>
+            <button class="pill-button is-ghost is-small guest-only" id="top-login" type="button">Se connecter</button>
+            <button class="pill-button is-small guest-only top-signup" id="top-signup" type="button">Créer un compte</button>
             <button class="account-pill" id="account-pill" type="button" aria-haspopup="menu" aria-controls="account-menu"><span class="avatar-initials" data-avatar>?</span><span class="account-first" id="account-first">Se connecter</span><svg><use href="#i-down"/></svg></button>
           </div>
         </header>
 
         <main class="view" id="view-home" data-view-name="home">
           <section class="hero hero-accueil" id="welcome">
-            <div class="scene">
-              <svg class="scene-art" viewBox="0 0 400 230" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-                <defs>
-                  <linearGradient id="ciel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1e0f06"/><stop offset=".4" stop-color="#6e2d0c"/><stop offset=".72" stop-color="#d8691a"/><stop offset=".9" stop-color="#f4a640"/></linearGradient>
-                  <radialGradient id="soleil" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffe7a3"/><stop offset=".35" stop-color="#ffc552" stop-opacity=".95"/><stop offset="1" stop-color="#ff9a2a" stop-opacity="0"/></radialGradient>
-                </defs>
-                <rect width="400" height="230" fill="url(#ciel)"/>
-                <circle cx="212" cy="176" r="78" fill="url(#soleil)" opacity=".9"/>
-                <circle cx="212" cy="176" r="26" fill="#ffd877"/>
-                <path d="M0 186c50-8 110-9 170-5s140 3 230-7v56H0z" fill="#5a260b" opacity=".75"/>
-                <g fill="#160b05">
-                  <path d="M118 200v-34h188v34z"/>
-                  <path d="M124 168v-7q3-5 6 0v7z"/><path d="M133 168v-7q3-5 6 0v7z"/><path d="M142 168v-7q3-5 6 0v7z"/><path d="M151 168v-7q3-5 6 0v7z"/><path d="M160 168v-7q3-5 6 0v7z"/><path d="M169 168v-7q3-5 6 0v7z"/><path d="M178 168v-7q3-5 6 0v7z"/><path d="M187 168v-7q3-5 6 0v7z"/><path d="M196 168v-7q3-5 6 0v7z"/><path d="M205 168v-7q3-5 6 0v7z"/><path d="M214 168v-7q3-5 6 0v7z"/><path d="M223 168v-7q3-5 6 0v7z"/><path d="M232 168v-7q3-5 6 0v7z"/><path d="M241 168v-7q3-5 6 0v7z"/><path d="M250 168v-7q3-5 6 0v7z"/><path d="M259 168v-7q3-5 6 0v7z"/><path d="M268 168v-7q3-5 6 0v7z"/><path d="M277 168v-7q3-5 6 0v7z"/><path d="M286 168v-7q3-5 6 0v7z"/><path d="M295 168v-7q3-5 6 0v7z"/>
-                  <path d="M140.0 168L143.8 148Q150 132 156.2 148L160.0 168z"/><ellipse cx="150" cy="131" rx="2.6" ry="4.0"/><path d="M137.0 156h26.0" stroke="#160b05" stroke-width="1.6"/><path d="M137.6 165h24.7" stroke="#160b05" stroke-width="1.6"/><path d="M138.3 174h23.5" stroke="#160b05" stroke-width="1.6"/><path d="M138.9 183h22.2" stroke="#160b05" stroke-width="1.6"/><path d="M139.5 192h20.9" stroke="#160b05" stroke-width="1.6"/><path d="M169.0 168L173.18 140Q180 124 186.82 140L191.0 168z"/><ellipse cx="180" cy="123" rx="2.9" ry="4.4"/><path d="M166.0 148h28.0" stroke="#160b05" stroke-width="1.6"/><path d="M166.7 157h26.6" stroke="#160b05" stroke-width="1.6"/><path d="M167.4 166h25.2" stroke="#160b05" stroke-width="1.6"/><path d="M168.1 175h23.8" stroke="#160b05" stroke-width="1.6"/><path d="M168.8 184h22.4" stroke="#160b05" stroke-width="1.6"/><path d="M197.0 168L202.7 122Q212 106 221.3 122L227.0 168z"/><ellipse cx="212" cy="105" rx="3.9" ry="6.0"/><path d="M194.0 130h36.0" stroke="#160b05" stroke-width="1.6"/><path d="M194.9 139h34.1" stroke="#160b05" stroke-width="1.6"/><path d="M195.9 148h32.2" stroke="#160b05" stroke-width="1.6"/><path d="M196.8 157h30.3" stroke="#160b05" stroke-width="1.6"/><path d="M197.8 166h28.4" stroke="#160b05" stroke-width="1.6"/><path d="M233.0 168L237.18 140Q244 124 250.82 140L255.0 168z"/><ellipse cx="244" cy="123" rx="2.9" ry="4.4"/><path d="M230.0 148h28.0" stroke="#160b05" stroke-width="1.6"/><path d="M230.7 157h26.6" stroke="#160b05" stroke-width="1.6"/><path d="M231.4 166h25.2" stroke="#160b05" stroke-width="1.6"/><path d="M232.1 175h23.8" stroke="#160b05" stroke-width="1.6"/><path d="M232.8 184h22.4" stroke="#160b05" stroke-width="1.6"/><path d="M264.0 168L267.8 148Q274 132 280.2 148L284.0 168z"/><ellipse cx="274" cy="131" rx="2.6" ry="4.0"/><path d="M261.0 156h26.0" stroke="#160b05" stroke-width="1.6"/><path d="M261.6 165h24.7" stroke="#160b05" stroke-width="1.6"/><path d="M262.3 174h23.5" stroke="#160b05" stroke-width="1.6"/><path d="M262.9 183h22.2" stroke="#160b05" stroke-width="1.6"/><path d="M263.5 192h20.9" stroke="#160b05" stroke-width="1.6"/>
-                  <path d="M196 200v-16a16 16 0 0 1 32 0v16z" fill="#2b140a"/>
-                  <path d="M34 200c3-22 4-44 5-62h24c1 18 2 40 6 62z"/>
-                  <path d="M43 140c-6-12-16-18-28-20M47 139c-3-14-2-26 2-36M55 139c4-14 10-22 20-26M59 141c10-6 20-8 30-6M50 139c0-10-4-18-10-22" stroke="#160b05" stroke-width="5" stroke-linecap="round" fill="none"/>
-                  <path d="M15 120c-4-2-8-1-10 2M49 103c1-5 4-8 8-8M75 113c3-4 7-5 10-3M89 135c4-2 8 0 9 3" stroke="#160b05" stroke-width="3" stroke-linecap="round" fill="none"/>
-                  <path d="M338 200c2-16 2-30 0-42l4-1c2 12 3 26 2 43z"/>
-                  <path d="M296 156c14-10 40-14 66-12 14 1 24 5 28 10-20 4-44 6-66 6-12 0-22-1-28-4z"/>
-                  <path d="M0 198h400v32H0z"/>
-                  <path d="M86 70l5 3 5-3M104 60l4 2 4-2M302 82l4 2 4-2" stroke="#160b05" stroke-width="1.6" fill="none" stroke-linecap="round"/>
-                </g>
-              </svg>
-              <div class="orb" aria-hidden="true">
-                <span class="orb-ring"></span>
-                <span class="orb-bars"><i style="--h:.34"></i><i style="--h:.56"></i><i style="--h:.78"></i><i style="--h:1"></i><i style="--h:.78"></i><i style="--h:.56"></i><i style="--h:.34"></i></span>
-              </div>
+            <div class="orb" aria-hidden="true">
+              <span class="orb-ring"></span>
+              <span class="orb-bars"><i style="--h:.34"></i><i style="--h:.56"></i><i style="--h:.78"></i><i style="--h:1"></i><i style="--h:.78"></i><i style="--h:.56"></i><i style="--h:.34"></i></span>
             </div>
-            <h1 class="titre-accueil">Mande-<span>IA</span></h1>
-            <p class="bonjour" id="bonjour" hidden></p>
-            <p class="sous-titre">Votre assistant intelligent, fait au Mali</p>
-            <p class="lede">I ni ce&nbsp;! Posez vos questions en bambara, en français ou en anglais.</p>
+            <h1 class="titre-accueil" id="titre-accueil">Par où commençons-nous&nbsp;?</h1>
+            <p class="sous-titre">Bambara, français ou anglais&nbsp;: posez votre question.</p>
             <div class="langues" role="group" aria-label="Langue des réponses">
-              <button class="langue" type="button" data-lang="bm"><svg viewBox="0 0 30 20" aria-hidden="true"><path fill="#14b53a" d="M0 0h10v20H0z"/><path fill="#fcd116" d="M10 0h10v20H10z"/><path fill="#ce1126" d="M20 0h10v20H20z"/></svg><span>Parle<b>Bambara</b></span></button>
-              <button class="langue" type="button" data-lang="fr"><svg viewBox="0 0 30 20" aria-hidden="true"><path fill="#0055a4" d="M0 0h10v20H0z"/><path fill="#fff" d="M10 0h10v20H10z"/><path fill="#ef4135" d="M20 0h10v20H20z"/></svg><span>Parle<b>Français</b></span></button>
-              <button class="langue" type="button" data-lang="en"><svg viewBox="0 0 30 20" aria-hidden="true"><path fill="#012169" d="M0 0h30v20H0z"/><path stroke="#fff" stroke-width="4" d="M0 0l30 20M30 0L0 20"/><path stroke="#c8102e" stroke-width="1.6" d="M0 0l30 20M30 0L0 20"/><path stroke="#fff" stroke-width="6" d="M15 0v20M0 10h30"/><path stroke="#c8102e" stroke-width="3.4" d="M15 0v20M0 10h30"/></svg><span>Speak<b>English</b></span></button>
+              <button class="langue" type="button" data-lang="bm"><svg viewBox="0 0 30 20" aria-hidden="true"><path fill="#14b53a" d="M0 0h10v20H0z"/><path fill="#fcd116" d="M10 0h10v20H10z"/><path fill="#ce1126" d="M20 0h10v20H20z"/></svg><b>Bambara</b></button>
+              <button class="langue" type="button" data-lang="fr"><svg viewBox="0 0 30 20" aria-hidden="true"><path fill="#0055a4" d="M0 0h10v20H0z"/><path fill="#fff" d="M10 0h10v20H10z"/><path fill="#ef4135" d="M20 0h10v20H20z"/></svg><b>Français</b></button>
+              <button class="langue" type="button" data-lang="en"><svg viewBox="0 0 30 20" aria-hidden="true"><path fill="#012169" d="M0 0h30v20H0z"/><path stroke="#fff" stroke-width="4" d="M0 0l30 20M30 0L0 20"/><path stroke="#c8102e" stroke-width="1.6" d="M0 0l30 20M30 0L0 20"/><path stroke="#fff" stroke-width="6" d="M15 0v20M0 10h30"/><path stroke="#c8102e" stroke-width="3.4" d="M15 0v20M0 10h30"/></svg><b>English</b></button>
             </div>
-            <div class="atouts">
-              <button class="atout" type="button" data-prompt="Que peux-tu faire pour moi ? Donne-moi cinq exemples concrets pour ma vie de tous les jours au Mali."><span class="atout-ico"><svg><use href="#i-sparkle"/></svg></span><span><strong>Réponses intelligentes</strong><small>Études, travail, voyages, entrepreneuriat</small></span><svg class="chevron"><use href="#i-chevron"/></svg></button>
-              <button class="atout" type="button" data-prompt="Donne-moi des conseils simples et concrets pour mieux réussir mes études."><span class="atout-ico"><svg><use href="#i-school"/></svg></span><span><strong>Aide aux études</strong><small>Cours, résumés, explications simples</small></span><svg class="chevron"><use href="#i-chevron"/></svg></button>
-              <button class="atout" type="button" data-prompt="Explique-moi comment créer mon premier site web, étape par étape, pour un débutant au Mali."><span class="atout-ico"><svg><use href="#i-code"/></svg></span><span><strong>Programmation et technologies</strong><small>Sites web, serveurs, IA, Linux</small></span><svg class="chevron"><use href="#i-chevron"/></svg></button>
-              <button class="atout" type="button" data-prompt="Quelles sont les opportunités pour les jeunes au Mali, dans le numérique, l'agriculture et le commerce ?"><span class="atout-ico"><svg><use href="#i-chart"/></svg></span><span><strong>Opportunités au Mali</strong><small>Business, formation, projets</small></span><svg class="chevron"><use href="#i-chevron"/></svg></button>
-            </div>
-            <button class="cta-accueil" type="button" id="start-chat"><svg><use href="#i-chat"/></svg><span>Commencer une conversation</span><svg class="cta-fleche" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
-            <a class="produit" href="https://mintaservices.com" target="_blank" rel="noopener"><small>Un produit de</small><span><img src="/icons/minta-services.webp" alt="" width="40" height="40"><b>MINTA SERVICES</b></span><small>Technologie · Formation · IA · Afrique</small></a>
-            <div class="bande-motif" aria-hidden="true"></div>
           </section>
           <section class="messages" id="messages" aria-live="polite" aria-label="Discussion"></section>
         </main>
@@ -357,30 +330,31 @@
             <button class="icon-button is-small" id="attachment-remove" type="button" aria-label="Retirer le fichier"><svg><use href="#i-close"/></svg></button>
           </div>
           <div class="mode-row" id="mode-row">
-            <button class="mode-chip" id="mode-chip" type="button" aria-haspopup="menu" aria-controls="mode-menu" aria-expanded="false"><svg id="mode-icon"><use href="#i-chat"/></svg><span id="mode-label">Discussion · Mande-IA</span><svg class="mode-caret"><use href="#i-down"/></svg></button>
             <span class="site-target" id="site-target" hidden><svg><use href="#i-globe"/></svg><span>Modifier <b id="site-target-name"></b></span><button class="site-target-clear" id="site-target-clear" type="button" aria-label="Créer un autre site"><svg><use href="#i-close"/></svg></button></span>
-            <div class="mode-menu" id="mode-menu" role="menu" hidden>
-              <p class="mode-menu-title">Que voulez-vous faire ?</p>
-              <button type="button" role="menuitemradio" data-mode="chat"><svg><use href="#i-chat"/></svg><span><strong>Discussion</strong><small>Posez vos questions en bambara, français ou anglais</small></span><svg class="mode-check"><use href="#i-check"/></svg></button>
-              <button type="button" role="menuitemradio" data-mode="site"><svg><use href="#i-globe"/></svg><span><strong>Créer un site</strong><small>Mande-IA écrit et publie votre site web</small></span><svg class="mode-check"><use href="#i-check"/></svg></button>
-            </div>
           </div>
           <form class="input-row" id="composer" autocomplete="off">
             <div class="composer">
-              <button class="bar-button" id="attach-button" type="button" aria-label="Ajouter une photo ou un PDF" title="Ajouter une photo ou un PDF"><svg><use href="#i-plus"/></svg></button>
               <textarea id="prompt" rows="1" placeholder="Écrivez ici…" aria-label="Votre message" enterkeyhint="send"></textarea>
               <div class="recording" id="recording" hidden>
                 <span class="mini-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
                 <span class="recording-time" id="recording-time">0:01</span>
               </div>
-              <button class="bar-button" id="dictate-button" type="button" aria-label="Dicter votre message" title="Dicter votre message"><svg><use href="#i-mic"/></svg></button>
-              <button class="bar-button" id="camera-button" type="button" aria-label="Prendre une photo" title="Prendre une photo"><svg><use href="#i-camera"/></svg></button>
+              <div class="composer-tools">
+                <button class="bar-button" id="attach-button" type="button" aria-label="Ajouter une photo ou un PDF" title="Ajouter une photo ou un PDF"><svg><use href="#i-plus"/></svg></button>
+                <button class="bar-button" id="camera-button" type="button" aria-label="Prendre une photo" title="Prendre une photo"><svg><use href="#i-camera"/></svg></button>
+                <span class="tools-space"></span>
+                <div class="model-pick">
+                  <button class="mode-chip" id="mode-chip" type="button" aria-haspopup="menu" aria-controls="mode-menu" aria-expanded="false" title="Choisir le modèle"><span id="mode-label">m-v3</span><svg class="mode-caret"><use href="#i-down"/></svg></button>
+                  <div class="mode-menu" id="mode-menu" role="menu" hidden></div>
+                </div>
+                <button class="bar-button" id="dictate-button" type="button" aria-label="Dicter votre message" title="Dicter votre message"><svg><use href="#i-mic"/></svg></button>
+                <button class="round-action" id="round-action" type="submit" data-state="live" aria-label="Appeler Mande-IA en direct" title="Appeler Mande-IA en direct">
+                  <span class="live-icon" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+                  <svg class="icon-send"><use href="#i-send"/></svg>
+                  <svg class="icon-stop"><use href="#i-stop"/></svg>
+                </button>
+              </div>
             </div>
-            <button class="round-action" id="round-action" type="submit" data-state="live" aria-label="Appeler Mande-IA en direct" title="Appeler Mande-IA en direct">
-              <span class="live-icon" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
-              <svg class="icon-send"><use href="#i-send"/></svg>
-              <svg class="icon-stop"><use href="#i-stop"/></svg>
-            </button>
           </form>
           <div class="quick-chips" id="quick-chips">
             <button class="quick-chip" type="button" data-quick="site"><svg><use href="#i-globe"/></svg>Créer un site</button>
@@ -432,19 +406,23 @@
 
     <dialog class="sheet" id="auth-dialog" aria-labelledby="auth-title">
       <button class="icon-button sheet-close" id="close-auth" aria-label="Fermer"><svg><use href="#i-close"/></svg></button>
-      <h2 id="auth-title">Gardez vos conversations</h2>
-      <p class="sheet-intro" id="account-state">Créez un compte gratuit ou connectez-vous. Vous pouvez aussi continuer sans compte.</p>
+      <h2 id="auth-title">Se connecter</h2>
+      <p class="sheet-intro" id="account-state">Content de vous revoir.</p>
       <div class="google-zone" id="google-zone" hidden>
         <div class="google-button" id="google-button"></div>
-        <p class="divider"><span>ou avec votre e-mail</span></p>
+        <p class="divider"><span>ou</span></p>
       </div>
-      <form class="auth-form" id="auth-form">
-        <label>Adresse e-mail<input id="email" type="email" autocomplete="email" inputmode="email" required></label>
-        <label>Mot de passe<input id="password" type="password" minlength="8" autocomplete="current-password" required><small>8 caractères minimum</small></label>
+      <form class="auth-form" id="auth-form" data-vue="connexion" novalidate>
+        <label class="vue-inscription">Nom complet<input id="auth-name" type="text" autocomplete="name" maxlength="80"></label>
+        <label class="vue-connexion vue-inscription vue-oubli">Adresse e-mail<input id="email" type="email" autocomplete="email" inputmode="email"></label>
+        <label class="vue-connexion vue-inscription vue-nouveau"><span class="label-ligne"><span id="password-label">Mot de passe</span><button class="lien vue-connexion" id="auth-forgot" type="button">Mot de passe oublié ?</button></span><input id="password" type="password" autocomplete="current-password"><small class="aide-mdp">8 caractères minimum.</small></label>
+        <label class="vue-inscription"><span>Téléphone <em>(facultatif)</em></span><input id="auth-phone" type="tel" autocomplete="tel" inputmode="tel" placeholder="+223 …" maxlength="20"></label>
         <p class="form-error" id="auth-error" role="alert"></p>
-        <button class="pill-button is-wide" id="login" type="submit">Se connecter</button>
-        <button class="pill-button is-wide is-ghost" id="register" type="button">Créer mon compte</button>
-        <p class="legal-note">En continuant avec Google ou avec votre e-mail, vous acceptez les <a href="/conditions" target="_blank" rel="noopener">conditions d'utilisation</a> et la <a href="/confidentialite" target="_blank" rel="noopener">politique de confidentialité</a>.</p>
+        <p class="form-ok" id="auth-ok" role="status"></p>
+        <button class="pill-button is-wide" id="auth-submit" type="submit">Continuer</button>
+        <p class="auth-switch vue-connexion">Pas encore de compte ? <button class="lien" type="button" data-vue-lien="inscription">Créer un compte</button></p>
+        <p class="auth-switch vue-inscription vue-oubli">Déjà un compte ? <button class="lien" type="button" data-vue-lien="connexion">Se connecter</button></p>
+        <p class="legal-note vue-inscription">En créant un compte, vous acceptez les <a href="/conditions" target="_blank" rel="noopener">conditions d'utilisation</a> et la <a href="/confidentialite" target="_blank" rel="noopener">politique de confidentialité</a>.</p>
       </form>
       <button class="pill-button is-wide is-ghost" id="logout" type="button" hidden>Se déconnecter</button>
       <div class="delete-zone" id="delete-zone" hidden>
@@ -600,6 +578,6 @@
       <article class="about-content" id="about-content"></article>
     </dialog>
 
-    <script src="/app.js?v=37"></script>
+    <script src="/app.js?v=38"></script>
   </body>
 </html>

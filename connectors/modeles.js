@@ -31,20 +31,24 @@ function catalogueModeles({ ollama = false, pro = false } = {}) {
   return [
     {
       id: 'discussion',
-      titre: 'Discussion',
-      description: 'Mande-IA répond en bambara, en français ou en anglais.',
+      titre: 'Modèles Mande-IA',
+      description: 'Chaque modèle a son sujet.',
       modeles: [
-        { id: 'mande-ia-v3', nom: 'Mande-IA v3', detail: 'Le plus complet, en bambara, français et anglais', defaut: true },
-        { id: 'mande-ia-rapide', nom: 'Mande-IA Rapide', detail: 'Réponses courtes, idéal sur petit réseau' },
-        { id: 'mande-ia-souverain', nom: 'Mande-IA v3 Souverain', detail: 'Notre modèle local, tout reste sur nos serveurs (texte seulement)', disponible: ollama },
-        { id: 'mande-ia-pro', nom: 'Mande-IA Pro', detail: 'Raisonnement plus poussé, réponses longues', pro: true, verrouille: !pro }
-      ].filter((m) => m.disponible !== false)
+        { id: 'mande-ia-v3', nom: 'm-v3', detail: 'Pour tous : questions, études, vie pratique, en bambara, français et anglais', defaut: true },
+        { id: 'mande-ia-dev', nom: 'm-vd', detail: 'Développeurs : code, chatbots, applications et serveurs' },
+        { id: 'mande-ia-pro', nom: 'm-v4', detail: 'Le plus puissant : raisonnement poussé, réponses longues', pro: true, verrouille: !pro }
+      ]
     },
     {
-      id: 'agents',
-      titre: 'Agents experts',
-      description: 'Un spécialiste de Mande-IA répond directement.',
-      modeles: agents.map((a) => ({ id: `agent:${a.id}`, nom: `Agent ${a.nom}`, detail: RESUMES[a.id] || a.role }))
+      id: 'plus',
+      titre: 'Plus de modèles',
+      description: 'Modèles légers et agents spécialisés.',
+      plus: true,
+      modeles: [
+        { id: 'mande-ia-rapide', nom: 'm-vr', detail: 'Rapide : réponses courtes, idéal sur petit réseau' },
+        { id: 'mande-ia-souverain', nom: 'm-vs', detail: 'Souverain : notre modèle local, tout reste sur nos serveurs', disponible: ollama },
+        ...agents.filter((a) => a.id !== 'developpeur').map((a) => ({ id: `agent:${a.id}`, nom: `Agent ${a.nom}`, detail: RESUMES[a.id] || a.role }))
+      ].filter((m) => m.disponible !== false)
     },
     {
       id: 'design',
@@ -60,6 +64,7 @@ function reglagesModele(id, { pro = false } = {}) {
   if (id === 'mande-ia-rapide') return { ...base, id, claude: modeleRapide() || null, maxTokens: 600, consigne: 'Réponds en 80 mots maximum, sans détour, avec l’essentiel seulement.' };
   if (id === 'mande-ia-souverain') return { ...base, id, localDabord: true };
   if (id === 'mande-ia-pro' && pro) return { ...base, id, claude: modelePro(), maxTokens: 4000, consigne: 'Prends le temps de raisonner : réponses complètes, structurées et précises quand le sujet le demande.' };
+  if (id === 'mande-ia-dev') id = 'agent:developpeur';
   if (typeof id === 'string' && id.startsWith('agent:')) {
     const agent = AGENTS.find((a) => a.id === id.slice(6) && AGENTS_CHAT.includes(a.id));
     if (agent) return { ...base, id, maxTokens: agent.code ? 3000 : 1800, consigne: agentConsigne(agent), indice: agent.id === 'donnees' ? 'données collecte entraîner bambara ' : agent.id === 'developpeur' ? 'développeur code serveur aaPanel ' : agent.id === 'sites' ? 'site vitrine domaine ' : '' };
