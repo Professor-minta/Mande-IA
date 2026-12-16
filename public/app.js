@@ -2274,6 +2274,7 @@ async function openOrder(type, preset = {}) {
   $('#order-intro').textContent = offer.description;
   const domain = type === 'domaine';
   $('#order-name-label').hidden = !domain;
+  $('#order-namecheap').hidden = !domain;
   $('#order-plan-label').hidden = domain;
   $('#order-existing-label').hidden = type !== 'hebergement' && type !== 'email';
   $('#order-site-label').hidden = !(domain || type === 'hebergement') || !state.sites.length;
@@ -2370,6 +2371,7 @@ function handleModeParam() {
   if (texte && (!mode || mode === 'site')) { const prompt = $('#prompt'); prompt.value = texte; prompt.dispatchEvent(new Event('input', { bubbles: true })); }
   if (['domaine', 'vps', 'hebergement', 'email'].includes(mode)) openOrder(mode).catch(() => {});
   if (mode === 'affiliation') showView('affiliation');
+  if (mode === 'pro') openUpgrade();
 }
 
 $('#account-scrim').onclick = () => toggleAccountMenu(false);
