@@ -1,8 +1,28 @@
 # Mande-IA
 
+**Mande-IA is an AI assistant for Bambara speakers in Mali. It answers in Bambara, French and English, on the web, on WhatsApp and offline with Ollama.**
+
+Built by Professor Issa Minta ([Minta Services](https://mintaservices.com)), Mali.
+
+| | |
+|---|---|
+| Try it online | [ia.mintaservices.com](https://ia.mintaservices.com) |
+| Try it in your browser | [Mande-IA Chat on Hugging Face](https://huggingface.co/spaces/Professorminta/mande-ia-chat) |
+| WhatsApp | +223 77 29 52 59 |
+| Run it offline | `ollama run professor-minta/mande-ia.v3` ([model card](https://huggingface.co/Professorminta/mande-ia.v3)) |
+| Open Bambara dataset | [Professorminta/mande-ia-bambara-lexicon](https://huggingface.co/datasets/Professorminta/mande-ia-bambara-lexicon) |
+| Community data collection | [data.mintaservices.com](https://data.mintaservices.com) (voice and text, validated by speakers) |
+| Training notebook | [entrainement/](entrainement/README.md) (Llama 3.2 3B fine-tuning on Google Colab) |
+
+**Looking for collaborators** in Bambara and African-language AI: data, evaluation, training or deployment. Contact: contact@mintaservices.com
+
+*Documentation below is in French.*
+
+---
+
 **Assistant IA centré sur le Bambara – Mali**
 
-Par **Minta Services** — Bamako / Ségou, Mali 🇲🇱
+Par **Minta Services**, Mali 🇲🇱
 
 > Discutez en Bambara, Français ou Anglais.  
 > Réponses en direct • Photos et PDF • Voix bambara • Appel vocal en direct • Appels vers vos contacts • WhatsApp
@@ -15,9 +35,8 @@ Par **Minta Services** — Bamako / Ségou, Mali 🇲🇱
 
 | Canal                    | Lien                                      |
 |--------------------------|-------------------------------------------|
-| **Email**                | Academy@mintaservices.com                 |
-| **WhatsApp Mande-IA**    | +223 92 27 58 84                          |
-| **Téléphone principal**  | +223 77 295 259                           |
+| **Email**                | contact@mintaservices.com                 |
+| **WhatsApp et téléphone** | +223 77 29 52 59                         |
 | **Site web**             | [mintaservices.com](https://mintaservices.com) |
 | **Plateforme IA**        | [ia.mintaservices.com](https://ia.mintaservices.com) |
 | **Collecte de données**  | [data.mintaservices.com](https://data.mintaservices.com) |
@@ -38,7 +57,7 @@ Par **Minta Services** — Bamako / Ségou, Mali 🇲🇱
 - Limite gratuite de 5 questions par jour
 - **Nouveautés** affichées dans l'application après chaque mise à jour
 - Modèle local **Ollama** en secours si Claude ne répond pas
-- **WhatsApp** : +223 92 27 58 84, carte d'accueil, menu de 10 sujets
+- **WhatsApp** : carte d'accueil, menu de 10 sujets
 - **Mande-IA Pro** : paiement Orange Money et Moov (PayDunya ou CinetPay)
 - Génération d'images (bientôt)
 
@@ -215,7 +234,7 @@ Pendant l'appel en direct, Mande-IA choisit l'agent adapté et lui confie la tâ
 - **Explorateur local** (colonne de gauche) : « Dossier » ouvre un dossier ou un disque de l'ordinateur qui projette (Chrome et Edge ; ailleurs, le navigateur demande de choisir un dossier), « Fichiers » ouvre des fichiers, « Caméra » projette la webcam. Tout se passe dans le navigateur : rien ne quitte l'ordinateur sans « Analyser ». Les fichiers cachés et secrets (`.env`, clés) et les dossiers `node_modules`/`.git` sont masqués. On peut aussi glisser un fichier sur la scène.
 - **Projection** : photo, vidéo, audio, PDF ou code s'affichent au centre. « Analyser avec Mande-IA » envoie la photo, le PDF ou l'image actuelle de la vidéo ou de la caméra à `/api/ai/stream` (Gemini, sinon Claude) et la réponse s'écrit mot à mot. Pendant l'appel, le bouton demande à la voix d'expliquer l'écran, et Mande-IA peut le faire tout seul avec l'outil `regarder_projection` (« Qu'est-ce que tu vois ? »).
 - **Agent Développeur** : son explication est lue, son code s'affiche à l'écran ligne par ligne.
-- **Agent Sites web** + outil `creer_site_vitrine` : « Crée un site pour la boutique d'Awa à Ségou » crée un vrai site avec le créateur de sites (compte de la personne connectée), montre sa construction puis l'aperçu, et Mande-IA annonce l'adresse nom.mintaservices.com.
+- **Agent Sites web** + outil `creer_site_vitrine` : « Crée un site pour la boutique d'Awa » crée un vrai site avec le créateur de sites (compte de la personne connectée), montre sa construction puis l'aperçu, et Mande-IA annonce l'adresse nom.mintaservices.com.
 - **Agent Données** : explique la collecte et la valeur des données (`connaissances/valeur-des-donnees.md`) et affiche les vrais chiffres de Data-Collections, lus sur `DATA_COLLECTIONS_URL` (par défaut `http://127.0.0.1:3003`).
 - **Chat écrit** : le champ sous la transcription envoie une question tapée. Pendant l'appel, Mande-IA y répond à voix haute ; sans appel, la réponse s'écrit mot à mot dans la projection.
 
