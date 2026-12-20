@@ -452,15 +452,6 @@
   {
     "categorie": "Salutations",
     "theme": "salutations",
-    "fr": "Bonjour (le matin)",
-    "en": "Good morning",
-    "bm": "I ni sɔgɔma",
-    "verifie": false,
-    "source": "Liste Minta Services, proposition en attente de relecture"
-  },
-  {
-    "categorie": "Salutations",
-    "theme": "salutations",
     "fr": "Bonjour (à midi)",
     "en": "Good afternoon (midday)",
     "bm": "I ni tile",
@@ -473,15 +464,6 @@
     "fr": "Bon après-midi",
     "en": "Good afternoon (late)",
     "bm": "I ni wula",
-    "verifie": false,
-    "source": "Liste Minta Services, proposition en attente de relecture"
-  },
-  {
-    "categorie": "Salutations",
-    "theme": "salutations",
-    "fr": "Bonsoir",
-    "en": "Good evening",
-    "bm": "I ni su",
     "verifie": false,
     "source": "Liste Minta Services, proposition en attente de relecture"
   },
@@ -812,81 +794,9 @@
   {
     "categorie": "Temps",
     "theme": "temps",
-    "fr": "Aujourd'hui",
-    "en": "Today",
-    "bm": "bi",
-    "verifie": false,
-    "source": "Liste Minta Services, proposition en attente de relecture"
-  },
-  {
-    "categorie": "Temps",
-    "theme": "temps",
-    "fr": "Demain",
-    "en": "Tomorrow",
-    "bm": "sini",
-    "verifie": false,
-    "source": "Liste Minta Services, proposition en attente de relecture"
-  },
-  {
-    "categorie": "Temps",
-    "theme": "temps",
-    "fr": "Hier",
-    "en": "Yesterday",
-    "bm": "kunun",
-    "verifie": false,
-    "source": "Liste Minta Services, proposition en attente de relecture"
-  },
-  {
-    "categorie": "Temps",
-    "theme": "temps",
     "fr": "Maintenant",
     "en": "Now",
     "bm": "sisan",
-    "verifie": false,
-    "source": "Liste Minta Services, proposition en attente de relecture"
-  },
-  {
-    "categorie": "Temps",
-    "theme": "temps",
-    "fr": "Matin",
-    "en": "Morning",
-    "bm": "sɔgɔma",
-    "verifie": false,
-    "source": "Liste Minta Services, proposition en attente de relecture"
-  },
-  {
-    "categorie": "Temps",
-    "theme": "temps",
-    "fr": "Nuit",
-    "en": "Night",
-    "bm": "su",
-    "verifie": false,
-    "source": "Liste Minta Services, proposition en attente de relecture"
-  },
-  {
-    "categorie": "Temps",
-    "theme": "temps",
-    "fr": "Semaine",
-    "en": "Week",
-    "bm": "dɔgɔkun",
-    "verifie": false,
-    "source": "Liste Minta Services, proposition en attente de relecture"
-  },
-  {
-    "categorie": "Temps",
-    "theme": "temps",
-    "fr": "Mois",
-    "en": "Month",
-    "bm": "kalo",
-    "verifie": false,
-    "source": "Liste Minta Services, proposition en attente de relecture"
-  },
-  {
-    "categorie": "Temps",
-    "theme": "temps",
-    "fr": "Année",
-    "en": "Year",
-    "bm": "san",
     "verifie": false,
     "source": "Liste Minta Services, proposition en attente de relecture"
   },
@@ -2440,5 +2350,135 @@
     "bm": "Bi ye tile jumɛn ye ?",
     "verifie": false,
     "source": "Liste Minta Services, proposition en attente de relecture"
+  },
+  {
+    "categorie": "Temps",
+    "theme": "temps",
+    "fr": "Le matin",
+    "en": "Morning",
+    "bm": "sɔgɔma",
+    "verifie": true,
+    "notes": "se prononce so-go-ma",
+    "source": "Professeur Minta, locuteur natif (vidéo du 20 déc. 2026)"
+  },
+  {
+    "categorie": "Temps",
+    "theme": "temps",
+    "fr": "La journée",
+    "en": "Daytime",
+    "bm": "tile",
+    "verifie": true,
+    "notes": "se prononce ti-lé",
+    "source": "Professeur Minta, locuteur natif (vidéo du 20 déc. 2026)"
+  },
+  {
+    "categorie": "Temps",
+    "theme": "temps",
+    "fr": "Le soir",
+    "en": "Evening",
+    "bm": "wula",
+    "verifie": true,
+    "notes": "se prononce ou-la",
+    "source": "Professeur Minta, locuteur natif (vidéo du 20 déc. 2026)"
+  },
+  {
+    "categorie": "Temps",
+    "theme": "temps",
+    "fr": "La nuit",
+    "en": "Night",
+    "bm": "su",
+    "verifie": true,
+    "notes": "se prononce sou",
+    "source": "Professeur Minta, locuteur natif (vidéo du 20 déc. 2026)"
+  },
+  {
+    "categorie": "Salutations",
+    "theme": "salutations",
+    "fr": "Bonjour (le matin)",
+    "en": "Good morning",
+    "bm": "I ni sɔgɔma",
+    "verifie": true,
+    "notes": "salutation du matin",
+    "source": "Professeur Minta, locuteur natif (vidéo du 20 déc. 2026)"
+  },
+  {
+    "categorie": "Salutations",
+    "theme": "salutations",
+    "fr": "Bonjour (à midi, dans la journée)",
+    "en": "Good afternoon",
+    "bm": "I ni tile",
+    "verifie": true,
+    "notes": "salutation de midi",
+    "source": "Professeur Minta, locuteur natif (vidéo du 20 déc. 2026)"
+  },
+  {
+    "categorie": "Salutations",
+    "theme": "salutations",
+    "fr": "Bonsoir",
+    "en": "Good evening",
+    "bm": "I ni wula",
+    "verifie": true,
+    "notes": "salutation du soir",
+    "source": "Professeur Minta, locuteur natif (vidéo du 20 déc. 2026)"
+  },
+  {
+    "categorie": "Temps",
+    "theme": "temps",
+    "fr": "La semaine",
+    "en": "Week",
+    "bm": "dɔgɔkun",
+    "verifie": true,
+    "notes": "se prononce do-go-koun",
+    "source": "Professeur Minta, locuteur natif (vidéo du 20 déc. 2026)"
+  },
+  {
+    "categorie": "Temps",
+    "theme": "temps",
+    "fr": "Le mois",
+    "en": "Month",
+    "bm": "kalo",
+    "verifie": true,
+    "notes": "se prononce ka-lo ; le même mot veut dire la lune",
+    "source": "Professeur Minta, locuteur natif (vidéo du 20 déc. 2026)"
+  },
+  {
+    "categorie": "Temps",
+    "theme": "temps",
+    "fr": "L'année",
+    "en": "Year",
+    "bm": "san",
+    "verifie": true,
+    "notes": "se prononce sann",
+    "source": "Professeur Minta, locuteur natif (vidéo du 20 déc. 2026)"
+  },
+  {
+    "categorie": "Temps",
+    "theme": "temps",
+    "fr": "Hier",
+    "en": "Yesterday",
+    "bm": "kunun",
+    "verifie": true,
+    "notes": "se prononce kou-noun",
+    "source": "Professeur Minta, locuteur natif (vidéo du 20 déc. 2026)"
+  },
+  {
+    "categorie": "Temps",
+    "theme": "temps",
+    "fr": "Aujourd'hui",
+    "en": "Today",
+    "bm": "bi",
+    "verifie": true,
+    "notes": "se prononce bi",
+    "source": "Professeur Minta, locuteur natif (vidéo du 20 déc. 2026)"
+  },
+  {
+    "categorie": "Temps",
+    "theme": "temps",
+    "fr": "Demain",
+    "en": "Tomorrow",
+    "bm": "sini",
+    "verifie": true,
+    "notes": "se prononce si-ni",
+    "source": "Professeur Minta, locuteur natif (vidéo du 20 déc. 2026)"
   }
 ]
