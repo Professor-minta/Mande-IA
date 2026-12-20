@@ -581,8 +581,9 @@
     "fr": "Un (1)",
     "en": "One",
     "bm": "kelen",
-    "verifie": false,
-    "source": "Liste Minta Services, proposition en attente de relecture"
+    "verifie": true,
+    "source": "Professeur Minta, locuteur natif (vidéo du 21 déc. 2026)",
+    "notes": "se prononce kélén"
   },
   {
     "categorie": "Nombres",
@@ -590,8 +591,9 @@
     "fr": "Deux (2)",
     "en": "Two",
     "bm": "fila",
-    "verifie": false,
-    "source": "Liste Minta Services, proposition en attente de relecture"
+    "verifie": true,
+    "source": "Professeur Minta, locuteur natif (vidéo du 21 déc. 2026)",
+    "notes": "se prononce fi-la"
   },
   {
     "categorie": "Nombres",
@@ -599,8 +601,9 @@
     "fr": "Trois (3)",
     "en": "Three",
     "bm": "saba",
-    "verifie": false,
-    "source": "Liste Minta Services, proposition en attente de relecture"
+    "verifie": true,
+    "source": "Professeur Minta, locuteur natif (vidéo du 21 déc. 2026)",
+    "notes": "se prononce sa-ba"
   },
   {
     "categorie": "Nombres",
@@ -608,8 +611,9 @@
     "fr": "Quatre (4)",
     "en": "Four",
     "bm": "naani",
-    "verifie": false,
-    "source": "Liste Minta Services, proposition en attente de relecture"
+    "verifie": true,
+    "source": "Professeur Minta, locuteur natif (vidéo du 21 déc. 2026)",
+    "notes": "se prononce na-ni"
   },
   {
     "categorie": "Nombres",
@@ -617,8 +621,9 @@
     "fr": "Cinq (5)",
     "en": "Five",
     "bm": "duuru",
-    "verifie": false,
-    "source": "Liste Minta Services, proposition en attente de relecture"
+    "verifie": true,
+    "source": "Professeur Minta, locuteur natif (vidéo du 21 déc. 2026)",
+    "notes": "se prononce dou-rou"
   },
   {
     "categorie": "Nombres",
@@ -626,17 +631,19 @@
     "fr": "Six (6)",
     "en": "Six",
     "bm": "wɔɔrɔ",
-    "verifie": false,
-    "source": "Liste Minta Services, proposition en attente de relecture"
+    "verifie": true,
+    "source": "Professeur Minta, locuteur natif (vidéo du 21 déc. 2026)",
+    "notes": "se prononce wo-ro"
   },
   {
     "categorie": "Nombres",
     "theme": "nombres",
     "fr": "Sept (7)",
     "en": "Seven",
-    "bm": "wolonwula",
-    "verifie": false,
-    "source": "Liste Minta Services, proposition en attente de relecture"
+    "bm": "wolonfila",
+    "verifie": true,
+    "source": "Professeur Minta, locuteur natif (vidéo du 21 déc. 2026)",
+    "notes": "se prononce wo-lon-fi-la ; on entend aussi wolonwula"
   },
   {
     "categorie": "Nombres",
@@ -644,8 +651,9 @@
     "fr": "Huit (8)",
     "en": "Eight",
     "bm": "segin",
-    "verifie": false,
-    "source": "Liste Minta Services, proposition en attente de relecture"
+    "verifie": true,
+    "source": "Professeur Minta, locuteur natif (vidéo du 21 déc. 2026)",
+    "notes": "se prononce sé-kin"
   },
   {
     "categorie": "Nombres",
@@ -653,8 +661,9 @@
     "fr": "Neuf (9)",
     "en": "Nine",
     "bm": "kɔnɔntɔn",
-    "verifie": false,
-    "source": "Liste Minta Services, proposition en attente de relecture"
+    "verifie": true,
+    "source": "Professeur Minta, locuteur natif (vidéo du 21 déc. 2026)",
+    "notes": "se prononce ko-non-ton"
   },
   {
     "categorie": "Nombres",
@@ -662,8 +671,9 @@
     "fr": "Dix (10)",
     "en": "Ten",
     "bm": "tan",
-    "verifie": false,
-    "source": "Liste Minta Services, proposition en attente de relecture"
+    "verifie": true,
+    "source": "Professeur Minta, locuteur natif (vidéo du 21 déc. 2026)",
+    "notes": "se prononce tan"
   },
   {
     "categorie": "Nombres",
