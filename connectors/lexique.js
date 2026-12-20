@@ -39,7 +39,8 @@ const THEMES = [
   ['corps', /\b(corps|body|sante)\b/],
   ['animaux', /\b(animaux|animal|animals)\b/],
   ['couleurs', /\b(couleurs?|colou?rs?)\b/],
-  ['salutations', /\b(salutations?|saluer|greetings?|bonjour)\b/],
+  ['temps', /\b(temps|moments?|matin|journee|soir|nuit|hier|aujourd hui|demain|annees?|semaines?|mois|calendrier)\b/],
+  ['salutations', /\b(salutations?|saluer|greetings?|bonjour|bonsoir)\b/],
   ['questions', /\b(questions?|interrogatifs?)\b/]
 ];
 
@@ -62,7 +63,7 @@ function lexiquePour(texte, { force = false } = {}) {
   const lignes = trouvees.map(({ e }) => `- ${e.fr || e.en} = ${e.bm}${e.en && e.fr ? ` (en anglais : ${e.en})` : ''}${e.notes ? ` (note : ${e.notes})` : ''}${e.verifie ? ' [vérifiée]' : ' [exemple]'}`);
   return [
     'Bamanankan : écris avec l’orthographe officielle (ɛ, ɔ, ɲ, ŋ). Si tu n’es pas sûr d’une traduction, dis-le et propose une formulation simple.',
-    lignes.length ? 'Lexique de Minta Services. Une entrée [vérifiée] a été relue par deux locuteurs : reprends-la telle quelle. Un [exemple] est une proposition en cours de relecture : utilise-la, elle peut varier selon les régions.' : '',
+    lignes.length ? 'Lexique de Minta Services. Une entrée [vérifiée] a été relue par un locuteur de Minta Services : reprends-la telle quelle. Un [exemple] est une proposition en cours de relecture : utilise-la, elle peut varier selon les régions.' : '',
     lignes.join('\n')
   ].filter(Boolean).join('\n');
 }
