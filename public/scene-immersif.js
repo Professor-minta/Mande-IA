@@ -225,7 +225,7 @@
     raf = requestAnimationFrame(dessiner);
     const dt = Math.min(0.05, (temps - (avant || temps)) / 1000);
     avant = temps;
-    forme = cible > forme ? Math.min(cible, forme + dt / 3.4) : forme + (cible - forme) * Math.min(1, dt * 2);
+    forme = cible > forme ? Math.min(cible, forme + dt / 2) : forme + (cible - forme) * Math.min(1, dt * 2);
     const niveau = Math.min(1, Number(window.sceneNiveau) || 0);
     const voix = Math.min(1, Number(window.sceneNiveauIA) || 0);
     const vise = voix > 0.05 ? Math.min(1, voix * 1.8) * (0.55 + 0.45 * Math.abs(Math.sin(temps / 85) * Math.cos(temps / 230))) : 0;
@@ -710,119 +710,42 @@
       if (ctx.state === 'suspended') ctx.resume().catch(() => {});
       const t0 = ctx.currentTime + 0.03;
       const sortie = ctx.createGain();
-      sortie.gain.value = 0.34;
-      const reverb = ctx.createConvolver();
-      const longueur = ctx.sampleRate * 3.2;
-      const impulsion = ctx.createBuffer(2, longueur, ctx.sampleRate);
-      for (let canal = 0; canal < 2; canal += 1) {
-        const donnees = impulsion.getChannelData(canal);
-        for (let i = 0; i < longueur; i += 1) donnees[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / longueur, 2.6);
-      }
-      reverb.buffer = impulsion;
-      const humide = ctx.createGain();
-      humide.gain.value = 0.5;
-      const sature = ctx.createWaveShaper();
-      const courbe = new Float32Array(1024);
-      for (let i = 0; i < 1024; i += 1) { const x = (i / 1023) * 2 - 1; courbe[i] = Math.tanh(x * 2.6); }
-      sature.curve = courbe;
-      sature.connect(sortie);
+      sortie.gain.value = 0.22;
       sortie.connect(ctx.destination);
-      sortie.connect(reverb).connect(humide).connect(ctx.destination);
-
-      const coup = (debut, force) => {
-        const sub = ctx.createOscillator();
-        const g = ctx.createGain();
-        sub.type = 'sine';
-        sub.frequency.setValueAtTime(78, debut);
-        sub.frequency.exponentialRampToValueAtTime(34, debut + 0.9);
-        g.gain.setValueAtTime(0, debut);
-        g.gain.linearRampToValueAtTime(force, debut + 0.015);
-        g.gain.exponentialRampToValueAtTime(0.001, debut + 2.4);
-        sub.connect(g).connect(sortie);
-        sub.start(debut);
-        sub.stop(debut + 2.5);
-      };
-      const braam = (debut, duree, force) => {
-        const filtre = ctx.createBiquadFilter();
-        filtre.type = 'lowpass';
-        filtre.Q.value = 6;
-        filtre.frequency.setValueAtTime(110, debut);
-        filtre.frequency.exponentialRampToValueAtTime(950, debut + 0.35);
-        filtre.frequency.exponentialRampToValueAtTime(160, debut + duree);
-        const g = ctx.createGain();
-        g.gain.setValueAtTime(0, debut);
-        g.gain.linearRampToValueAtTime(force, debut + 0.08);
-        g.gain.setTargetAtTime(0.0001, debut + duree * 0.45, duree / 4);
-        filtre.connect(g).connect(sature);
-        [[55, -9], [55, 9], [110, -4], [82.41, 3]].forEach(([f, ecart]) => {
-          const o = ctx.createOscillator();
-          o.type = 'sawtooth';
-          o.frequency.setValueAtTime(f, debut);
-          o.detune.setValueAtTime(ecart, debut);
-          o.connect(filtre);
-          o.start(debut);
-          o.stop(debut + duree + 1);
-        });
-      };
-      coup(t0, 1);
-      braam(t0, 2.6, 0.32);
-      coup(t0 + 1.9, 0.85);
-      braam(t0 + 1.9, 3.2, 0.4);
-
-      for (let i = 0; i < 6; i += 1) {
-        const debut = t0 + 2.0 + i * 0.83;
-        const o = ctx.createOscillator();
-        const g = ctx.createGain();
-        o.type = 'triangle';
-        o.frequency.setValueAtTime(i % 2 ? 1760 : 1318.5, debut);
-        g.gain.setValueAtTime(0, debut);
-        g.gain.linearRampToValueAtTime(0.05, debut + 0.005);
-        g.gain.exponentialRampToValueAtTime(0.0008, debut + 0.25);
-        o.connect(g).connect(sortie);
-        o.start(debut);
-        o.stop(debut + 0.3);
-      }
-
-      const nappe = ctx.createBiquadFilter();
-      nappe.type = 'lowpass';
-      nappe.frequency.setValueAtTime(400, t0 + 2.2);
-      nappe.frequency.linearRampToValueAtTime(1500, t0 + 6.5);
-      const gNappe = ctx.createGain();
-      gNappe.gain.setValueAtTime(0, t0 + 2.2);
-      gNappe.gain.linearRampToValueAtTime(0.11, t0 + 4.2);
-      gNappe.gain.linearRampToValueAtTime(0.0001, t0 + 8.5);
-      nappe.connect(gNappe).connect(sortie);
-      [110, 130.81, 164.81, 220].forEach((f, i) => {
-        for (const ecart of [-6, 6]) {
-          const o = ctx.createOscillator();
-          o.type = i ? 'sawtooth' : 'triangle';
-          o.frequency.setValueAtTime(f, t0 + 2.2);
-          o.detune.setValueAtTime(ecart, t0 + 2.2);
-          o.connect(nappe);
-          o.start(t0 + 2.2);
-          o.stop(t0 + 8.6);
-        }
-      });
 
       const bruit = ctx.createBufferSource();
-      const tampon = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+      const tampon = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
       const donnees = tampon.getChannelData(0);
       for (let i = 0; i < donnees.length; i += 1) donnees[i] = Math.random() * 2 - 1;
       bruit.buffer = tampon;
       const souffle = ctx.createBiquadFilter();
       souffle.type = 'bandpass';
-      souffle.Q.value = 2;
-      souffle.frequency.setValueAtTime(180, t0);
-      souffle.frequency.exponentialRampToValueAtTime(2600, t0 + 1.85);
+      souffle.Q.value = 1.4;
+      souffle.frequency.setValueAtTime(300, t0);
+      souffle.frequency.exponentialRampToValueAtTime(3200, t0 + 0.6);
       const gSouffle = ctx.createGain();
       gSouffle.gain.setValueAtTime(0, t0);
-      gSouffle.gain.linearRampToValueAtTime(0.28, t0 + 1.8);
-      gSouffle.gain.exponentialRampToValueAtTime(0.001, t0 + 1.95);
+      gSouffle.gain.linearRampToValueAtTime(0.18, t0 + 0.5);
+      gSouffle.gain.exponentialRampToValueAtTime(0.001, t0 + 0.75);
       bruit.connect(souffle).connect(gSouffle).connect(sortie);
       bruit.start(t0);
+      bruit.stop(t0 + 0.8);
+
+      [[659.25, 0.55], [987.77, 0.62], [1318.51, 0.7]].forEach(([f, decale]) => {
+        const debut = t0 + decale;
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(f, debut);
+        g.gain.setValueAtTime(0, debut);
+        g.gain.linearRampToValueAtTime(0.12, debut + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0008, debut + 1.1);
+        o.connect(g).connect(sortie);
+        o.start(debut);
+        o.stop(debut + 1.2);
+      });
     } catch {}
   }
-
 
   function reveiller() {
     sonReveil();
@@ -833,7 +756,7 @@
     $('#im-micro').hidden = true;
     racine.classList.add('is-reveil');
     setTimeout(() => racine.classList.remove('is-reveil'), 900);
-    if (!window.sceneAppel?.()) setTimeout(() => { if (!window.sceneAppel?.()) window.sceneBasculerAppel?.(); }, 700);
+    if (!window.sceneAppel?.()) setTimeout(() => { if (!window.sceneAppel?.()) window.sceneBasculerAppel?.(); }, 1900);
   }
 
   function majEtat() {

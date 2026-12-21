@@ -824,7 +824,7 @@
           send(call, { type: 'conversation.item.create', item: { type: 'message', role: 'user', content: [{ type: 'input_text', text: `[Écrit] ${texte}` }] } });
           send(call, { type: 'response.create' });
           montrer($('#said-user'), texte);
-        } else send(call, { type: 'response.create', response: { instructions: window.sceneImmersif?.actif?.() ? 'Dis seulement, avec chaleur et en une phrase : « I ni ce, Professeur ! Bienvenue. Mande-IA est prête, et mes agents aussi. » Puis attends sa question.' : 'Salue le public en une ou deux phrases : présente-toi comme Mande-IA, créé au Mali par le Professeur Issa Minta, et dis que ton équipe d’agents est prête.' } });
+        } else if (!window.sceneImmersif?.actif?.()) send(call, { type: 'response.create', response: { instructions: 'Salue le public en une ou deux phrases : présente-toi comme Mande-IA, créé au Mali par le Professeur Issa Minta, et dis que ton équipe d’agents est prête.' } });
       };
       channel.onmessage = (event) => { let data; try { data = JSON.parse(event.data); } catch { return; } onEvent(call, data); };
       pc.onconnectionstatechange = () => { if (state.call === call && pc.connectionState === 'failed') endCall('La connexion a été coupée. Vérifiez le réseau, puis relancez.'); };
