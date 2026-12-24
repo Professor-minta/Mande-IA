@@ -371,6 +371,7 @@ function liveInputAudio() {
   };
 }
 function liveGrant(req, user) {
+  if (bureau.autorise(user)) return { kind: 'proprietaire', seconds: Math.min(3600, Math.max(LIVE_SECONDS.pro, Number.parseInt(process.env.LIVE_SECONDS_PROPRIETAIRE || '1800', 10) || 1800)) };
   if (isPro(user) && !user.pro_until) return { kind: 'pro', seconds: LIVE_SECONDS.pro };
   if (isPro(user) && user.call_seconds >= 60) {
     const seconds = Math.min(LIVE_SECONDS.pro, user.call_seconds);

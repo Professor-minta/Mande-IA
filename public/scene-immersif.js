@@ -709,41 +709,54 @@
       const ctx = ECOUTE.ctx || (ECOUTE.ctx = new AudioContext());
       if (ctx.state === 'suspended') ctx.resume().catch(() => {});
       const t0 = ctx.currentTime + 0.03;
+      const compresseur = ctx.createDynamicsCompressor();
+      compresseur.threshold.value = -14;
+      compresseur.ratio.value = 4;
       const sortie = ctx.createGain();
-      sortie.gain.value = 0.22;
-      sortie.connect(ctx.destination);
+      sortie.gain.value = 0.6;
+      sortie.connect(compresseur).connect(ctx.destination);
 
-      const bruit = ctx.createBufferSource();
-      const tampon = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+      const tampon = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
       const donnees = tampon.getChannelData(0);
       for (let i = 0; i < donnees.length; i += 1) donnees[i] = Math.random() * 2 - 1;
-      bruit.buffer = tampon;
-      const souffle = ctx.createBiquadFilter();
-      souffle.type = 'bandpass';
-      souffle.Q.value = 1.4;
-      souffle.frequency.setValueAtTime(300, t0);
-      souffle.frequency.exponentialRampToValueAtTime(3200, t0 + 0.6);
-      const gSouffle = ctx.createGain();
-      gSouffle.gain.setValueAtTime(0, t0);
-      gSouffle.gain.linearRampToValueAtTime(0.18, t0 + 0.5);
-      gSouffle.gain.exponentialRampToValueAtTime(0.001, t0 + 0.75);
-      bruit.connect(souffle).connect(gSouffle).connect(sortie);
-      bruit.start(t0);
-      bruit.stop(t0 + 0.8);
-
-      [[659.25, 0.55], [987.77, 0.62], [1318.51, 0.7]].forEach(([f, decale]) => {
-        const debut = t0 + decale;
+      const bruit = (debut, fin, filtre, frequences, volume, montee) => {
+        const source = ctx.createBufferSource();
+        source.buffer = tampon;
+        const f = ctx.createBiquadFilter();
+        f.type = filtre;
+        f.Q.value = 1.2;
+        f.frequency.setValueAtTime(frequences[0], debut);
+        f.frequency.exponentialRampToValueAtTime(frequences[1], fin);
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.0001, debut);
+        g.gain.exponentialRampToValueAtTime(volume, debut + montee);
+        g.gain.exponentialRampToValueAtTime(0.0001, fin);
+        source.connect(f).connect(g).connect(sortie);
+        source.start(debut);
+        source.stop(fin + 0.05);
+      };
+      const ton = (type, debut, fin, frequences, volume, montee = 0.01) => {
         const o = ctx.createOscillator();
         const g = ctx.createGain();
-        o.type = 'sine';
-        o.frequency.setValueAtTime(f, debut);
-        g.gain.setValueAtTime(0, debut);
-        g.gain.linearRampToValueAtTime(0.12, debut + 0.02);
-        g.gain.exponentialRampToValueAtTime(0.0008, debut + 1.1);
+        o.type = type;
+        o.frequency.setValueAtTime(frequences[0], debut);
+        o.frequency.exponentialRampToValueAtTime(frequences[1], fin);
+        g.gain.setValueAtTime(0.0001, debut);
+        g.gain.exponentialRampToValueAtTime(volume, debut + montee);
+        g.gain.exponentialRampToValueAtTime(0.0001, fin);
         o.connect(g).connect(sortie);
         o.start(debut);
-        o.stop(debut + 1.2);
-      });
+        o.stop(fin + 0.05);
+      };
+
+      bruit(t0, t0 + 0.45, 'bandpass', [400, 2600], 0.35, 0.38);
+      const choc = t0 + 0.45;
+      ton('sine', choc, choc + 2.2, [190, 42], 0.95, 0.008);
+      ton('triangle', choc, choc + 1.1, [240, 70], 0.35, 0.006);
+      ton('sine', choc, choc + 2.4, [55, 38], 0.6, 0.05);
+      bruit(choc, choc + 0.35, 'lowpass', [1800, 200], 0.7, 0.004);
+      bruit(choc + 0.05, choc + 1.6, 'bandpass', [2400, 1400], 0.12, 0.25);
+      [[659.25, 0.25], [987.77, 0.33], [1318.51, 0.42]].forEach(([f, decale]) => ton('sine', choc + decale, choc + decale + 1.3, [f, f * 0.998], 0.11, 0.02));
     } catch {}
   }
 
@@ -756,7 +769,7 @@
     $('#im-micro').hidden = true;
     racine.classList.add('is-reveil');
     setTimeout(() => racine.classList.remove('is-reveil'), 900);
-    if (!window.sceneAppel?.()) setTimeout(() => { if (!window.sceneAppel?.()) window.sceneBasculerAppel?.(); }, 1900);
+    if (!window.sceneAppel?.()) setTimeout(() => { if (!window.sceneAppel?.()) window.sceneBasculerAppel?.(); }, 2600);
   }
 
   function majEtat() {
