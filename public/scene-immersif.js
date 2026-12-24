@@ -760,6 +760,8 @@
     } catch {}
   }
 
+  const silenceRestant = () => (ECOUTE.reveil ? Math.max(0, ECOUTE.reveil + 2700 - Date.now()) : 0);
+
   function reveiller() {
     sonReveil();
     ECOUTE.reveil = Date.now();
@@ -769,13 +771,13 @@
     $('#im-micro').hidden = true;
     racine.classList.add('is-reveil');
     setTimeout(() => racine.classList.remove('is-reveil'), 900);
-    if (!window.sceneAppel?.()) setTimeout(() => { if (!window.sceneAppel?.()) window.sceneBasculerAppel?.(); }, 2600);
+    if (!window.sceneAppel?.()) setTimeout(() => { if (!window.sceneAppel?.()) window.sceneBasculerAppel?.(); }, 50);
   }
 
   function majEtat() {
     const etat = body.dataset.state || 'idle';
     const textes = { idle: 'En veille', connecting: 'Connexion…', live: 'En écoute', working: 'Agents au travail' };
-    const texte = etat === 'live' && body.dataset.voice === 'ai' ? 'Mande-IA parle' : textes[etat] || 'En direct';
+    const texte = etat === 'live' && body.dataset.voice === 'ai' ? 'Mande-IA parle' : etat === 'live' && silenceRestant() > 0 ? 'Un instant…' : textes[etat] || 'En direct';
     if ($('#im-etat').textContent !== texte) $('#im-etat').textContent = texte;
     $('#im-etat').dataset.etat = etat;
     if (etat === 'idle' && actif && Date.now() - ECOUTE.reveil > 8000) {
@@ -932,6 +934,6 @@
     ECOUTE.ctx?.resume?.().catch(() => {});
     if (!window.sceneAppel?.() && cible === 0) reveiller();
   });
-  window.sceneImmersif = { ouvrir, fermer, reveiller, actif: () => actif };
+  window.sceneImmersif = { ouvrir, fermer, reveiller, silenceRestant, actif: () => actif };
   if (new URLSearchParams(location.search).get('immersif') === '1') addEventListener('load', () => setTimeout(ouvrir, 300));
 })();

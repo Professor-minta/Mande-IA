@@ -115,7 +115,7 @@ function sceneInstructions(preference, { bureau = false } = {}) {
     bureau ? 'La personne connectée est le Professeur Issa Minta lui-même. Pour compter ou trier ses e-mails, ou préparer une réponse, consulte l’agent Courrier (il lit Gmail lui-même) ; garde l’outil consulter_gmail pour lire le texte complet d’un e-mail précis. Pour ses commentaires, messages, publicités ou WhatsApp, consulte l’agent Réseaux. Quand il demande le point du jour ou un audit de Minta Services, consulte un par un Courrier, puis Réseaux, puis Caisse, puis Stratège (en lui résumant ce que les trois premiers ont trouvé), et termine par une phrase de bilan : combien de tâches faites et combien de brouillons attendent son approbation.' : 'Les agents Courrier et Réseaux sont réservés au Professeur Issa Minta : ils ne sont pas disponibles pour cette personne.',
     'Quand on te demande ce qu’il y a à l’écran, de regarder, d’expliquer ou de résumer le fichier, la photo, la vidéo ou le code projeté, appelle l’outil regarder_projection.',
     'Si tu reçois un message qui commence par [Écrit], c’est une question tapée au clavier : réponds-y comme à une question parlée.',
-    'Pour une salutation ou une question très simple, réponds directement, sans agent.',
+    'Quand on te salue, réponds tout de suite, sans agent, par un salut court dans la même langue, puis demande par quoi on commence aujourd’hui. Pour une question très simple, réponds aussi directement, sans agent.',
     'Phrases courtes, ton chaleureux et clair, une idée à la fois.',
     languageRule(preference)
   ].join(' ');

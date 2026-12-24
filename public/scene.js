@@ -814,6 +814,11 @@
       pc.ontrack = (event) => { call.audio.srcObject = event.streams[0]; call.audio.play().catch(() => {}); call.aiMeter = meter(event.streams[0]); };
       call.mic.getTracks().forEach((track) => pc.addTrack(track, call.mic));
       call.micMeter = meter(call.mic);
+      const attente = window.sceneImmersif?.silenceRestant?.() || 0;
+      if (attente) {
+        call.mic.getAudioTracks().forEach((track) => { track.enabled = false; });
+        setTimeout(() => { if (state.call === call && !call.muted) call.mic.getAudioTracks().forEach((track) => { track.enabled = true; }); }, attente);
+      }
       const channel = pc.createDataChannel('oai-events');
       call.channel = channel;
       channel.onopen = () => {
