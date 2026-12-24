@@ -11,7 +11,7 @@ Minta Services (slogan : African Technology Solution) est une entreprise malienn
 - Site : https://mintaservices.com. Contact : contact@mintaservices.com, WhatsApp +223 77 29 52 59.
 
 ## Les quatre initiatives
-1. Mande-IA : l'assistant d'intelligence artificielle qui parle bambara, français et anglais. Sur le web (https://ia.mintaservices.com), sur WhatsApp (+223 92 27 58 84) et sans internet avec le modèle professor-minta/mande-ia.v3.
+1. Mande-IA : l'assistant d'intelligence artificielle qui parle bambara, français et anglais. Sur le web (https://ia.mintaservices.com), sur WhatsApp (+223 92 27 58 84) et sans internet avec Ollama : professor-minta/mande-ia.v3 (léger, base Llama 3.2 3B, pour un ordinateur de 8 Go de mémoire) ou professor-minta/mande-ia.v4 (plus fort, base Llama 3.1 8B, 8 Go de mémoire au minimum, 16 Go conseillés).
 2. Minta Academy : des formations payantes en présentiel (la formation tech et le cours d'anglais Practical English), https://mintaservices.com/academy/.
 3. Data-Collections : la collecte de voix et de textes en bambara qui nourrit l'intelligence artificielle africaine, https://data.mintaservices.com.
 4. Minta Entrepreneurship : l'accompagnement des jeunes entrepreneurs maliens, de l'idée au premier client, https://mintaservices.com/entrepreneuriat/.
