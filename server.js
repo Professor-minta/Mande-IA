@@ -365,9 +365,10 @@ app.post('/api/live/session', aiLimit, async (req, res, next) => {
 function liveInputAudio() {
   const noise = ['near_field', 'far_field'].includes(process.env.OPENAI_REALTIME_NOISE_REDUCTION) ? process.env.OPENAI_REALTIME_NOISE_REDUCTION : 'near_field';
   const threshold = Number.parseFloat(process.env.OPENAI_REALTIME_VAD_THRESHOLD);
+  const silence = Number.parseInt(process.env.OPENAI_REALTIME_SILENCE_MS, 10);
   return {
     noise_reduction: process.env.OPENAI_REALTIME_NOISE_REDUCTION === 'off' ? null : { type: noise },
-    turn_detection: { type: 'server_vad', threshold: threshold >= 0.3 && threshold <= 0.95 ? threshold : 0.7, prefix_padding_ms: 300, silence_duration_ms: 700, create_response: true, interrupt_response: true }
+    turn_detection: { type: 'server_vad', threshold: threshold >= 0.3 && threshold <= 0.95 ? threshold : 0.7, prefix_padding_ms: 300, silence_duration_ms: silence >= 200 && silence <= 1500 ? silence : 500, create_response: true, interrupt_response: true }
   };
 }
 function liveGrant(req, user) {
