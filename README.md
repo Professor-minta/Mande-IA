@@ -9,7 +9,8 @@ Built by Professor Issa Minta ([Minta Services](https://mintaservices.com)), Mal
 | Try it online | [ia.mintaservices.com](https://ia.mintaservices.com) |
 | Try it in your browser | [Mande-IA Chat on Hugging Face](https://huggingface.co/spaces/Professorminta/mande-ia-chat) |
 | WhatsApp | +223 77 29 52 59 |
-| Run it offline | `ollama run professor-minta/mande-ia.v3` ([model card](https://huggingface.co/Professorminta/mande-ia.v3)) |
+| Run it offline, light (v3) | `ollama run professor-minta/mande-ia.v3` (Llama 3.2 3B, about 2 GB download, computer with 8 GB RAM) ([model card](https://huggingface.co/Professorminta/mande-ia.v3)) |
+| Run it offline, stronger (v4) | `ollama run professor-minta/mande-ia.v4` (Llama 3.1 8B, about 5 GB download, 8 GB RAM minimum, 16 GB recommended) ([model card](https://huggingface.co/Professorminta/mande-ia.v4)) |
 | Open Bambara dataset | [Professorminta/mande-ia-bambara-lexicon](https://huggingface.co/datasets/Professorminta/mande-ia-bambara-lexicon) |
 | Community data collection | [data.mintaservices.com](https://data.mintaservices.com) (voice and text, validated by speakers) |
 | Training notebook | [entrainement/](entrainement/README.md) (Llama 3.2 3B fine-tuning on Google Colab) |
