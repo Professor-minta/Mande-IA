@@ -14,7 +14,7 @@ try {
   const lignes = execFileSync('git', ['status', '--porcelain'], { cwd: racine, encoding: 'utf8' }).split('\n').filter(Boolean);
   const effaces = lignes.filter((l) => l.startsWith(' D') || l.startsWith('D '));
   const modifies = lignes.filter((l) => l.startsWith(' M') || l.startsWith('M '));
-  if (effaces.length) { ko(`${effaces.length} fichier(s) du dépôt effacé(s) :`); effaces.slice(0, 40).forEach((l) => console.log(`           ${l.slice(3)}`)); console.log('           Pour les remettre : git checkout -- .'); }
+  if (effaces.length) { ko(`${effaces.length} fichier(s) du dépôt effacé(s) :`); effaces.slice(0, 40).forEach((l) => console.log(`           ${l.slice(3)}`)); console.log(`           Pour les remettre : git restore --source=HEAD --staged --worktree -- ${effaces.map((l) => JSON.stringify(l.slice(3))).join(' ')}`); }
   else ok('aucun fichier du dépôt effacé');
   if (modifies.length) { ko(`${modifies.length} fichier(s) du dépôt modifié(s) à la main :`); modifies.slice(0, 20).forEach((l) => console.log(`           ${l.slice(3)}`)); }
   console.log(`           Version : ${execFileSync('git', ['log', '-1', '--format=%h %s'], { cwd: racine, encoding: 'utf8' }).trim()}`);
@@ -30,7 +30,7 @@ const groupes = {
   'TikTok': ['TIKTOK_CLIENT_KEY', 'TIKTOK_CLIENT_SECRET'],
   'Facebook, Instagram': ['META_PAGE_ID', 'META_PAGE_TOKEN|META_SYSTEM_TOKEN'],
   'WhatsApp': ['WHATSAPP_ACCESS_TOKEN', 'WHATSAPP_PHONE_NUMBER_ID'],
-  'Ollama': ['OLLAMA_BASE_URL', 'OLLAMA_MODEL']
+  'Ollama': ['OLLAMA_MODEL']
 };
 for (const [nom, cles] of Object.entries(groupes)) {
   const manquantes = cles.filter((c) => !c.split('|').some((k) => String(process.env[k] || '').trim()));
@@ -66,7 +66,7 @@ try {
   const liste = JSON.parse(fs.readFileSync(path.join(racine, 'connaissances', 'bambara-lexique.json'), 'utf8'));
   const entrees = Array.isArray(liste) ? liste : liste.entrees || [];
   ok(`${entrees.length} entrées, ${entrees.filter((e) => e.verifie).length} vérifiées`);
-} catch { ko('connaissances/bambara-lexique.json absent ou abîmé : git checkout -- connaissances'); }
+} catch { ko('connaissances/bambara-lexique.json absent ou abîmé : git restore --source=HEAD --staged --worktree -- connaissances/bambara-lexique.json'); }
 
 titre('5. Machine');
 const os = require('os');
@@ -74,7 +74,7 @@ ok(`${os.cpus().length} processeur(s), mémoire ${(os.totalmem() / 1e9).toFixed(
 try { const d = fs.statfsSync(racine); ok(`disque libre ${((d.bavail * d.bsize) / 1e9).toFixed(0)} Go`); } catch {}
 
 titre('6. Ollama');
-const base = String(process.env.OLLAMA_BASE_URL || 'http://127.0.0.1:11434').replace(/\/$/, '');
+const base = String(process.env.OLLAMA_API_URL || process.env.OLLAMA_BASE_URL || 'http://127.0.0.1:11434').replace(/\/$/, '');
 fetch(`${base}/api/tags`, { signal: AbortSignal.timeout(5000) })
   .then((r) => r.json())
   .then((d) => { const noms = (d.models || []).map((m) => `${m.name} (${(m.size / 1e9).toFixed(1)} Go)`); if (noms.length) ok(noms.join(', ')); else ko('Ollama répond mais aucun modèle installé'); })
