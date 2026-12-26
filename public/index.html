@@ -115,16 +115,12 @@
         <button class="side-item" id="menu-new" type="button"><svg><use href="#i-edit"/></svg><span>Nouvelle discussion</span></button>
         <button class="side-item" id="menu-search" type="button" aria-expanded="false" aria-controls="side-search"><svg><use href="#i-search"/></svg><span>Rechercher</span></button>
         <label class="side-search" id="side-search" hidden><svg><use href="#i-search"/></svg><input id="side-search-input" type="search" placeholder="Rechercher une discussion" aria-label="Rechercher une discussion" autocomplete="off"></label>
-        <button class="side-item" id="menu-notifs" type="button"><svg><use href="#i-bell"/></svg><span>Notifications</span><span class="notif-dot" id="notif-dot" hidden></span></button>
         <button class="tab" data-target="sites" type="button"><svg><use href="#i-globe"/></svg><span>Mes sites</span><span class="tab-count" id="sites-count" hidden></span></button>
         <button class="tab" data-target="commandes" type="button"><svg><use href="#i-server"/></svg><span>Domaines et serveurs</span></button>
         <button class="tab" data-target="discover" type="button"><svg><use href="#i-compass"/></svg><span>Découvrir</span></button>
-        <a class="side-item side-link" href="/api"><svg><use href="#i-code"/></svg><span>API développeurs</span></a>
         <p class="side-label">Discussions</p>
         <div class="side-chats" id="side-chats"></div>
         <div class="side-guest guest-only" id="side-guest">
-          <strong>Des réponses faites pour vous</strong>
-          <small>Connectez-vous pour garder vos discussions et vos sites.</small>
           <button class="pill-button is-small is-wide" id="side-login" type="button">Se connecter</button>
           <button class="pill-button is-small is-wide is-ghost" id="side-signup" type="button">Créer un compte</button>
           <button class="side-guest-settings" id="side-guest-settings" type="button"><svg><use href="#i-gear"/></svg>Langue et apparence</button>
@@ -137,12 +133,6 @@
       <div class="scrim" id="menu-scrim"></div>
 
       <div class="stage">
-        <div class="decor" aria-hidden="true">
-          <span class="motif motif-left"></span>
-          <span class="motif motif-right"></span>
-          <svg class="bands bands-left" viewBox="0 0 160 160"><path d="M0 52a108 108 0 0 1 108 108" /><path d="M0 72a88 88 0 0 1 88 88" /><path d="M0 92a68 68 0 0 1 68 68" /></svg>
-          <svg class="bands bands-right" viewBox="0 0 160 160"><path d="M160 52A108 108 0 0 0 52 160" /><path d="M160 72a88 88 0 0 0-88 88" /><path d="M160 92a68 68 0 0 0-68 68" /></svg>
-        </div>
 
         <header class="topbar">
           <button class="icon-button only-mobile" id="open-history" aria-label="Ouvrir le menu" aria-expanded="false"><svg><use href="#i-menu"/></svg></button>
@@ -160,17 +150,9 @@
 
         <main class="view" id="view-home" data-view-name="home">
           <section class="hero hero-accueil" id="welcome">
-            <div class="orb" aria-hidden="true">
-              <span class="orb-ring"></span>
-              <span class="orb-bars"><i style="--h:.34"></i><i style="--h:.56"></i><i style="--h:.78"></i><i style="--h:1"></i><i style="--h:.78"></i><i style="--h:.56"></i><i style="--h:.34"></i></span>
-            </div>
+            <img class="logo-accueil" src="/icons/mande-ia.svg" alt="" width="44" height="44">
             <h1 class="titre-accueil" id="titre-accueil">Par où commençons-nous&nbsp;?</h1>
-            <p class="sous-titre">Bambara, français ou anglais&nbsp;: posez votre question.</p>
-            <div class="langues" role="group" aria-label="Langue des réponses">
-              <button class="langue" type="button" data-lang="bm"><svg viewBox="0 0 30 20" aria-hidden="true"><path fill="#14b53a" d="M0 0h10v20H0z"/><path fill="#fcd116" d="M10 0h10v20H10z"/><path fill="#ce1126" d="M20 0h10v20H20z"/></svg><b>Bambara</b></button>
-              <button class="langue" type="button" data-lang="fr"><svg viewBox="0 0 30 20" aria-hidden="true"><path fill="#0055a4" d="M0 0h10v20H0z"/><path fill="#fff" d="M10 0h10v20H10z"/><path fill="#ef4135" d="M20 0h10v20H20z"/></svg><b>Français</b></button>
-              <button class="langue" type="button" data-lang="en"><svg viewBox="0 0 30 20" aria-hidden="true"><path fill="#012169" d="M0 0h30v20H0z"/><path stroke="#fff" stroke-width="4" d="M0 0l30 20M30 0L0 20"/><path stroke="#c8102e" stroke-width="1.6" d="M0 0l30 20M30 0L0 20"/><path stroke="#fff" stroke-width="6" d="M15 0v20M0 10h30"/><path stroke="#c8102e" stroke-width="3.4" d="M15 0v20M0 10h30"/></svg><b>English</b></button>
-            </div>
+            <p class="sous-titre">Posez votre question en bambara, en français ou en anglais.</p>
           </section>
           <section class="messages" id="messages" aria-live="polite" aria-label="Discussion"></section>
         </main>
@@ -219,27 +201,45 @@
         </section>
 
         <section class="view" id="view-settings" data-view-name="settings" hidden>
-          <div class="page">
+          <div class="page page-settings">
             <div class="page-head"><h2>Paramètres</h2></div>
-            <h3 class="group-title">Compte</h3>
-            <div class="list">
-              <div class="row is-static"><span class="row-icon"><svg><use href="#i-user"/></svg></span><span class="row-text"><span id="settings-account">Invité</span><small id="settings-plan">5 questions gratuites par jour</small></span><button class="pill-button is-small" id="settings-auth">Se connecter</button></div>
-              <a class="row" id="settings-scene" href="/scene" target="_blank" rel="noopener" hidden><span class="row-icon"><svg><use href="#i-sparkle"/></svg></span><span class="row-text">Mode scène<small>Mande-IA et ses agents sur grand écran, pour vos démonstrations</small></span><svg class="chevron"><use href="#i-external"/></svg></a>
-              <button class="row" id="settings-drive" type="button" hidden><span class="row-icon"><svg><use href="#i-cloud"/></svg></span><span class="row-text">Google Drive<small id="settings-drive-text">Reliez votre Drive pour y enregistrer les réponses de Mande-IA et de ses agents</small></span><svg class="chevron"><use href="#i-chevron"/></svg></button>
-              <button class="row" id="settings-gmail" type="button" hidden><span class="row-icon"><svg><use href="#i-mail"/></svg></span><span class="row-text">Gmail<small id="settings-gmail-text">Reliez Gmail pour que Mande-IA lise vos e-mails en mode scène (lecture seule)</small></span><svg class="chevron"><use href="#i-chevron"/></svg></button>
-              <button class="row is-gold-row" id="settings-upgrade"><span class="row-icon is-gold"><svg><use href="#i-wave"/></svg></span><span class="row-text">Passer à Pro<small>1&nbsp;000&nbsp;FCFA la semaine ou 3&nbsp;000&nbsp;FCFA le mois</small></span><svg class="chevron"><use href="#i-chevron"/></svg></button>
-            </div>
-            <h3 class="group-title">Préférences</h3>
+            <nav class="settings-nav" aria-label="Sections des paramètres">
+              <a href="#set-general">Général</a>
+              <a href="#set-compte">Compte</a>
+              <a href="#set-connecteurs">Connecteurs</a>
+              <a href="#set-aide">Aide</a>
+            </nav>
+            <div class="settings-body">
+              <section class="settings-group" id="set-general" aria-labelledby="set-general-t">
+            <h3 class="group-title" id="set-general-t">Général</h3>
+            <p class="group-desc">Apparence, langue et voix de Mande-IA sur cet appareil.</p>
             <div class="list">
               <label class="row is-static"><span class="row-text">Thème sombre<small>Plus reposant le soir</small></span><input class="switch" id="theme-toggle" type="checkbox"></label>
               <label class="row is-static"><span class="row-text">Langue des réponses<small>Automatique : Mande-IA répond dans la langue de votre message</small></span><select class="select" id="language-select"><option value="auto">Automatique</option><option value="bm">Bambara</option><option value="fr">Français</option><option value="en">English</option></select></label>
               <label class="row is-static"><span class="row-text">Lire les réponses à voix haute<small id="voice-description">Voix Moussa, par Djelia</small></span><input class="switch" id="voice-toggle" type="checkbox"></label>
-            </div>
-            <h3 class="group-title">Appels</h3>
-            <div class="list">
               <button class="row" id="contacts-open"><span class="row-icon"><svg><use href="#i-phone"/></svg></span><span class="row-text">Mes contacts pour les appels<small>Dites ou écrivez « Appelle Mamadou » : Mande-IA ouvre votre téléphone</small></span><svg class="chevron"><use href="#i-chevron"/></svg></button>
             </div>
-            <h3 class="group-title">Application</h3>
+          </section>
+              <section class="settings-group" id="set-compte" aria-labelledby="set-compte-t">
+            <h3 class="group-title" id="set-compte-t">Compte et abonnement</h3>
+            <p class="group-desc">Votre compte, votre plan et ce qu’il comprend.</p>
+            <div class="list">
+              <div class="row is-static"><span class="row-icon"><svg><use href="#i-user"/></svg></span><span class="row-text"><span id="settings-account">Invité</span><small id="settings-plan">5 questions gratuites par jour</small></span><button class="pill-button is-small" id="settings-auth">Se connecter</button></div>
+              <button class="row is-gold-row" id="settings-upgrade"><span class="row-icon is-gold"><svg><use href="#i-wave"/></svg></span><span class="row-text">Passer à Pro<small>1&nbsp;000&nbsp;FCFA la semaine ou 3&nbsp;000&nbsp;FCFA le mois</small></span><svg class="chevron"><use href="#i-chevron"/></svg></button>
+            </div>
+          </section>
+              <section class="settings-group" id="set-connecteurs" aria-labelledby="set-connecteurs-t">
+            <h3 class="group-title" id="set-connecteurs-t">Connecteurs</h3>
+            <p class="group-desc">Reliez vos outils pour que Mande-IA travaille avec vos fichiers.</p>
+            <div class="list">
+              <button class="row" id="settings-drive" type="button" hidden><span class="row-icon"><svg><use href="#i-cloud"/></svg></span><span class="row-text">Google Drive<small id="settings-drive-text">Reliez votre Drive pour y enregistrer les réponses de Mande-IA et de ses agents</small></span><svg class="chevron"><use href="#i-chevron"/></svg></button>
+              <button class="row" id="settings-gmail" type="button" hidden><span class="row-icon"><svg><use href="#i-mail"/></svg></span><span class="row-text">Gmail<small id="settings-gmail-text">Reliez Gmail pour que Mande-IA lise vos e-mails en mode scène (lecture seule)</small></span><svg class="chevron"><use href="#i-chevron"/></svg></button>
+              <a class="row" id="settings-scene" href="/scene" target="_blank" rel="noopener" hidden><span class="row-icon"><svg><use href="#i-sparkle"/></svg></span><span class="row-text">Mode scène<small>Mande-IA et ses agents sur grand écran, pour vos démonstrations</small></span><svg class="chevron"><use href="#i-external"/></svg></a>
+            </div>
+          </section>
+              <section class="settings-group" id="set-aide" aria-labelledby="set-aide-t">
+            <h3 class="group-title" id="set-aide-t">Aide et confidentialité</h3>
+            <p class="group-desc">Support, conditions et informations sur l’application.</p>
             <div class="list">
               <button class="row" id="install-app" hidden><span class="row-icon"><svg><use href="#i-download"/></svg></span><span class="row-text">Installer Mande-IA<small>Sur l'écran d'accueil, sans Play Store</small></span><svg class="chevron"><use href="#i-chevron"/></svg></button>
               <button class="row" id="share-app"><span class="row-icon"><svg><use href="#i-share"/></svg></span><span class="row-text">Partager l'application</span><svg class="chevron"><use href="#i-chevron"/></svg></button>
@@ -249,9 +249,14 @@
               <a class="row" href="/remboursement" target="_blank" rel="noopener"><span class="row-icon"><svg><use href="#i-info"/></svg></span><span class="row-text">Remboursement Pro<small>Politique de Minta Services</small></span><svg class="chevron"><use href="#i-external"/></svg></a>
               <button class="row" id="about-app"><span class="row-icon"><svg><use href="#i-info"/></svg></span><span class="row-text">À propos de Mande-IA</span><svg class="chevron"><use href="#i-chevron"/></svg></button>
             </div>
-            <h3 class="group-title">Discussion en cours</h3>
+          </section>
+              <section class="settings-group" id="set-donnees" aria-labelledby="set-donnees-t">
+            <h3 class="group-title" id="set-donnees-t">Discussion en cours</h3>
+            <p class="group-desc">Cette action ne peut pas être annulée.</p>
             <div class="list">
               <button class="row is-danger" id="delete-conversation"><span class="row-icon"><svg><use href="#i-trash"/></svg></span><span class="row-text">Effacer cette discussion<small>L'effacement est définitif</small></span></button>
+            </div>
+          </section>
             </div>
             <p class="fineprint">Mande-IA est développé et hébergé au Mali par Minta Services.</p>
           </div>
@@ -318,11 +323,6 @@
         </section>
 
         <div class="dock" id="dock">
-          <div class="news-banner" id="news-banner" hidden>
-            <span class="news-banner-icon" aria-hidden="true"><svg><use href="#i-sparkle"/></svg></span>
-            <button class="news-banner-text" id="news-banner-open" type="button"><strong id="news-banner-title">Nouveau dans Mande-IA</strong><span id="news-banner-summary"></span></button>
-            <button class="icon-button is-small" id="news-banner-close" type="button" aria-label="Masquer cette annonce"><svg><use href="#i-close"/></svg></button>
-          </div>
           <p class="status" id="status" role="status"></p>
           <div class="attachment" id="attachment" hidden>
             <span class="attachment-thumb" id="attachment-thumb"></span>
@@ -356,11 +356,6 @@
               </div>
             </div>
           </form>
-          <div class="quick-chips" id="quick-chips">
-            <button class="quick-chip" type="button" data-quick="site"><svg><use href="#i-globe"/></svg>Créer un site</button>
-            <button class="quick-chip" type="button" data-quick="domaine"><svg><use href="#i-search"/></svg>Acheter un domaine</button>
-            <button class="quick-chip" type="button" data-quick="vps"><svg><use href="#i-server"/></svg>Serveur VPS</button>
-          </div>
           <input id="file-input" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" hidden>
           <input id="camera-input" type="file" accept="image/*" capture="environment" hidden>
           <div class="gate" id="upgrade-gate" hidden>
@@ -506,6 +501,8 @@
       <button type="button" role="menuitem" id="am-orders"><svg><use href="#i-server"/></svg><span>Domaines et serveurs</span></button>
       <button type="button" role="menuitem" id="am-affiliation"><svg><use href="#i-handshake"/></svg><span>Programme d’affiliation</span></button>
       <button type="button" role="menuitem" id="am-pro" class="is-gold"><svg><use href="#i-sparkle"/></svg><span>Passer à Pro</span></button>
+      <button type="button" role="menuitem" id="am-notifs"><svg><use href="#i-bell"/></svg><span>Nouveautés</span><span class="notif-dot" id="notif-dot" hidden></span></button>
+      <button type="button" role="menuitem" id="am-api"><svg><use href="#i-code"/></svg><span>API développeurs</span></button>
       <button type="button" role="menuitem" id="am-settings"><svg><use href="#i-gear"/></svg><span>Paramètres</span></button>
       <hr>
       <button type="button" role="menuitem" id="am-auth"><svg><use href="#i-logout"/></svg><span id="am-auth-label">Se connecter</span></button>

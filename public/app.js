@@ -330,7 +330,7 @@ function showView(name) {
   if (name === 'conversations') loadConversations().catch(() => {});
   if (name === 'sites') loadSites().catch((error) => setStatus(error.message, { timeout: 5000 }));
   if (name === 'commandes') loadCommandes().catch((error) => setStatus(error.message, { timeout: 5000 }));
-  if (name === 'settings') renderUsage();
+  if (name === 'settings') { renderUsage(); refreshSettingsGroups(); }
   if (name === 'affiliation') loadAffiliation().catch((error) => setStatus(error.message, { timeout: 5000 }));
 }
 
@@ -1679,7 +1679,6 @@ function renderNews() {
   }));
 }
 function hideNewsBanner() {
-  $('#news-banner').hidden = true;
   $('#notif-dot').hidden = true;
   if (news) store.set(NEWS_KEY, news.version);
 }
@@ -1697,9 +1696,6 @@ async function loadNews() {
   const latest = news.entries[0];
   $('#discover-news-date').textContent = `${latest.titre} – ${formatDay(latest.date)}`;
   if (store.get(NEWS_KEY, '') !== news.version) {
-    $('#news-banner-title').textContent = `Nouveau : ${latest.titre}`;
-    $('#news-banner-summary').textContent = latest.points?.[0] || '';
-    $('#news-banner').hidden = false;
     $('#notif-dot').hidden = false;
   }
 }
@@ -1799,8 +1795,6 @@ $('#contacts-import').onclick = importContacts;
 $('#contact-form').addEventListener('submit', submitContact);
 $('#discover-about').onclick = openAbout;
 $('#discover-news').onclick = openNews;
-$('#news-banner-open').onclick = openNews;
-$('#news-banner-close').onclick = hideNewsBanner;
 $('#close-news').onclick = () => $('#news-dialog').close();
 $('#close-about').onclick = () => $('#about-dialog').close();
 $$('.segmented button').forEach((b) => { b.onclick = () => renderAbout(b.dataset.about); });
@@ -1923,7 +1917,7 @@ function toggleAccountMenu(open, from = 'top') {
   $('#account-card').setAttribute('aria-expanded', String(open));
   if (open) { applyPreferences(); renderAccount(); menu.querySelector('button:not([hidden]):not(:disabled)')?.focus({ preventScroll: true }); }
 }
-function menuAction(handler) { return () => { toggleAccountMenu(false); handler(); }; }
+function menuAction(handler) { return () => { toggleAccountMenu(false); setMenu(false); handler(); }; }
 
 function renderSideChats() {
   const box = $('#side-chats');
@@ -2392,7 +2386,23 @@ $('#aff-payout').onsubmit = async (event) => {
   try { await postJSON('/api/parrainage/numero', { numero: $('#aff-numero').value }); setStatus('Numéro enregistré.', { timeout: 3000 }); }
   catch (error) { setStatus(error.message, { timeout: 5000 }); }
 };
-$('#menu-notifs').onclick = () => { setMenu(false); if (news) openNews(); else setStatus('Aucune notification pour le moment.', { timeout: 3000 }); };
+$('#am-notifs').onclick = menuAction(() => { if (news) openNews(); else setStatus('Aucune nouveauté pour le moment.', { timeout: 3000 }); });
+function refreshSettingsGroups() {
+  $$('.settings-group').forEach((group) => {
+    const empty = ![...group.querySelectorAll('.list > *')].some((row) => !row.hidden);
+    group.hidden = empty;
+    const link = $(`.settings-nav a[href="#${group.id}"]`);
+    if (link) link.hidden = empty;
+  });
+}
+$$('.settings-nav a').forEach((link) => {
+  link.addEventListener('click', (event) => {
+    event.preventDefault();
+    $$('.settings-nav a').forEach((other) => other.setAttribute('aria-current', String(other === link)));
+    $(link.getAttribute('href'))?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+});
+$('#am-api').onclick = menuAction(() => { location.href = '/api'; });
 $('#am-settings').onclick = menuAction(() => showView('settings'));
 $('#am-auth').onclick = menuAction(() => (state.user ? logout().catch((error) => setStatus(error.message, { timeout: 5000 })) : openAuth()));
 $('#menu-search').onclick = () => {
