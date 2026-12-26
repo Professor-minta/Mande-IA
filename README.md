@@ -112,6 +112,7 @@ Toutes les variables sont listées dans [`.env.example`](.env.example).
 | `SESSION_SECRET` | Protéger les comptes des utilisateurs |
 | `GEMINI_API_KEY`, `GEMINI_VISION_MODEL` | Analyse des photos et des PDF |
 | `OPENAI_API_KEY`, `OPENAI_REALTIME_MODEL` | Appel en direct et voix française et anglaise |
+| `OPENAI_TTS_MODEL`, `OPENAI_TTS_VOICE` | Bouton « Écouter » en français et en anglais (`gpt-audio-1.5`, voix `cedar`) |
 | `DJELIA_API_KEY` | Voix et dictée en bambara |
 | `OLLAMA_API_URL`, `OLLAMA_MODEL` | Modèle local de secours (laisser vide sans Ollama) |
 | `WHATSAPP_*`, `META_*` | Connecteur WhatsApp |
