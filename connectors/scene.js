@@ -11,18 +11,32 @@ const { preparerWeb, pageWebPour } = require('./web');
 const ANTHROPIC_BASE_URL = process.env.ANTHROPIC_BASE_URL || 'https://api.anthropic.com';
 
 const AGENTS = [
-  { id: 'courrier', nom: 'Courrier', role: 'e-mails Gmail du Professeur Minta : combien sont arrivés, lesquels comptent (client, partenariat, promo, spam), et brouillons de réponse à approuver', prive: true, sources: ['courrier'], brouillon: true, mots: 110 },
-  { id: 'reseaux', nom: 'Réseaux', role: 'Facebook, Instagram, Messenger, TikTok, publicités Meta et WhatsApp de Mande-IA : combien de commentaires et de messages, ce que les gens demandent, et les vues des dernières vidéos TikTok', prive: true, sources: ['reseaux', 'tiktok', 'pubs', 'whatsapp'], mots: 110 },
-  { id: 'caisse', nom: 'Caisse', role: 'paiements Orange Money, Moov Money et Wave par CinetPay, abonnés Pro, commandes en attente, parrainage, et tous les prix, budgets et calculs en FCFA', sources: ['caisse', 'activite'], mots: 100 },
-  { id: 'chercheur', nom: 'Chercheur', role: 'recherche sur le web avec sources : actualité, sciences, santé, histoire du Mali et de l’Afrique (Kurukan Fuga, Soundiata, Mansa Moussa), agriculture et culture générale', web: true, mots: 110 },
-  { id: 'stratege', nom: 'Stratège', role: 'stratégie et plans d’action pour Minta Services et les entrepreneurs au Mali, appuyés sur les chiffres réels trouvés par les autres agents', strategie: true, mots: 110 },
-  { id: 'editeur', nom: 'Éditeur', role: 'scripts de vidéos courtes, publications pour les réseaux, slogans, lettres, e-mails et réponses aux commentaires, toujours en brouillon à approuver', brouillon: true, mots: 90 },
-  { id: 'formateur', nom: 'Formateur', role: 'Minta Academy : les 10 modules, la formation en présentiel, les dates, les prix, les inscriptions et l’aide aux élèves bloqués', mots: 110 },
-  { id: 'developpeur', nom: 'Développeur', role: 'programmation et serveurs pour les jeunes développeurs : JavaScript, Node.js, Python, HTML et CSS, Git et GitHub, API, bases de données, aaPanel, déboguer une erreur, et ce qui a changé cette semaine dans le code de Mande-IA sur GitHub', mots: 90, code: true, sources: ['github'] },
-  { id: 'sites', nom: 'Sites web', role: 'sites vitrines et sites web : comment on fait, ce qu’il faut préparer, nom de domaine, hébergement, prix au Mali, et création d’un site en direct avec le créateur de sites de Mande-IA (nom.mintaservices.com)', mots: 100 },
-  { id: 'donnees', nom: 'Données', role: 'collecte de données et sa valeur : pourquoi collecter beaucoup de voix et de textes en bambara (data.mintaservices.com), comment ces données entraînent une IA, et ce que vaut un grand jeu de données', mots: 110, donnees: true },
-  { id: 'bambara', nom: 'Bambara', role: 'parle bambara : traductions, jours, mois, nombres, nourriture, verbes, petites leçons et série de 7 mots à retenir du jour', mots: 110 }
+  { id: 'courrier', nom: 'Courrier', genre: 'homme', voix: 'cedar', role: 'e-mails Gmail du Professeur Minta : combien sont arrivés, lesquels comptent (client, partenariat, promo, spam), et brouillons de réponse à approuver', prive: true, sources: ['courrier'], brouillon: true, mots: 110 },
+  { id: 'reseaux', nom: 'Réseaux', genre: 'femme', voix: 'coral', role: 'Facebook, Instagram, Messenger, TikTok, publicités Meta et WhatsApp de Mande-IA : combien de commentaires et de messages, ce que les gens demandent, et les vues des dernières vidéos TikTok', prive: true, sources: ['reseaux', 'tiktok', 'pubs', 'whatsapp'], mots: 110 },
+  { id: 'caisse', nom: 'Caisse', genre: 'femme', voix: 'sage', role: 'paiements Orange Money, Moov Money et Wave par CinetPay, abonnés Pro, commandes en attente, parrainage, et tous les prix, budgets et calculs en FCFA', sources: ['caisse', 'activite'], mots: 100 },
+  { id: 'chercheur', nom: 'Chercheur', genre: 'homme', voix: 'ballad', role: 'recherche sur le web avec sources : actualité, sciences, santé, histoire du Mali et de l’Afrique (Kurukan Fuga, Soundiata, Mansa Moussa), agriculture et culture générale', web: true, mots: 110 },
+  { id: 'stratege', nom: 'Stratège', genre: 'homme', voix: 'ash', role: 'stratégie et plans d’action pour Minta Services et les entrepreneurs au Mali, appuyés sur les chiffres réels trouvés par les autres agents', strategie: true, mots: 110 },
+  { id: 'editeur', nom: 'Éditeur', genre: 'femme', voix: 'shimmer', role: 'scripts de vidéos courtes, publications pour les réseaux, slogans, lettres, e-mails et réponses aux commentaires, toujours en brouillon à approuver', brouillon: true, mots: 90 },
+  { id: 'formateur', nom: 'Formateur', genre: 'homme', voix: 'echo', role: 'Minta Academy : les 10 modules, la formation en présentiel, les dates, les prix, les inscriptions et l’aide aux élèves bloqués', mots: 110 },
+  { id: 'developpeur', nom: 'Développeur', genre: 'homme', voix: 'verse', role: 'programmation et serveurs pour les jeunes développeurs : JavaScript, Node.js, Python, HTML et CSS, Git et GitHub, API, bases de données, aaPanel, déboguer une erreur, et ce qui a changé cette semaine dans le code de Mande-IA sur GitHub', mots: 90, code: true, sources: ['github'] },
+  { id: 'sites', nom: 'Sites web', genre: 'homme', voix: 'ash', role: 'sites vitrines et sites web : comment on fait, ce qu’il faut préparer, nom de domaine, hébergement, prix au Mali, et création d’un site en direct avec le créateur de sites de Mande-IA (nom.mintaservices.com)', mots: 100 },
+  { id: 'donnees', nom: 'Données', genre: 'homme', voix: 'echo', role: 'collecte de données et sa valeur : pourquoi collecter beaucoup de voix et de textes en bambara (data.mintaservices.com), comment ces données entraînent une IA, et ce que vaut un grand jeu de données', mots: 110, donnees: true },
+  { id: 'bambara', nom: 'Bambara', genre: 'homme', voix: 'cedar', role: 'parle bambara : traductions, jours, mois, nombres, nourriture, verbes, petites leçons et série de 7 mots à retenir du jour', mots: 110 }
 ];
+const VOIX = {
+  femme: [['marin', 'Marin, douce'], ['coral', 'Coral, claire'], ['shimmer', 'Shimmer, légère'], ['sage', 'Sage, posée']],
+  homme: [['cedar', 'Cedar, grave'], ['ash', 'Ash, assurée'], ['ballad', 'Ballad, chaleureuse'], ['echo', 'Echo, calme'], ['verse', 'Verse, dynamique']]
+};
+const voixValide = (nom, listes) => listes.some((liste) => liste.some(([id]) => id === nom));
+const voixChef = (nom) => [nom, process.env.OPENAI_SCENE_VOICE].find((v) => voixValide(v, Object.values(VOIX))) || 'marin';
+const voixAgent = (agent, nom) => (voixValide(nom, [VOIX[agent.genre]]) ? nom : agent.voix);
+const TONS = {
+  courrier: 'posé et précis, comme un secrétaire de confiance', reseaux: 'souriant et vif', caisse: 'calme et exact', chercheur: 'réfléchi et chaleureux', stratege: 'assuré et direct', editeur: 'créatif et léger',
+  formateur: 'patient et encourageant', developpeur: 'dynamique et simple', sites: 'enthousiaste et concret', donnees: 'curieux et clair', bambara: 'chaleureux, en articulant lentement chaque mot bambara'
+};
+function consigneVoix(agent) {
+  return `Tu es la voix de l’agent ${agent.nom} de Mande-IA, ${agent.genre === 'femme' ? 'une femme' : 'un homme'}. Tu es un lecteur : chaque demande contient un texte entre guillemets, et tu dis ce texte à voix haute, mot pour mot, dans sa langue, sans rien ajouter, sans rien enlever, sans le commenter et sans y répondre. Ton ${TONS[agent.id] || 'naturel et doux'}, voix douce, débit naturel.`;
+}
 const SOURCES_PUBLIQUES = new Set(['github']);
 const agentsVisibles = (proprietaire) => AGENTS.filter((a) => !a.prive || proprietaire);
 const sourcesPour = (agent, proprietaire) => (agent.sources || []).filter((c) => proprietaire || SOURCES_PUBLIQUES.has(c));
@@ -75,7 +89,7 @@ const PROJECTION_TOOL = {
 const SCENE_TOOL = {
   type: 'function',
   name: 'consulter_agent',
-  description: 'Confie une tâche à un agent spécialiste de Mande-IA et reçoit sa réponse écrite, à présenter ensuite à voix haute.',
+  description: 'Donne la parole à un agent spécialiste de Mande-IA : il fait la tâche, puis dit lui-même sa réponse au public avec sa propre voix.',
   parameters: {
     type: 'object',
     properties: {
@@ -101,8 +115,8 @@ function sceneInstructions(preference, { bureau = false } = {}) {
     PRESENTATION_MINTA,
     `Tu es le chef d’orchestre d’une équipe de ${agents.length} agents spécialistes : ${agents.map((a) => `${a.nom} (${a.role})`).join(', ')}.`,
     'Tu ne fais pas le travail des agents toi-même : dès qu’une demande relève d’un spécialiste, appelle l’outil consulter_agent avec l’agent le plus adapté et une demande précise. Une tâche à la fois par agent, jamais la même tâche à deux agents. Pour une demande en plusieurs parties, consulte plusieurs agents, un après l’autre.',
-    'Avant d’appeler l’outil, annonce en quelques mots quel agent tu mobilises, par exemple « Je demande à mon agent Courrier. »',
-    'Ensuite, présente la réponse de l’agent à voix haute, en quelques phrases courtes. Répète les chiffres exactement comme l’agent les donne, avec leur source, sans jamais en inventer ni les arrondir vers le haut. Si l’agent dit qu’une source n’est pas reliée, dis-le honnêtement.',
+    'Avant d’appeler l’outil, passe la parole en cinq mots au plus, par exemple « Courrier, à toi. », puis appelle l’outil tout de suite.',
+    'Chaque agent a sa propre voix et dit lui-même sa réponse. Quand le résultat porte deja_dit_a_voix_haute, le public l’a déjà entendue : ne la répète pas, ne la résume pas ; passe à l’agent suivant s’il en reste un, sinon dis une seule phrase très courte. Quand le résultat ne porte pas deja_dit_a_voix_haute, présente toi-même la réponse en quelques phrases courtes. Répète les chiffres exactement comme l’agent les donne, avec leur source, sans jamais en inventer ni les arrondir vers le haut. Si l’agent dit qu’une source n’est pas reliée, dis-le honnêtement.',
     'Rien n’est jamais envoyé, publié ni répondu sans l’accord du Professeur : quand un agent prépare un brouillon, dis qu’il attend son approbation dans le journal à l’écran.',
     'Pour une recherche, un fait récent, l’histoire du Mali et de l’Afrique, la santé, les sciences ou l’agriculture, consulte l’agent Chercheur : il cherche sur le web et cite ses sources.',
     'Pour traduire ou apprendre le bambara, et chaque fois qu’on te parle en bambara ou qu’on te demande si tu parles bambara, consulte l’agent Bambara. Ne dis jamais que le bambara ne fonctionne pas : tu le parles avec l’aide de cet agent.',
@@ -116,7 +130,7 @@ function sceneInstructions(preference, { bureau = false } = {}) {
     'Quand on te demande ce qu’il y a à l’écran, de regarder, d’expliquer ou de résumer le fichier, la photo, la vidéo ou le code projeté, appelle l’outil regarder_projection.',
     'Si tu reçois un message qui commence par [Écrit], c’est une question tapée au clavier : réponds-y comme à une question parlée.',
     'Quand on te salue, réponds tout de suite, sans agent, par un salut court dans la même langue, puis demande par quoi on commence aujourd’hui. Pour une question très simple, réponds aussi directement, sans agent.',
-    'Phrases courtes, ton chaleureux et clair, une idée à la fois.',
+    'Voix douce, légère et souriante, jamais forte ni solennelle. Phrases courtes, une idée à la fois.',
     languageRule(preference)
   ].join(' ');
 }
@@ -138,7 +152,8 @@ function agentSystem(agent, preference, demande, { stats, reel, proprietaire }) 
   return [
     `Tu es l’agent ${agent.nom} de Mande-IA, l’assistant créé au Mali par le Professeur Issa Minta (Minta Services). Ton domaine : ${agent.role}.`,
     proprietaire ? 'La personne qui te consulte est le Professeur Issa Minta lui-même.' : '',
-    'Mande-IA, ton chef d’orchestre, te consulte pendant une démonstration filmée ou projetée, puis lit ta réponse à voix haute devant un public.',
+    'Mande-IA, ton chef d’orchestre, te donne la parole pendant une démonstration filmée ou projetée : ta réponse est dite mot pour mot, avec ta propre voix, devant un public.',
+    `Tu es ${agent.genre === 'femme' ? 'une femme : parle de toi au féminin' : 'un homme : parle de toi au masculin'}. Parle à la première personne et commence directement par ce que tu as trouvé, sans salutation. Ta première phrase est courte.`,
     `Réponds en ${agent.mots || 80} mots maximum, en phrases courtes faciles à dire à l’oral. Pas de liste, pas de titre, pas de mise en forme.`,
     reel ? 'Tu reçois ci-dessous des données réelles, lues à l’instant dans les sources de Minta Services. Appuie-toi seulement sur elles pour tout chiffre : donne les nombres exacts, sans arrondir vers le haut, et dis d’où ils viennent, par exemple « d’après Gmail ». Si une source est marquée non reliée ou en erreur, dis-le en une phrase et ce qu’il faut faire pour la relier. Ne devine jamais un chiffre absent.' : '',
     agent.sources && !reel ? 'Tu n’as aucune donnée réelle pour cette personne : ne donne aucun chiffre sur Minta Services, réponds seulement sur le fond (prix publics, méthode, calculs).' : '',
@@ -187,6 +202,68 @@ async function appelClaude(body, delai) {
   return data;
 }
 
+async function appelClaudeFlux(body, delai, surTexte, signal) {
+  const controleur = new AbortController();
+  const arreter = () => controleur.abort();
+  const minuterie = setTimeout(arreter, delai);
+  signal?.addEventListener('abort', arreter, { once: true });
+  try {
+    const response = await fetch(`${ANTHROPIC_BASE_URL}/v1/messages`, {
+      method: 'POST',
+      signal: controleur.signal,
+      headers: { 'content-type': 'application/json', 'x-api-key': process.env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' },
+      body: JSON.stringify({ ...body, stream: true })
+    });
+    if (!response.ok) { const data = await response.json().catch(() => ({})); const e = new Error(data?.error?.message || `Claude ${response.status}`); e.status = response.status; throw e; }
+    const decoder = new TextDecoder();
+    let tampon = '';
+    let texte = '';
+    for await (const morceau of response.body) {
+      tampon += decoder.decode(morceau, { stream: true });
+      let i;
+      while ((i = tampon.indexOf('\n')) !== -1) {
+        const ligne = tampon.slice(0, i).trim();
+        tampon = tampon.slice(i + 1);
+        if (!ligne.startsWith('data:')) continue;
+        let ev; try { ev = JSON.parse(ligne.slice(5)); } catch { continue; }
+        if (ev.type === 'error') throw new Error(ev.error?.message || 'Claude interrompu');
+        if (ev.type === 'content_block_delta' && ev.delta?.type === 'text_delta') { texte += ev.delta.text; surTexte(texte); }
+      }
+    }
+    return texte.trim();
+  } finally {
+    clearTimeout(minuterie);
+    signal?.removeEventListener('abort', arreter);
+  }
+}
+
+const FIN_PHRASE = /[.!?…]+[»”")]*\s+|\n+/g;
+const ABREVIATION = /(^|\s)(M|MM|Mme|Mlle|Dr|Pr|St|Ste|n°|etc|ex)\.\s*$/i;
+
+// Découpe le texte en phrases complètes au fil de l'eau, sans jamais laisser passer le brouillon ni le code.
+function lecteurDePhrases(surPhrase) {
+  let lu = 0;
+  let premiere = true;
+  const envoyer = (phrase) => { const propre = phrase.replace(/[*_#`]+/g, '').replace(/\s+/g, ' ').trim(); if (propre) { premiere = false; surPhrase(propre); } };
+  return (texte, fini = false) => {
+    const limites = [texte.indexOf('---'), texte.indexOf('```')].filter((n) => n >= 0);
+    const ferme = limites.length > 0;
+    const parle = ferme ? texte.slice(0, Math.min(...limites)) : texte;
+    if (lu >= parle.length) return;
+    const reste = parle.slice(lu);
+    let coupe = 0;
+    FIN_PHRASE.lastIndex = 0;
+    for (let m = FIN_PHRASE.exec(reste); m; m = FIN_PHRASE.exec(reste)) {
+      const phrase = reste.slice(coupe, m.index + m[0].length);
+      if (phrase.trim().length < (premiere ? 12 : 40) || ABREVIATION.test(phrase)) continue;
+      envoyer(phrase);
+      coupe = m.index + m[0].length;
+    }
+    if (fini || ferme) { envoyer(reste.slice(coupe)); coupe = reste.length; }
+    lu += coupe;
+  };
+}
+
 function lireReponseWeb(contenu) {
   const dernierOutil = contenu.map((b) => b.type).lastIndexOf('web_search_tool_result');
   const texte = contenu.slice(dernierOutil + 1).filter((b) => b.type === 'text').map((b) => b.text).join('').trim();
@@ -196,7 +273,7 @@ function lireReponseWeb(contenu) {
   return { texte, sites, recherches: contenu.filter((b) => b.type === 'server_tool_use').length };
 }
 
-async function askAgent(agent, demande, preference, { bureau, proprietaire }) {
+async function askAgent(agent, demande, preference, { bureau, proprietaire, surPhrase, signal }) {
   if (!process.env.ANTHROPIC_API_KEY) throw new Error('ANTHROPIC_API_KEY manquant');
   await preparerWeb(demande);
   const cles = sourcesPour(agent, proprietaire);
@@ -224,15 +301,17 @@ async function askAgent(agent, demande, preference, { bureau, proprietaire }) {
     }
   }
   if (!texte) {
-    const data = await appelClaude(body, agent.prive || dossierJour ? 40000 : 25000);
-    texte = (data.content || []).filter((b) => b.type === 'text').map((b) => b.text).join('\n').trim();
-  }
+    const lire = surPhrase ? lecteurDePhrases(surPhrase) : () => {};
+    texte = await appelClaudeFlux(body, agent.prive || dossierJour ? 40000 : 25000, lire, signal);
+    if (!texte) throw new Error('réponse vide');
+    lire(texte, true);
+  } else if (surPhrase) lecteurDePhrases(surPhrase)(texte, true);
   let reponse = agent.code ? separerCode(texte) : { texte };
   if (agent.brouillon) reponse = { ...reponse, ...separerBrouillon(reponse.texte) };
   return { ...reponse, preuves, stats: agent.donnees ? stats : undefined };
 }
 
-function setupScene(app, { db, getUser, isPro, bureau, now = () => new Date().toISOString(), id = () => require('crypto').randomUUID() }) {
+function setupScene(app, { db, getUser, isPro, bureau, secretVoix, now = () => new Date().toISOString(), id = () => require('crypto').randomUUID() }) {
   if (db) db.exec('CREATE TABLE IF NOT EXISTS scene_journal (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, agent TEXT NOT NULL, demande TEXT NOT NULL, resume TEXT, brouillon TEXT, statut TEXT NOT NULL, preuves TEXT, ms INTEGER, created_at TEXT NOT NULL, decide_le TEXT); CREATE INDEX IF NOT EXISTS scene_journal_user ON scene_journal(user_id, created_at);');
   const noter = (ligne) => { if (!db) return null; const cle = id(); try { db.prepare('INSERT INTO scene_journal (id, user_id, agent, demande, resume, brouillon, statut, preuves, ms, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').run(cle, ligne.user, ligne.agent, ligne.demande, ligne.resume || null, ligne.brouillon || null, ligne.statut, ligne.preuves ? JSON.stringify(ligne.preuves) : null, ligne.ms || null, now()); return cle; } catch (error) { console.error('Journal de scène :', error.message); return null; } };
   const bilan = (userId) => {
@@ -273,7 +352,7 @@ function setupScene(app, { db, getUser, isPro, bureau, now = () => new Date().to
 
   app.get('/api/scene/agents', (req, res) => {
     const proprietaire = bureauPour(req);
-    res.set('Cache-Control', 'no-store').json({ proprietaire: Boolean(proprietaire), compte: proprietaire || !req.session.userId ? undefined : String(getUser(req.session.userId)?.email || ''), agents: agentsVisibles(proprietaire).map((a) => ({ id: a.id, nom: a.nom, role: a.role, preuve: preuveAgent(a, proprietaire) })) });
+    res.set('Cache-Control', 'no-store').json({ proprietaire: Boolean(proprietaire), compte: proprietaire || !req.session.userId ? undefined : String(getUser(req.session.userId)?.email || ''), agents: agentsVisibles(proprietaire).map((a) => ({ id: a.id, nom: a.nom, role: a.role, genre: a.genre, voix: a.voix, preuve: preuveAgent(a, proprietaire) })), voix: VOIX, voixChef: voixChef() });
   });
 
   app.get('/api/scene/journal', (req, res) => {
@@ -305,18 +384,45 @@ function setupScene(app, { db, getUser, isPro, bureau, now = () => new Date().to
     if (agent.prive && !proprietaire) return res.status(403).json({ error: 'Cet agent est réservé au Professeur Issa Minta.' });
     const preference = ['auto', 'bm', 'fr', 'en'].includes(req.body?.langue) ? req.body.langue : 'auto';
     const started = Date.now();
+    const flux = req.body?.flux === true;
+    const controleur = new AbortController();
+    const ecrire = (ev) => { if (!res.writableEnded && !res.destroyed) res.write(`data: ${JSON.stringify(ev)}\n\n`); };
+    if (flux) {
+      res.writeHead(200, { 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-cache, no-transform', 'x-accel-buffering': 'no', connection: 'keep-alive' });
+      res.on('close', () => { if (!res.writableFinished) controleur.abort(); });
+      ecrire({ type: 'debut', agent: agent.id });
+    }
     try {
-      const reponse = await askAgent(agent, demande, preference, { bureau, proprietaire });
+      const reponse = await askAgent(agent, demande, preference, { bureau, proprietaire, signal: controleur.signal, surPhrase: flux ? (texte) => ecrire({ type: 'phrase', texte }) : undefined });
       const ms = Date.now() - started;
       const statut = reponse.brouillon ? 'en_attente' : 'fait';
       const journalId = noter({ user: user.id, agent: agent.id, demande, resume: reponse.texte.slice(0, 600), brouillon: reponse.brouillon, statut, preuves: reponse.preuves, ms });
-      res.json({ agent: agent.id, ...reponse, ms, journal: { id: journalId, statut }, bilan: bilan(user.id) });
+      const resultat = { agent: agent.id, ...reponse, ms, journal: { id: journalId, statut }, bilan: bilan(user.id) };
+      if (!flux) return res.json(resultat);
+      ecrire({ type: 'fin', ...resultat });
+      res.end();
     } catch (error) {
       console.error(`Scène, agent ${agent.id} :`, error.message);
       noter({ user: user.id, agent: agent.id, demande, resume: error.message.slice(0, 300), statut: 'echec', ms: Date.now() - started });
-      res.status(502).json({ error: 'Cet agent ne répond pas pour le moment.' });
+      if (!flux) return res.status(502).json({ error: 'Cet agent ne répond pas pour le moment.' });
+      ecrire({ type: 'erreur', error: 'Cet agent ne répond pas pour le moment.' });
+      res.end();
+    }
+  });
+
+  app.post('/api/scene/voix', limit, async (req, res) => {
+    const user = req.session.userId ? getUser(req.session.userId) : null;
+    if (!isPro(user)) return res.status(403).json({ error: 'Le mode scène est réservé aux comptes Pro.' });
+    const agent = AGENTS.find((a) => a.id === req.body?.agent);
+    if (!agent || !secretVoix || (agent.prive && !bureauPour(req))) return res.status(404).json({ error: 'Voix introuvable.' });
+    try {
+      const voix = voixAgent(agent, req.body?.voix);
+      res.set('Cache-Control', 'no-store').json({ ...(await secretVoix(req, { voix, instructions: consigneVoix(agent) })), voix });
+    } catch (error) {
+      console.error(`Scène, voix ${agent.id} :`, error.message);
+      res.status(502).json({ error: 'La voix de cet agent est indisponible.' });
     }
   });
 }
 
-module.exports = { setupScene, sceneInstructions, SCENE_TOOL, SITE_TOOL, PROJECTION_TOOL, AGENTS, separerCode, separerBrouillon, lireReponseWeb, agentSystem, agentsVisibles };
+module.exports = { setupScene, sceneInstructions, voixChef, lecteurDePhrases, SCENE_TOOL, SITE_TOOL, PROJECTION_TOOL, AGENTS, separerCode, separerBrouillon, lireReponseWeb, agentSystem, agentsVisibles };

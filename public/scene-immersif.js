@@ -19,7 +19,7 @@
     <p class="im-invite" id="im-invite">Tapez dans vos mains pour réveiller Mande-IA</p>
     <div class="im-micro" id="im-micro" title="Ce que le micro entend"><i></i></div>
     <div class="im-preuve" id="im-preuve" hidden></div>
-    <aside class="im-tableau" id="im-tableau" hidden><header><i></i><b id="im-tab-agent"></b><small id="im-tab-etat"></small></header><p class="im-tab-demande" id="im-tab-demande"></p><p class="im-tab-texte" id="im-tab-texte"></p></aside>
+    <aside class="im-tableau" id="im-tableau" hidden><div class="im-tab-tete" id="im-tab-tete"></div><header><i></i><b id="im-tab-agent"></b><small id="im-tab-etat"></small></header><p class="im-tab-demande" id="im-tab-demande"></p><p class="im-tab-texte" id="im-tab-texte"></p></aside>
     <p class="im-dit" id="im-dit" aria-live="polite"></p>
     <ul class="im-agents" id="im-agents"></ul>
     <p class="im-compte" id="im-compte" hidden></p>
@@ -557,7 +557,7 @@
     if (lignes > 0.5 && largeur > 700) {
       c.font = '600 11px ui-monospace, monospace';
       c.fillStyle = rgba(CYAN, 0.75 * lignes);
-      const statut = { idle: 'STATUT : VEILLE', connecting: 'STATUT : CONNEXION', live: body.dataset.voice === 'ai' ? 'STATUT : MANDE-IA PARLE' : 'STATUT : ÉCOUTE', working: 'STATUT : AGENTS AU TRAVAIL' }[etat] || 'STATUT : EN DIRECT';
+      const statut = { idle: 'STATUT : VEILLE', connecting: 'STATUT : CONNEXION', live: body.dataset.voice === 'ai' ? `STATUT : ${(body.dataset.agent || 'Mande-IA').toUpperCase()} PARLE` : 'STATUT : ÉCOUTE', working: 'STATUT : AGENTS AU TRAVAIL' }[etat] || 'STATUT : EN DIRECT';
       c.fillText(statut, X + t * 0.36, Y + t * 0.2);
     } else if (f > 0.02 && f < 0.95 && largeur > 700) {
       c.font = '600 11px ui-monospace, monospace';
@@ -703,6 +703,8 @@
     ECOUTE.flux = null;
   }
 
+  const DUREE_SON = 2000;
+
   function sonReveil() {
     if (calme) return;
     try {
@@ -714,7 +716,12 @@
       compresseur.ratio.value = 4;
       const sortie = ctx.createGain();
       sortie.gain.value = 0.6;
-      sortie.connect(compresseur).connect(ctx.destination);
+      const saturation = ctx.createWaveShaper();
+      saturation.curve = Float32Array.from({ length: 1024 }, (_, i) => Math.tanh((i / 511.5 - 1) * 2.2));
+      const grave = ctx.createBiquadFilter();
+      grave.type = 'lowpass';
+      grave.frequency.value = 1400;
+      sortie.connect(saturation).connect(grave).connect(compresseur).connect(ctx.destination);
 
       const tampon = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
       const donnees = tampon.getChannelData(0);
@@ -743,24 +750,27 @@
         o.frequency.exponentialRampToValueAtTime(frequences[1], fin);
         g.gain.setValueAtTime(0.0001, debut);
         g.gain.exponentialRampToValueAtTime(volume, debut + montee);
-        g.gain.exponentialRampToValueAtTime(0.0001, fin);
+        g.gain.exponentialRampToValueAtTime(volume * 0.12, fin - 0.35);
+        g.gain.linearRampToValueAtTime(0, fin);
         o.connect(g).connect(sortie);
         o.start(debut);
         o.stop(fin + 0.05);
       };
 
-      bruit(t0, t0 + 0.45, 'bandpass', [400, 2600], 0.35, 0.38);
-      const choc = t0 + 0.45;
-      ton('sine', choc, choc + 2.2, [190, 42], 0.95, 0.008);
-      ton('triangle', choc, choc + 1.1, [240, 70], 0.35, 0.006);
-      ton('sine', choc, choc + 2.4, [55, 38], 0.6, 0.05);
-      bruit(choc, choc + 0.35, 'lowpass', [1800, 200], 0.7, 0.004);
-      bruit(choc + 0.05, choc + 1.6, 'bandpass', [2400, 1400], 0.12, 0.25);
-      [[659.25, 0.25], [987.77, 0.33], [1318.51, 0.42]].forEach(([f, decale]) => ton('sine', choc + decale, choc + decale + 1.3, [f, f * 0.998], 0.11, 0.02));
+      bruit(t0, t0 + 0.22, 'bandpass', [400, 2600], 0.35, 0.18);
+      const choc = t0 + 0.22;
+      const fin = t0 + 2;
+      ton('sine', choc, fin, [190, 40], 1, 0.008);
+      ton('triangle', choc, fin, [240, 62], 0.45, 0.006);
+      ton('sawtooth', choc, fin, [110, 55], 0.3, 0.02);
+      ton('sawtooth', choc, fin, [111.5, 55.4], 0.3, 0.02);
+      ton('sine', choc, fin, [55, 36], 0.7, 0.05);
+      bruit(choc, choc + 0.4, 'lowpass', [1800, 160], 0.8, 0.004);
+      bruit(choc + 0.05, choc + 1.5, 'bandpass', [1500, 500], 0.12, 0.2);
     } catch {}
   }
 
-  const silenceRestant = () => (ECOUTE.reveil ? Math.max(0, ECOUTE.reveil + 2700 - Date.now()) : 0);
+  const silenceRestant = () => (ECOUTE.reveil ? Math.max(0, ECOUTE.reveil + (calme ? 300 : DUREE_SON) - Date.now()) : 0);
 
   function reveiller() {
     sonReveil();
@@ -777,7 +787,7 @@
   function majEtat() {
     const etat = body.dataset.state || 'idle';
     const textes = { idle: 'En veille', connecting: 'Connexion…', live: 'En écoute', working: 'Agents au travail' };
-    const texte = etat === 'live' && body.dataset.voice === 'ai' ? 'Mande-IA parle' : etat === 'live' && silenceRestant() > 0 ? 'Un instant…' : textes[etat] || 'En direct';
+    const texte = body.dataset.voice === 'ai' ? `${body.dataset.agent || 'Mande-IA'} parle` : etat === 'live' && silenceRestant() > 0 ? 'Un instant…' : textes[etat] || 'En direct';
     if ($('#im-etat').textContent !== texte) $('#im-etat').textContent = texte;
     $('#im-etat').dataset.etat = etat;
     if (etat === 'idle' && actif && Date.now() - ECOUTE.reveil > 8000) {
@@ -825,7 +835,8 @@
     puces.clear();
     $('#im-agents').replaceChildren(...(ev.detail || []).map((a) => {
       const li = document.createElement('li');
-      li.innerHTML = '<i></i><b></b><small>prêt</small>';
+      li.innerHTML = '<b></b><small>prêt</small>';
+      li.prepend(window.sceneTetes ? window.sceneTetes.creer(a.id, a.nom) : document.createElement('i'));
       li.querySelector('b').textContent = a.nom;
       if (a.preuve === 'réel') li.classList.add('is-reel');
       puces.set(a.id, li);
@@ -834,7 +845,8 @@
   });
   document.addEventListener('scene:agent', (ev) => {
     const { id, mode } = ev.detail;
-    if (mode === 'working') faisceaux.set(id, { debut: performance.now(), fin: 0, mode });
+    if (mode === 'speaking') { if (!faisceaux.has(id)) faisceaux.set(id, { debut: performance.now(), fin: 0, mode }); else faisceaux.get(id).fin = 0; }
+    else if (mode === 'working') faisceaux.set(id, { debut: performance.now(), fin: 0, mode });
     else if (faisceaux.has(id)) Object.assign(faisceaux.get(id), { fin: performance.now() + 1800, mode });
     const li = puces.get(id);
     if (!li) return;
@@ -857,8 +869,15 @@
     note.hidden = false;
   });
   const TAB = { texte: '', n: 0, minuterie: 0, cache: 0 };
+  function teteTableau(id) {
+    const cadre = $('#im-tab-tete');
+    if (cadre.dataset.id === id) return;
+    cadre.dataset.id = id || '';
+    cadre.replaceChildren(...(window.sceneTetes && puces.has(id) ? [window.sceneTetes.creer(id, '')] : []));
+  }
   function ecrireTableau() {
     clearInterval(TAB.minuterie);
+    TAB.enCours = true;
     TAB.n = 0;
     TAB.reste = 0;
     TAB.silence = 0;
@@ -875,13 +894,19 @@
       cible.textContent = TAB.texte.slice(0, TAB.n);
       if (cible.scrollHeight - cible.scrollTop - cible.clientHeight < 60) cible.scrollTop = cible.scrollHeight;
       cible.classList.toggle('is-ecrit', TAB.n < TAB.texte.length);
-      if (TAB.n >= TAB.texte.length) clearInterval(TAB.minuterie);
+      if (TAB.n >= TAB.texte.length && !TAB.partiel) { clearInterval(TAB.minuterie); TAB.enCours = false; }
     }, 50);
   }
 
+  const autreParle = (nom) => Boolean(body.dataset.agent) && body.dataset.agent !== nom;
+
   document.addEventListener('scene:log', (ev) => {
+    if (autreParle(ev.detail.nom)) return;
     clearTimeout(TAB.cache);
     clearInterval(TAB.minuterie);
+    TAB.enCours = false;
+    TAB.partiel = false;
+    teteTableau(ev.detail.id);
     $('#im-tab-agent').textContent = `Agent ${ev.detail.nom}`;
     $('#im-tab-etat').textContent = 'au travail…';
     $('#im-tab-demande').textContent = ev.detail.demande || '';
@@ -890,11 +915,17 @@
     $('#im-tableau').hidden = false;
   });
   document.addEventListener('scene:reponse', (ev) => {
+    if (autreParle(ev.detail.nom)) return;
+    if (ev.detail.demande) $('#im-tab-demande').textContent = ev.detail.demande;
     $('#im-tab-agent').textContent = `Agent ${ev.detail.nom}`;
     $('#im-tab-etat').textContent = ev.detail.erreur ? 'indisponible' : ev.detail.duree || 'réponse';
     $('#im-tableau').className = `im-tableau ${ev.detail.erreur ? 'is-erreur' : 'is-fait'}`;
-    TAB.texte = ev.detail.texte || '';
-    ecrireTableau();
+    const texte = ev.detail.texte || '';
+    const suite = TAB.enCours && texte.startsWith(TAB.texte.slice(0, TAB.n));
+    TAB.texte = texte;
+    TAB.partiel = Boolean(ev.detail.partiel);
+    teteTableau(ev.detail.id);
+    if (!suite) ecrireTableau();
     clearTimeout(TAB.cache);
     TAB.cache = setTimeout(() => { $('#im-tableau').hidden = true; }, 30000 + (TAB.texte.length / 15) * 1000);
   });
@@ -907,7 +938,7 @@
     minuteriePreuve = setTimeout(() => { box.hidden = true; }, 12000);
   });
   new MutationObserver(majEtat).observe(body, { attributes: true, attributeFilter: ['data-state'] });
-  setInterval(() => { if (actif) { majEtat(); $('#im-heure').textContent = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }); } }, 500);
+  setInterval(() => { if (actif) { window.scenePreparer?.(); majEtat(); $('#im-heure').textContent = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }); } }, 500);
   window.addEventListener('resize', () => { if (actif) preparer(); });
 
   document.addEventListener('keydown', (ev) => {
