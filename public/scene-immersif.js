@@ -652,45 +652,61 @@
 
   const ECOUTE = { flux: null, ctx: null, analyseur: null, donnees: null, ambiance: 0.01, dernier: 0, minuterie: 0, reveil: 0 };
 
+  // Un clap est bref, riche en aigus et entouré de silence ; une syllabe est suivie d'une autre. La voix ne réveille donc pas la scène.
+  const SEC = 0.02;
+
   async function ecouterClaps() {
-    if (ECOUTE.flux || window.sceneAppel?.()) return;
+    if (ECOUTE.flux || ECOUTE.demande || window.sceneAppel?.()) return;
+    ECOUTE.demande = true;
     try {
-      ECOUTE.flux = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+      const flux = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+      if (!actif || cible || window.sceneAppel?.()) { flux.getTracks().forEach((t) => t.stop()); return; }
+      ECOUTE.flux = flux;
     } catch {
       $('#im-invite').textContent = 'Autorisez le micro pour réveiller Mande-IA d’un clap, ou appuyez sur Espace.';
       return;
-    }
+    } finally { ECOUTE.demande = false; }
     ECOUTE.ctx = ECOUTE.ctx || new AudioContext();
     if (ECOUTE.ctx.state !== 'running') await ECOUTE.ctx.resume().catch(() => {});
     if (ECOUTE.ctx.state !== 'running') {
       ECOUTE.bloque = true;
       $('#im-invite').textContent = 'Cliquez une fois sur l’écran pour activer le micro, puis tapez dans vos mains';
     }
+    if (!ECOUTE.flux) return;
     const source = ECOUTE.ctx.createMediaStreamSource(ECOUTE.flux);
     ECOUTE.analyseur = ECOUTE.ctx.createAnalyser();
     ECOUTE.analyseur.fftSize = 512;
     ECOUTE.donnees = new Float32Array(ECOUTE.analyseur.fftSize);
     source.connect(ECOUTE.analyseur);
     let haut = 0;
+    let sec = false;
+    let calmeAvant = false;
+    let dernierBruit = 0;
+    let clapA = 0;
     const lire = () => {
       if (!ECOUTE.analyseur) return;
       ECOUTE.analyseur.getFloatTimeDomainData(ECOUTE.donnees);
       let crete = 0;
       let somme = 0;
-      for (const v of ECOUTE.donnees) { const a = Math.abs(v); if (a > crete) crete = a; somme += v * v; }
+      let aigu = 0;
+      let avant = ECOUTE.donnees[0];
+      for (const v of ECOUTE.donnees) { const a = Math.abs(v); if (a > crete) crete = a; somme += v * v; aigu += (v - avant) ** 2; avant = v; }
       const rms = Math.sqrt(somme / ECOUTE.donnees.length);
       const maintenant = performance.now();
       const jauge = $('#im-micro i');
       if (jauge) jauge.style.transform = `scaleX(${Math.min(1, crete / 0.3).toFixed(3)})`;
       if (crete > 0.14 && crete > ECOUTE.ambiance * 7 && rms > ECOUTE.ambiance * 2.5) {
-        if (!haut) haut = maintenant;
+        if (!haut) { haut = maintenant; sec = false; calmeAvant = Boolean(clapA) || maintenant - dernierBruit > 250; clapA = 0; }
+        if (aigu > somme * SEC) sec = true;
       } else if (haut) {
         const duree = maintenant - haut;
         haut = 0;
-        if (duree < 220 && maintenant - ECOUTE.dernier > 1500) { ECOUTE.dernier = maintenant; reveiller(); return; }
+        dernierBruit = maintenant;
+        if (sec && duree < 160 && calmeAvant) clapA = maintenant;
       } else {
         ECOUTE.ambiance = ECOUTE.ambiance * 0.97 + Math.min(rms, 0.03) * 0.03;
       }
+      if (clapA && maintenant - clapA > 220 && maintenant - ECOUTE.dernier > 1500) { ECOUTE.dernier = maintenant; reveiller(); return; }
       ECOUTE.minuterie = setTimeout(lire, 16);
     };
     lire();
@@ -703,7 +719,7 @@
     ECOUTE.flux = null;
   }
 
-  const DUREE_SON = 2000;
+  const MICRO_OUVERT = 1500;
 
   function sonReveil() {
     if (calme) return;
@@ -770,7 +786,7 @@
     } catch {}
   }
 
-  const silenceRestant = () => (ECOUTE.reveil ? Math.max(0, ECOUTE.reveil + (calme ? 300 : DUREE_SON) - Date.now()) : 0);
+  const silenceRestant = () => (ECOUTE.reveil ? Math.max(0, ECOUTE.reveil + (calme ? 300 : MICRO_OUVERT) - Date.now()) : 0);
 
   function reveiller() {
     sonReveil();
@@ -790,7 +806,8 @@
     const texte = body.dataset.voice === 'ai' ? `${body.dataset.agent || 'Mande-IA'} parle` : etat === 'live' && silenceRestant() > 0 ? 'Un instant…' : textes[etat] || 'En direct';
     if ($('#im-etat').textContent !== texte) $('#im-etat').textContent = texte;
     $('#im-etat').dataset.etat = etat;
-    if (etat === 'idle' && actif && Date.now() - ECOUTE.reveil > 8000) {
+    if (etat !== 'idle') ECOUTE.libre = Date.now() + 2500;
+    if (etat === 'idle' && actif && Date.now() - ECOUTE.reveil > 8000 && Date.now() > (ECOUTE.libre || 0)) {
       cible = 0;
       $('#im-invite').hidden = false;
       $('#im-micro').hidden = false;
@@ -938,7 +955,7 @@
     minuteriePreuve = setTimeout(() => { box.hidden = true; }, 12000);
   });
   new MutationObserver(majEtat).observe(body, { attributes: true, attributeFilter: ['data-state'] });
-  setInterval(() => { if (actif) { window.scenePreparer?.(); majEtat(); $('#im-heure').textContent = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }); } }, 500);
+  setInterval(() => { if (actif) { window.scenePreparer?.(); majEtat(); $('#im-heure').textContent = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) + (body.dataset.delai ? ` · ${body.dataset.delai} s` : ''); } }, 500);
   window.addEventListener('resize', () => { if (actif) preparer(); });
 
   document.addEventListener('keydown', (ev) => {

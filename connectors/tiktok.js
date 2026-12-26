@@ -7,8 +7,19 @@ const CHAMPS_VIDEO = 'id,title,video_description,create_time,share_url,view_coun
 const CACHE_MS = 60 * 1000;
 
 class TiktokError extends Error {
-  constructor(message, status = 502) { super(message); this.status = status; }
+  constructor(message, status = 502, code = '') { super(message); this.status = status; this.code = code; }
 }
+
+const REMEDES = {
+  invalid_client: 'TikTok refuse la clé de l’application. Vérifiez TIKTOK_CLIENT_KEY et TIKTOK_CLIENT_SECRET dans .env (copiés depuis developers.tiktok.com), puis redémarrez Mande-IA.',
+  invalid_request: 'TikTok refuse la demande de jeton. Vérifiez TIKTOK_CLIENT_KEY et TIKTOK_CLIENT_SECRET dans .env, puis reliez TikTok à nouveau avec /api/tiktok/connecter.',
+  unauthorized_client: 'L’application TikTok n’est pas autorisée. Vérifiez son état sur developers.tiktok.com.',
+  scope_not_authorized: 'Une permission manque. Reliez TikTok à nouveau avec /api/tiktok/connecter et cochez toutes les cases.',
+  scope_permission_missed: 'Une permission manque. Reliez TikTok à nouveau avec /api/tiktok/connecter et cochez toutes les cases.',
+  access_token_invalid: 'Le jeton n’est plus valide. Reliez TikTok à nouveau avec /api/tiktok/connecter.',
+  rate_limit_exceeded: 'TikTok limite les demandes. Réessayez dans quelques minutes.'
+};
+const erreurTiktok = (code, status = 502) => new TiktokError(REMEDES[code] || 'TikTok ne répond pas pour le moment.', status, code);
 
 const court = (texte, max = 120) => { const t = String(texte || '').replace(/\s+/g, ' ').trim(); return t.length > max ? `${t.slice(0, max - 1)}…` : t; };
 const nombre = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
@@ -25,6 +36,7 @@ function setupTiktok(app, { db, getUser, now }) {
   const cle = crypto.createHash('sha256').update(`mande-ia-tiktok:${process.env.DRIVE_CLE || cleStockee()}`).digest();
   let acces = { jeton: '', expire: 0 };
   let cache = { quand: 0, valeur: null };
+  let renouvellement = null;
 
   const proprietaire = () => String(process.env.TIKTOK_PROPRIETAIRE || process.env.GMAIL_PROPRIETAIRE || process.env.DRIVE_PROPRIETAIRE || process.env.META_PROPRIETAIRE || '').trim().toLowerCase();
   const scopes = () => String(process.env.TIKTOK_SCOPES || 'user.info.basic,video.list').replace(/\s+/g, '');
@@ -64,8 +76,14 @@ function setupTiktok(app, { db, getUser, now }) {
     acces = { jeton: data.access_token || '', expire: data.access_token ? Date.now() + Math.max(60, (Number(data.expires_in) || 7200) - 120) * 1000 : 0 };
   }
 
-  async function jetonAcces() {
-    if (acces.jeton && Date.now() < acces.expire) return acces.jeton;
+  // TikTok change le jeton à chaque renouvellement : deux renouvellements en même temps s'annulent l'un l'autre.
+  function jetonAcces() {
+    if (acces.jeton && Date.now() < acces.expire) return Promise.resolve(acces.jeton);
+    if (!renouvellement) renouvellement = renouveler().finally(() => { renouvellement = null; });
+    return renouvellement;
+  }
+
+  async function renouveler() {
     const ligne = compte();
     if (!ligne) throw new TiktokError('TikTok n’est pas relié. Ouvrez /api/tiktok/connecter.', 409);
     let refresh;
@@ -74,27 +92,29 @@ function setupTiktok(app, { db, getUser, now }) {
     if (!ok || !data.access_token) {
       console.error('TikTok, jeton :', data.error, data.error_description);
       if (data.error === 'invalid_grant') { oublier(); throw new TiktokError('L’accès à TikTok a expiré. Reliez-le à nouveau avec /api/tiktok/connecter.', 409); }
-      throw new TiktokError('TikTok ne répond pas pour le moment.');
+      throw erreurTiktok(data.error);
     }
     garder(data);
     return acces.jeton;
   }
 
-  async function tiktok(chemin, { methode = 'GET', corps } = {}) {
+  async function tiktok(chemin, { methode = 'GET', corps, reprise = false } = {}) {
+    const jeton = await jetonAcces();
     const response = await fetch(`${API}${chemin}`, {
       method: methode,
       signal: AbortSignal.timeout(20000),
-      headers: { authorization: `Bearer ${await jetonAcces()}`, ...(corps ? { 'content-type': 'application/json' } : {}) },
+      headers: { authorization: `Bearer ${jeton}`, ...(corps ? { 'content-type': 'application/json' } : {}) },
       body: corps ? JSON.stringify(corps) : undefined
     });
     const data = await response.json().catch(() => ({}));
     const code = data?.error?.code;
     if (!response.ok || (code && code !== 'ok')) {
       console.error('TikTok :', response.status, code, data?.error?.message);
-      if (code === 'scope_not_authorized' || response.status === 403) throw new TiktokError('TikTok refuse cette lecture : une permission manque (vérifiez les scopes de l’app TikTok).', 403);
-      if (code === 'access_token_invalid') { acces = { jeton: '', expire: 0 }; throw new TiktokError('Le jeton TikTok n’est plus valide. Réessayez, ou reliez TikTok à nouveau.', 409); }
-      if (code === 'rate_limit_exceeded' || response.status === 429) throw new TiktokError('TikTok limite les demandes pour le moment. Réessayez dans quelques minutes.', 429);
-      throw new TiktokError('TikTok ne répond pas pour le moment.');
+      if (code === 'access_token_invalid') {
+        if (acces.jeton === jeton) acces = { jeton: '', expire: 0 };
+        if (!reprise) return tiktok(chemin, { methode, corps, reprise: true });
+      }
+      throw erreurTiktok(code || `http-${response.status}`, response.status === 429 ? 429 : response.status === 401 || response.status === 403 ? 409 : 502);
     }
     return data.data || {};
   }
@@ -104,7 +124,7 @@ function setupTiktok(app, { db, getUser, now }) {
     const avecStats = (compte()?.scopes || scopes()).split(',').includes('user.info.stats');
     const champsUser = ['display_name', ...(avecStats ? ['follower_count', 'likes_count', 'video_count'] : [])].join(',');
     const [profil, liste] = await Promise.all([
-      tiktok(`/v2/user/info/?fields=${champsUser}`),
+      tiktok(`/v2/user/info/?fields=${champsUser}`).catch((error) => { console.error('TikTok, profil :', error.message); return {}; }),
       tiktok(`/v2/video/list/?fields=${CHAMPS_VIDEO}`, { methode: 'POST', corps: { max_count: 10 } })
     ]);
     const videos = (liste.videos || []).map((v) => ({
@@ -119,7 +139,7 @@ function setupTiktok(app, { db, getUser, now }) {
     const u = profil.user || {};
     const valeur = {
       compte: u.display_name || 'compte TikTok',
-      ...(avecStats ? { abonnes: nombre(u.follower_count), jaime_total: nombre(u.likes_count), nombre_videos: nombre(u.video_count) } : {}),
+      ...(avecStats && profil.user ? { abonnes: nombre(u.follower_count), jaime_total: nombre(u.likes_count), nombre_videos: nombre(u.video_count) } : {}),
       dernieres_videos: videos,
       totaux_10_dernieres: { vues: total('vues'), jaime: total('jaime'), commentaires: total('commentaires'), partages: total('partages') },
       note: 'TikTok donne le nombre de commentaires, pas leur texte.'
@@ -195,7 +215,7 @@ function setupTiktok(app, { db, getUser, now }) {
       if (!connecte()) lignes.push('', `À faire : ouvrez ${retour().replace(/retour$/, 'connecter')} et acceptez chez TikTok.`);
       else {
         try { const v = await consulter(); lignes.push(`✅ Lecture OK : ${v.compte}, ${v.dernieres_videos.length} vidéos lues, ${v.totaux_10_dernieres.vues} vues au total`); }
-        catch (error) { lignes.push(`❌ Lecture : ${error.message}`); }
+        catch (error) { lignes.push(`❌ Lecture : ${error instanceof TiktokError ? error.message : `connexion à TikTok impossible (${error.message})`}`, `Code TikTok : ${error.code || 'aucun'}`); }
       }
     }
     res.type('text/plain; charset=utf-8').set('Cache-Control', 'no-store').send(lignes.join('\n'));

@@ -52,14 +52,25 @@ function setupBureau({ db, gmail, reseaux, drive, tiktok, estProprietaire }) {
     github: { nom: 'GitHub', lire: async () => pointGithub() }
   };
 
-  async function lire(cle) {
+  const LU_MS = 90 * 1000;
+  const lus = new Map();
+  function lire(cle) {
+    if (!['courrier', 'reseaux', 'tiktok', 'pubs'].includes(cle)) return lireSource(cle);
+    const garde = lus.get(cle);
+    if (garde && Date.now() - garde.quand < LU_MS) return garde.lecture;
+    const lecture = lireSource(cle).then((resultat) => { if (!resultat.preuve.relie) lus.delete(cle); return resultat; });
+    lus.set(cle, { quand: Date.now(), lecture });
+    return lecture;
+  }
+
+  async function lireSource(cle) {
     const source = SOURCES[cle];
     const lu = new Date().toISOString();
     try {
       const valeur = await source.lire();
       if (valeur == null) return { cle, texte: `${source.nom} : non relié à Mande-IA pour le moment.`, preuve: { source: source.nom, lu_a: lu, relie: false, elements: 0 } };
       const json = JSON.stringify(valeur);
-      return { cle, valeur, texte: `${source.nom} (lu à ${lu.slice(11, 19)} UTC) : ${json.length > MAX_SOURCE ? `${json.slice(0, MAX_SOURCE)}… (coupé, d’autres éléments existent)` : json}`, preuve: { source: source.nom, lu_a: lu, relie: true, elements: compterElements(valeur) } };
+      return { cle, valeur, texte: `${source.nom} (lu à ${lu.slice(11, 16)}, heure du Mali) : ${json.length > MAX_SOURCE ? `${json.slice(0, MAX_SOURCE)}… (coupé, d’autres éléments existent)` : json}`, preuve: { source: source.nom, lu_a: lu, relie: true, elements: compterElements(valeur) } };
     } catch (error) {
       return { cle, texte: `${source.nom} : lecture impossible (${error.message || 'erreur'}${error.meta ? ` Détail Meta : ${error.meta}` : ''}).`, preuve: { source: source.nom, lu_a: lu, relie: false, erreur: true, elements: 0 } };
     }
