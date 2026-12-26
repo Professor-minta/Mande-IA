@@ -202,21 +202,33 @@ function setupReseaux(app, { getUser }) {
 
   app.post('/api/reseaux/notifications', limite, reponse(consulter));
   app.post('/api/reseaux/pubs', limite, reponse(pubs));
+  const lireCommentaires = () => page('/feed', { limit: '1', fields: 'comments.limit(1){message}' });
+  const nomPage = async () => (await page('', { fields: 'name' })).name;
+  const lireMessenger = () => page('/conversations', { platform: 'messenger', limit: '1', fields: 'id' });
+  const nomInstagram = async () => (await graph(await instagramId(), { fields: 'username' }, await jetonPage())).username;
+  const nomPubs = async () => (await graph(compteAds(), { fields: 'name,account_status' }, jetonPubs())).name;
+
   app.get('/api/reseaux/diagnostic', limite, async (req, res) => {
     if (!estProprietaire(utilisateur(req))) return res.status(403).json({ error: 'Réservé au propriétaire.' });
     const etat = {};
     const essai = async (nom, travail) => { try { etat[nom] = await travail(); } catch (e) { etat[nom] = { erreur: e.message, ...(e.meta ? { message_meta: e.meta } : {}) }; } };
     etat.jeton_utilise = { page: process.env.META_PAGE_TOKEN ? 'META_PAGE_TOKEN' : systeme() ? 'META_SYSTEM_TOKEN' : 'aucun', pubs: systeme() ? 'META_SYSTEM_TOKEN' : process.env.META_PAGE_TOKEN ? 'META_PAGE_TOKEN (ne peut pas lire les publicités)' : 'aucun' };
-    await essai('facebook_commentaires', async () => { await page('/feed', { limit: '1', fields: 'comments.limit(1){message}' }); return { ok: true }; });
-    await essai('page', async () => ({ ok: true, nom: (await page('', { fields: 'name' })).name }));
-    await essai('messenger', async () => { await page('/conversations', { platform: 'messenger', limit: '1', fields: 'id' }); return { ok: true }; });
-    await essai('instagram', async () => ({ ok: true, compte: (await graph(await instagramId(), { fields: 'username' }, await jetonPage())).username }));
-    if (pubsOk()) await essai('pubs', async () => ({ ok: true, compte: (await graph(compteAds(), { fields: 'name,account_status' }, jetonPubs())).name }));
+    await essai('facebook_commentaires', async () => { await lireCommentaires(); return { ok: true }; });
+    await essai('page', async () => ({ ok: true, nom: await nomPage() }));
+    await essai('messenger', async () => { await lireMessenger(); return { ok: true }; });
+    await essai('instagram', async () => ({ ok: true, compte: await nomInstagram() }));
+    if (pubsOk()) await essai('pubs', async () => ({ ok: true, compte: await nomPubs() }));
     else etat.pubs = { erreur: 'META_ADS_COMPTE manquant dans .env.' };
     res.json(etat);
   });
 
   return {
+    verifications: () => [
+      ['Facebook', async () => { if (!pageOk()) return null; const [nom] = await Promise.all([nomPage(), lireCommentaires()]); return `Page ${nom}, commentaires lisibles.`; }],
+      ['Messenger', async () => { if (!pageOk()) return null; await lireMessenger(); return 'Messages lisibles.'; }],
+      ['Instagram', async () => (pageOk() ? `Compte ${await nomInstagram()}.` : null)],
+      ['Publicités Meta', async () => (pubsOk() ? `Compte ${await nomPubs()}.` : null)]
+    ],
     point: () => (pageOk() ? consulter({ source: 'tout', jours: 1 }) : null),
     pointPubs: () => (pubsOk() ? pubs({ periode: '7jours' }) : null),
     outilsScene: (user) => {

@@ -53,7 +53,7 @@ function setupStats(app, { db, getUser }) {
 
   const limite = rateLimit({ windowMs: 60 * 1000, limit: 30, standardHeaders: true, legacyHeaders: false });
   app.get('/admin/stats', limite, (req, res) => {
-    if (!estProprietaire(req)) return res.redirect('/');
+    if (!estProprietaire(req)) return res.redirect(req.session?.userId ? '/' : '/?connexion&suite=stats');
     res.set('Cache-Control', 'no-store');
     res.sendFile(PAGE);
   });

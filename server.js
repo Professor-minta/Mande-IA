@@ -27,6 +27,7 @@ const { googleClientId, verifyGoogleCredential } = require('./connectors/google-
 const { catalogueModeles, reglagesModele } = require('./connectors/modeles');
 const { setupScene, sceneInstructions, voixChef, SCENE_TOOL, SITE_TOOL, PROJECTION_TOOL } = require('./connectors/scene');
 const { setupBureau } = require('./connectors/bureau');
+const { setupEspace } = require('./connectors/espace');
 const { setupTiktok } = require('./connectors/tiktok');
 const { connaissancesPour, derniereQuestion } = require('./connectors/connaissances');
 const { preparerWeb, pageWebPour } = require('./connectors/web');
@@ -521,6 +522,7 @@ const tiktok = setupTiktok(app, { db, getUser, now });
 const bureau = setupBureau({ db, gmail, reseaux, drive, tiktok, estProprietaire: estProprietaireBureau });
 setupScene(app, { db, getUser, isPro, bureau, now, id, secretVoix: secretVoixAgent });
 setupStats(app, { db, getUser });
+setupEspace(app, { getUser, bureau, tiktok, reseaux, gmail, drive });
 
 setupApiPublique(app, { db, getUser, now, id, isPro, countFor, addCount, limites: { free: FREE_DAILY_QUESTIONS, pro: PRO_DAILY_QUESTIONS }, catalogueModeles, reglagesModele, sourcesPour, parseMessages, ollama: Boolean(OLLAMA_MODEL) });
 app.get(['/app', '/app/'], (req, res) => res.sendFile(path.join(PUBLIC_DIR, 'index.html')));
