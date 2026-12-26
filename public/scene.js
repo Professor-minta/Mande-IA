@@ -404,7 +404,22 @@
     tick();
   }
 
-  function send(call, payload) { if (call.channel?.readyState === 'open') call.channel.send(JSON.stringify(payload)); }
+  // Après une reprise, OpenAI ne connaît plus les demandes d'outils de l'ancienne liaison : leur résultat est transmis en message.
+  function adapter(call, payload) {
+    if (payload.item?.type !== 'function_call_output' || !call.anciens?.has(payload.item.call_id)) return payload;
+    return { type: 'conversation.item.create', item: { type: 'message', role: 'system', content: [{ type: 'input_text', text: `Résultat de la demande faite avant la coupure : ${payload.item.output}` }] } };
+  }
+  function send(call, payload) {
+    if (call.file) { if (['conversation.item.create', 'response.create'].includes(payload.type)) call.file.push(payload); return; }
+    if (call.channel?.readyState === 'open') call.channel.send(JSON.stringify(adapter(call, payload)));
+  }
+  function viderFile(call) {
+    const file = call.file || [];
+    call.file = null;
+    file.filter((p) => p.type !== 'response.create').forEach((p) => send(call, p));
+    const reponse = file.findLast((p) => p.type === 'response.create');
+    if (reponse) send(call, reponse);
+  }
 
   const AGENTS_PRIVES = new Set(['courrier', 'reseaux']);
   const ALIAS_AGENTS = { gmail: 'courrier', email: 'courrier', emails: 'courrier', mail: 'courrier', mails: 'courrier', courriel: 'courrier', courriels: 'courrier', messagerie: 'courrier', boite: 'courrier', meta: 'reseaux', facebook: 'reseaux', instagram: 'reseaux', messenger: 'reseaux', whatsapp: 'reseaux', social: 'reseaux', reseau: 'reseaux', pubs: 'reseaux', publicites: 'reseaux', paiements: 'caisse', paiement: 'caisse', ventes: 'caisse', argent: 'caisse', recherche: 'chercheur', web: 'chercheur', historien: 'chercheur', strategie: 'stratege', redacteur: 'editeur', marketing: 'editeur', formation: 'formateur', academy: 'formateur', code: 'developpeur', dev: 'developpeur', github: 'developpeur', site: 'sites', sitesweb: 'sites', data: 'donnees', bamanankan: 'bambara' };
@@ -913,8 +928,8 @@
     l.audio.srcObject = null;
   }
 
-  async function ouvrirLiaison(preparation, liaison) {
-    const response = await fetch('/api/live/session', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ language: $('#lang').value, voix: $('#voix').value, mode: 'scene', preparation }) });
+  async function ouvrirLiaison(preparation, liaison, reprise = false) {
+    const response = await fetch('/api/live/session', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ language: $('#lang').value, voix: $('#voix').value, mode: 'scene', preparation, reprise }) });
     const session = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(session.error || 'L’appel n’a pas pu démarrer.');
     liaison.facturee = !preparation;
@@ -1007,6 +1022,8 @@
   async function reprendre(call) {
     call.reprises = (call.reprises || 0) + 1;
     if (call.reprises > 3) { endCall('La connexion a été coupée. Vérifiez le réseau, puis relancez.'); return; }
+    call.file = call.file || [];
+    call.anciens = new Set(call.handled);
     fermerLiaison(call.liaison);
     call.personneParle = false;
     setState('connecting', 'Reconnexion…');
@@ -1014,12 +1031,13 @@
     [liaison.piste] = call.mic.getAudioTracks();
     brancher(call, liaison);
     try {
-      await ouvrirLiaison(false, liaison);
+      await ouvrirLiaison(false, liaison, true);
       if (state.call !== call) { fermerLiaison(liaison); return; }
       call.pc = liaison.pc;
       call.channel = liaison.channel;
       const dernier = [call.userText && `La personne a dit : ${call.userText.slice(-400)}`, call.aiText && `Tu as dit : ${call.aiText.slice(-400)}`].filter(Boolean).join(' ');
-      if (dernier) send(call, { type: 'conversation.item.create', item: { type: 'message', role: 'system', content: [{ type: 'input_text', text: `La liaison vient d’être rétablie. ${dernier} Continue normalement, sans saluer de nouveau.` }] } });
+      if (dernier) send(liaison, { type: 'conversation.item.create', item: { type: 'message', role: 'system', content: [{ type: 'input_text', text: `La liaison vient d’être rétablie. ${dernier} Continue normalement, sans saluer de nouveau.` }] } });
+      viderFile(call);
       setState(call.pending ? 'working' : 'live', call.pending ? 'Agents au travail' : 'En direct');
     } catch (error) {
       if (state.call !== call) return;

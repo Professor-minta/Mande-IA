@@ -123,8 +123,9 @@ function setupTiktok(app, { db, getUser, now }) {
     if (cache.valeur && Date.now() - cache.quand < CACHE_MS) return cache.valeur;
     const avecStats = (compte()?.scopes || scopes()).split(',').includes('user.info.stats');
     const champsUser = ['display_name', ...(avecStats ? ['follower_count', 'likes_count', 'video_count'] : [])].join(',');
+    let erreurProfil = null;
     const [profil, liste] = await Promise.all([
-      tiktok(`/v2/user/info/?fields=${champsUser}`).catch((error) => { console.error('TikTok, profil :', error.message); return {}; }),
+      tiktok(`/v2/user/info/?fields=${champsUser}`).catch((error) => { console.error('TikTok, profil :', error.message); erreurProfil = error; return {}; }),
       tiktok(`/v2/video/list/?fields=${CHAMPS_VIDEO}`, { methode: 'POST', corps: { max_count: 10 } })
     ]);
     const videos = (liste.videos || []).map((v) => ({
@@ -144,10 +145,11 @@ function setupTiktok(app, { db, getUser, now }) {
       totaux_10_dernieres: { vues: total('vues'), jaime: total('jaime'), commentaires: total('commentaires'), partages: total('partages') },
       note: 'TikTok donne le nombre de commentaires, pas leur texte.'
     };
-    cache = { quand: Date.now(), valeur };
+    cache = { quand: Date.now(), valeur, erreurProfil };
     return valeur;
   }
 
+  const decrireErreur = (titre, error) => [`❌ ${titre} : ${error instanceof TiktokError ? error.message : `connexion à TikTok impossible (${error.message})`}`, `Code TikTok : ${error.code || 'aucun'}`];
   const limite = rateLimit({ windowMs: 15 * 60 * 1000, limit: 60, standardHeaders: true, legacyHeaders: false });
 
   app.get('/api/tiktok/etat', (req, res) => {
@@ -173,6 +175,7 @@ function setupTiktok(app, { db, getUser, now }) {
       if (!ok || !data.refresh_token) { console.error('TikTok, autorisation :', data.error || 'pas de refresh_token', data.error_description || ''); return res.redirect('/?tiktok=erreur'); }
       if (!String(data.scope || '').split(',').includes('video.list')) return res.redirect('/?tiktok=annule');
       garder(data);
+      cache = { quand: 0, valeur: null };
       console.log('TikTok relié à Mande-IA (lecture seule).');
       res.redirect('/?tiktok=ok');
     } catch (error) {
@@ -214,8 +217,8 @@ function setupTiktok(app, { db, getUser, now }) {
       lignes.push(`${coche(connecte())} TikTok relié${compte()?.connecte_le ? ` (depuis ${compte().connecte_le.slice(0, 10)})` : ''}`);
       if (!connecte()) lignes.push('', `À faire : ouvrez ${retour().replace(/retour$/, 'connecter')} et acceptez chez TikTok.`);
       else {
-        try { const v = await consulter(); lignes.push(`✅ Lecture OK : ${v.compte}, ${v.dernieres_videos.length} vidéos lues, ${v.totaux_10_dernieres.vues} vues au total`); }
-        catch (error) { lignes.push(`❌ Lecture : ${error instanceof TiktokError ? error.message : `connexion à TikTok impossible (${error.message})`}`, `Code TikTok : ${error.code || 'aucun'}`); }
+        try { const v = await consulter(); lignes.push(`✅ Lecture OK : ${v.compte}, ${v.dernieres_videos.length} vidéos lues, ${v.totaux_10_dernieres.vues} vues au total`); if (cache.erreurProfil) lignes.push(...decrireErreur('Profil', cache.erreurProfil)); }
+        catch (error) { lignes.push(...decrireErreur('Lecture', error)); }
       }
     }
     res.type('text/plain; charset=utf-8').set('Cache-Control', 'no-store').send(lignes.join('\n'));
