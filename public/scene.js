@@ -218,8 +218,8 @@
       const y = CY + 238 * sin;
       const sx = CX + 128 * cos;
       const sy = CY + 128 * sin;
-      const ex = x - 16 * cos;
-      const ey = y - 16 * sin;
+      const ex = x - 31 * cos;
+      const ey = y - 31 * sin;
       const bend = i % 2 ? 26 : -26;
       const mx = (sx + ex) / 2 - sin * bend;
       const my = (sy + ey) / 2 + cos * bend;
@@ -227,10 +227,11 @@
       links.append(link);
       const node = svg('g', { class: 'node' });
       const right = cos >= 0;
-      const tx = right ? x + 26 : x - 26;
+      const tx = right ? x + 38 : x - 38;
       const anchor = right ? 'start' : 'end';
-      node.append(svg('circle', { class: 'halo', cx: x, cy: y, r: 15 }));
-      node.append(svg('circle', { class: 'core', cx: x, cy: y, r: 8 }));
+      node.append(svg('circle', { class: 'halo', cx: x, cy: y, r: 30 }));
+      node.append(svg('circle', { class: 'core', cx: x, cy: y, r: 27 }));
+      if (window.sceneTetes) node.append(window.sceneTetes.creerSvg(agent.id, x, y, 25));
       const name = svg('text', { class: 'name', x: tx, y: y + 3, 'text-anchor': anchor });
       name.textContent = agent.nom;
       const status = svg('text', { class: 'state', x: tx, y: y + 27, 'text-anchor': anchor });
@@ -245,7 +246,7 @@
     const entry = state.nodes.get(id);
     if (!entry) return;
     clearTimeout(entry.timer);
-    for (const el of [entry.node, entry.link]) el.classList.remove('is-working', 'is-done', 'is-error');
+    for (const el of [entry.node, entry.link]) el.classList.remove('is-working', 'is-speaking', 'is-done', 'is-error');
     if (mode) { entry.node.classList.add(`is-${mode}`); entry.link.classList.add(`is-${mode}`); }
     entry.status.textContent = text || 'prêt';
     document.dispatchEvent(new CustomEvent('scene:agent', { detail: { id, mode, text: text || 'prêt' } }));
@@ -367,24 +368,34 @@
     return Math.min(1, Math.sqrt(sum / m.data.length) * 5);
   }
 
+  window.sceneSon = { jauge: meter, niveau: level };
+
   function animate(call) {
     let lastAi = 0;
     let label = '';
+    let source = null;
     const tick = () => {
       if (state.call !== call) return;
-      const ai = level(call.aiMeter);
+      const parole = window.sceneVoix?.parole();
+      const chef = level(call.aiMeter);
+      if (chef > 0.06) call.derniereVoix = Date.now();
+      const ai = Math.max(chef, parole?.niveau || 0);
+      window.sceneParole = parole ? { id: parole.id, niveau: parole.niveau } : null;
       const mic = call.muted ? 0 : level(call.micMeter);
       if (ai > 0.06) lastAi = Date.now();
       const value = Math.max(ai, mic * 0.8);
       window.sceneNiveau = value;
-      window.sceneNiveauIA = ai;
+      window.sceneNiveauIA = chef;
       $('#orb').style.transform = `scale(${1 + value * 0.07})`;
       state.bars.forEach((bar, i) => { bar.style.transform = `scaleY(${0.5 + value * (0.5 + ((i * 37) % 10) / 14)})`; });
       const working = call.pending > 0;
-      const speaking = Date.now() - lastAi < 450;
-      const next = working ? 'L’IA RÉFLÉCHIT' : speaking ? 'MANDE-IA PARLE' : call.muted ? 'MICRO COUPÉ' : 'ÉCOUTE EN COURS';
-      if (next !== label) { label = next; $('#orb-label').textContent = next; document.body.dataset.voice = working ? 'think' : speaking ? 'ai' : 'mic'; $('#wave-source').textContent = speaking ? 'Mande-IA' : call.muted ? 'micro coupé' : 'micro'; }
-      const source = speaking ? call.aiMeter : call.muted ? null : call.micMeter;
+      const speaking = Boolean(parole) || Date.now() - lastAi < 450;
+      const nomAgent = parole ? state.agents.find((a) => a.id === parole.id)?.nom : '';
+      if (!parole && call.nomAgent) quiParle('Mande-IA');
+      call.nomAgent = nomAgent;
+      const next = nomAgent ? `${nomAgent.toUpperCase()} PARLE` : working ? 'L’IA RÉFLÉCHIT' : speaking ? 'MANDE-IA PARLE' : call.muted ? 'MICRO COUPÉ' : 'ÉCOUTE EN COURS';
+      if (next !== label) { label = next; $('#orb-label').textContent = next; document.body.dataset.voice = nomAgent ? 'ai' : working ? 'think' : speaking ? 'ai' : 'mic'; document.body.dataset.agent = nomAgent || ''; $('#wave-source').textContent = speaking ? nomAgent || 'Mande-IA' : call.muted ? 'micro coupé' : 'micro'; }
+      source = speaking ? parole?.jauge || call.aiMeter : call.muted ? null : call.micMeter;
       paintSpectrum(source, speaking ? 1.5 : 1.9);
       paintWave(source, speaking ? '#fcd116' : '#22d3e6');
       paintVitals(mic, ai, call.pending || 0);
@@ -405,6 +416,64 @@
     return parNom ? parNom.id : brut;
   }
 
+  const aDire = (texte) => masquer(texte).replace(/•••@•••/g, 'une adresse masquée').replace(/\b(au|du|le)(\s+)•• •• •• ••/gi, '$1$2numéro masqué').replace(/•• •• •• ••/g, 'un numéro masqué');
+
+  function donnerLaParole(call, agent, demande) {
+    const parole = { travail: true, surDebut: null };
+    let reponse = null;
+    parole.montrer = (detail) => {
+      reponse = { id: agent.id, nom: agent.nom, demande, ...detail };
+      document.dispatchEvent(new CustomEvent('scene:reponse', { detail: reponse }));
+    };
+    let dit = '';
+    const precedent = call.tourAgent || Promise.resolve();
+    let liberer;
+    call.tourAgent = new Promise((resolve) => { liberer = resolve; });
+    parole.tour = window.sceneVoix.prendreLaParole(agent.id, {
+      avantDeParler: async () => {
+        await precedent;
+        const limite = Date.now() + 20000;
+        while (state.call === call && !parole.tour.coupe() && Date.now() < limite && (call.personneParle || Date.now() - (call.derniereVoix || 0) < 350)) await new Promise((resolve) => { setTimeout(resolve, 60); });
+      },
+      surDebut: () => { parole.surDebut?.(); markAgent(agent.id, 'speaking', 'parle…'); document.body.dataset.agent = agent.nom; quiParle(agent.nom); window.sceneSousTitres?.iaVider(); if (reponse) parole.montrer(reponse); },
+      surPhrase: (phrase) => { dit = `${dit} ${phrase}`.trim(); montrer($('#said-ai'), dit, false); },
+      surFin: (coupe) => { liberer(); if (dit) { if (coupe) window.sceneSousTitres?.iaVider(); else window.sceneSousTitres?.iaFin(); document.dispatchEvent(new CustomEvent('scene:dit', { detail: { qui: 'ia', texte: `${agent.nom} : ${dit}` } })); } }
+    });
+    return parole;
+  }
+
+  function quiParle(nom) {
+    const etiquette = document.querySelector('.line-ai .who');
+    if (etiquette) etiquette.lastChild.textContent = nom;
+  }
+
+  // Lit la réponse de l'agent phrase par phrase (SSE), pendant qu'il l'écrit.
+  async function demanderAgent(corps, surPhrase) {
+    const response = await fetch('/api/scene/agent', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...corps, flux: true }) });
+    if (!response.ok || !response.body) { const data = await response.json().catch(() => ({})); throw new Error(data.error || 'Cet agent ne répond pas.'); }
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let tampon = '';
+    let resultat = null;
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      tampon += decoder.decode(value, { stream: true });
+      let i;
+      while ((i = tampon.indexOf('\n\n')) !== -1) {
+        const ligne = tampon.slice(0, i).trim();
+        tampon = tampon.slice(i + 2);
+        if (!ligne.startsWith('data:')) continue;
+        const ev = JSON.parse(ligne.slice(5));
+        if (ev.type === 'phrase') surPhrase(ev.texte);
+        else if (ev.type === 'fin') resultat = ev;
+        else if (ev.type === 'erreur') throw new Error(ev.error);
+      }
+    }
+    if (!resultat) throw new Error('La réponse de cet agent a été interrompue.');
+    return resultat;
+  }
+
   async function runAgent(call, callId, rawArgs) {
     call.handled = call.handled || new Set();
     if (call.handled.has(callId)) return;
@@ -423,25 +492,36 @@
       return;
     }
     call.pending += 1;
+    call.enCours = (call.enCours || 0) + 1;
     setState('working', 'Agents au travail');
     markAgent(agent.id, 'working', 'au travail…');
     const log = logEntry(agent, demande);
     let output;
+    let aParle = false;
+    const parole = donnerLaParole(call, agent, demande);
+    const finTravail = () => { if (!parole.travail) return; parole.travail = false; call.pending -= 1; if (state.call === call && !call.pending) setState('live', 'En direct'); };
+    parole.surDebut = finTravail;
     try {
-      const response = await fetch('/api/scene/agent', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ agent: agent.id, demande, langue: $('#lang').value }) });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.error || 'Cet agent ne répond pas.');
+      let ecrit = '';
+      const data = await demanderAgent({ agent: agent.id, demande, langue: $('#lang').value }, (phrase) => {
+        ecrit = `${ecrit} ${phrase}`.trim();
+        log.answer.textContent = masquer(ecrit);
+        parole.montrer({ texte: log.answer.textContent, duree: 'répond…', partiel: true });
+        parole.tour.ajouter(aDire(phrase));
+      });
+      if (data.brouillon) parole.tour.ajouter($('#lang').value === 'en' ? 'The draft is waiting for your approval. Nothing has been sent.' : 'Le brouillon attend votre approbation, rien n’est envoyé.');
       state.count += 1;
       state.totalMs += data.ms || 0;
       updateStats();
       const seconds = `${((data.ms || 0) / 1000).toFixed(1).replace('.', ',')} s`;
-      markAgent(agent.id, 'done', `répondu en ${seconds}`);
+      if (parole.travail) markAgent(agent.id, 'done', `répondu en ${seconds}`);
       log.item.className = '';
       log.meta.textContent = seconds;
       log.answer.textContent = masquer(data.code ? `${data.texte}\n\n[code affiché à l’écran]` : data.texte);
-      document.dispatchEvent(new CustomEvent('scene:reponse', { detail: { id: agent.id, nom: agent.nom, texte: log.answer.textContent, duree: `répondu en ${seconds}` } }));
+      parole.montrer({ texte: log.answer.textContent, duree: `répondu en ${seconds}` });
       ajouterPreuves(log.item, data.preuves);
-      montrerPreuve(agent.nom, data.preuves, data.brouillon);
+      const immersif = window.sceneImmersif?.actif?.();
+      if (immersif) montrerPreuve(agent.nom, data.preuves, data.brouillon);
       if (data.brouillon) ajouterBrouillon(log.item, data.journal?.id, data.brouillon, data.journal?.statut || 'en_attente');
       afficherBilan(data.bilan);
       defiler(log.item);
@@ -451,18 +531,28 @@
       if (data.bilan) output.journal = `${data.bilan.faites_aujourdhui} tâches faites aujourd’hui, ${data.bilan.en_attente} brouillon(s) en attente d’approbation`;
       if (data.code) { window.sceneProjection?.code(`Agent ${agent.nom} · ${data.langage || 'code'}`, data.code, data.langage); output.code_affiche_a_l_ecran = true; output.consigne = 'Le code est affiché à l’écran : ne le lis pas, dis en une phrase ce qu’il fait.'; }
       if (agent.id === 'donnees') window.sceneProjection?.donnees(data.stats || null, data.texte);
+      aParle = await parole.tour.terminer();
+      if (!immersif) montrerPreuve(agent.nom, data.preuves, data.brouillon);
+      if (aParle) markAgent(agent.id, 'done', `répondu en ${seconds}`);
+      parole.interrompu = parole.tour.coupe();
+      if (parole.interrompu) output.consigne = `La personne a interrompu les agents${aParle ? '' : ` avant que l’agent ${agent.nom} parle`} : réponds seulement à ce qu’elle vient de dire, et ne donne cette réponse que si elle la redemande.`;
+      else if (aParle) {
+        output.deja_dit_a_voix_haute = true;
+        output.consigne = `L’agent ${agent.nom} vient de dire cette réponse lui-même à voix haute : ne la répète pas et ne la résume pas. S’il reste un autre agent à consulter pour cette demande, appelle-le tout de suite. Sinon, dis une seule phrase de moins de huit mots pour proposer la suite.`;
+      }
     } catch (error) {
+      parole.tour.abandonner();
       markAgent(agent.id, 'error', 'indisponible');
       log.item.className = 'is-error';
       log.answer.textContent = error.message;
       document.dispatchEvent(new CustomEvent('scene:reponse', { detail: { id: agent.id, nom: agent.nom, texte: error.message, erreur: true } }));
       output = { agent: agent.nom, erreur: error.message, consigne: 'Dis simplement que cet agent ne répond pas pour le moment, et propose de réessayer.' };
     }
-    call.pending -= 1;
+    finTravail();
+    call.enCours -= 1;
     if (state.call !== call) return;
-    if (!call.pending) setState('live', 'En direct');
     send(call, { type: 'conversation.item.create', item: { type: 'function_call_output', call_id: callId, output: JSON.stringify(output) } });
-    send(call, { type: 'response.create' });
+    if (!call.enCours && !parole.interrompu) send(call, { type: 'response.create' });
   }
 
   async function runDrive(call, callId, rawArgs) {
@@ -682,6 +772,7 @@
     reply(call, callId, output);
   }
 
+  window.scenePreparer = preparerAppel;
   window.sceneAppel = () => state.call;
   window.sceneAgents = () => state.agents;
   window.sceneCommande = (texte) => {
@@ -702,8 +793,14 @@
   function onEvent(call, data) {
     switch (data.type) {
       case 'input_audio_buffer.speech_started':
+        call.personneParle = true;
+        window.sceneVoix?.couper();
         call.userText = '';
         montrer($('#said-user'), '…');
+        break;
+      case 'input_audio_buffer.speech_stopped':
+        call.personneParle = false;
+        call.derniereVoix = Date.now() + 900;
         break;
       case 'conversation.item.input_audio_transcription.delta':
         call.userText = (call.userText || '') + (data.delta || '');
@@ -757,6 +854,10 @@
   function cleanup(call) {
     if (!call) return;
     clearInterval(call.timer);
+    window.sceneVoix?.fermer();
+    window.sceneParole = null;
+    quiParle('Mande-IA');
+    if (call.liaison) { call.liaison.surCoupure = null; fermerLiaison(call.liaison); }
     cancelAnimationFrame(call.frame);
     try { call.channel?.close(); } catch {}
     try { call.pc?.close(); } catch {}
@@ -771,12 +872,15 @@
     state.bars.forEach((bar) => { bar.style.transform = ''; });
     $('#orb-label').textContent = 'EN ATTENTE';
     delete document.body.dataset.voice;
+    delete document.body.dataset.agent;
     $('#wave-source').textContent = 'en attente';
     paintSpectrum(null, 0); paintWave(null); paintVitals(0, 0, 0);
     $('#call span').textContent = 'Démarrer';
     $('#mute').disabled = true;
     $('#mute').setAttribute('aria-pressed', 'false');
     $('#lang').disabled = false;
+    $('#voix').disabled = false;
+    veille.prochain = Date.now() + 2000;
     window.sceneNiveau = 0;
     window.sceneNiveauIA = 0;
     setState('idle', 'Prêt');
@@ -787,64 +891,142 @@
     if (message) notice(message);
   }
 
+  // La liaison avec OpenAI se prépare pendant la veille : au clap, il ne reste que le micro à brancher.
+  const veille = { liaison: null, enCours: false, prochain: 0, cle: '' };
+  const cleLiaison = () => `${$('#lang').value}|${$('#voix').value}`;
+
+  function fermerLiaison(l) {
+    if (!l) return;
+    l.fermee = true;
+    try { l.channel?.close(); } catch {}
+    try { l.pc?.close(); } catch {}
+    l.audio.pause();
+    l.audio.srcObject = null;
+  }
+
+  async function ouvrirLiaison(preparation, liaison) {
+    const response = await fetch('/api/live/session', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ language: $('#lang').value, voix: $('#voix').value, mode: 'scene', preparation }) });
+    const session = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(session.error || 'L’appel n’a pas pu démarrer.');
+    liaison.facturee = !preparation;
+    if (liaison.fermee) return liaison;
+    liaison.session = session;
+    const pc = new RTCPeerConnection();
+    liaison.pc = pc;
+    pc.ontrack = (event) => { liaison.flux = event.streams[0] || new MediaStream([event.track]); liaison.audio.srcObject = liaison.flux; liaison.audio.play().catch(() => {}); liaison.surFlux?.(); };
+    const piste = liaison.piste || audioContext()?.createMediaStreamDestination().stream.getAudioTracks()[0];
+    liaison.emetteur = piste ? pc.addTrack(piste, new MediaStream([piste])) : pc.addTransceiver('audio', { direction: 'sendrecv' }).sender;
+    const channel = pc.createDataChannel('oai-events');
+    liaison.channel = channel;
+    liaison.ouverte = new Promise((resolve, reject) => { channel.onopen = resolve; channel.onclose = () => reject(new Error('La connexion a été coupée. Vérifiez le réseau, puis relancez.')); });
+    liaison.ouverte.catch(() => {});
+    channel.onmessage = (event) => { let data; try { data = JSON.parse(event.data); } catch { return; } liaison.surMessage?.(data); };
+    pc.onconnectionstatechange = () => { if (['failed', 'closed'].includes(pc.connectionState)) liaison.surCoupure?.(); };
+    const offer = await pc.createOffer();
+    await pc.setLocalDescription(offer);
+    const answer = await fetch(session.callsUrl, { method: 'POST', body: offer.sdp, signal: AbortSignal.timeout(20000), headers: { Authorization: `Bearer ${session.clientSecret}`, 'Content-Type': 'application/sdp' } });
+    if (!answer.ok) throw new Error(`L’appel n’a pas pu démarrer. (code realtime-${answer.status})`);
+    await pc.setRemoteDescription({ type: 'answer', sdp: await answer.text() });
+    await Promise.race([liaison.ouverte, new Promise((_, reject) => { setTimeout(() => reject(new Error('La connexion est trop lente. Vérifiez le réseau, puis relancez.')), 15000); })]);
+    send(liaison, { type: 'session.update', session: { type: 'realtime', instructions: session.instructions, tools: session.tools || [], tool_choice: 'auto' } });
+    liaison.creeA = Date.now();
+    return liaison;
+  }
+
+  function nouvelleLiaison() {
+    const liaison = { audio: new Audio() };
+    liaison.audio.autoplay = true;
+    liaison.audio.playsInline = true;
+    return liaison;
+  }
+
+  async function preparerAppel() {
+    if (state.call || veille.enCours || !state.pro || document.hidden) return;
+    const actuelle = veille.liaison;
+    if (actuelle) {
+      if (veille.cle === cleLiaison() && Date.now() - actuelle.creeA < 600000 && actuelle.channel.readyState === 'open') return;
+      veille.liaison = null;
+      fermerLiaison(actuelle);
+    }
+    if (Date.now() < veille.prochain) return;
+    veille.enCours = true;
+    veille.prochain = Date.now() + 60000;
+    const cle = cleLiaison();
+    const liaison = nouvelleLiaison();
+    veille.promesse = ouvrirLiaison(true, liaison).then(() => {
+      veille.liaison = liaison;
+      veille.cle = cle;
+      liaison.surCoupure = () => { if (veille.liaison === liaison) { veille.liaison = null; fermerLiaison(liaison); } };
+      return liaison;
+    }).catch((error) => { console.warn('Préparation de l’appel :', error.message); veille.prochain = Date.now() + 180000; fermerLiaison(liaison); return null; }).finally(() => { veille.enCours = false; });
+  }
+
+  async function prendreLiaison() {
+    if (veille.enCours) await veille.promesse;
+    const liaison = veille.liaison;
+    veille.liaison = null;
+    if (!liaison) return null;
+    if (veille.cle === cleLiaison() && liaison.channel.readyState === 'open' && Date.now() - liaison.creeA < 1200000) return liaison;
+    fermerLiaison(liaison);
+    return null;
+  }
+
   async function startCall(texte = '') {
     if (state.call) return;
     if (!state.pro) { await loadAccount(); if (!state.pro) return; }
     notice('');
-    const call = { muted: false, pending: 0, audio: new Audio(), enAttente: texte };
-    call.audio.autoplay = true;
-    call.audio.playsInline = true;
+    const call = { muted: false, pending: 0, enAttente: texte };
     state.call = call;
     audioContext();
     setState('connecting', 'Connexion…');
     $('#orb-label').textContent = 'CONNEXION';
     $('#call span').textContent = 'Raccrocher';
     $('#lang').disabled = true;
+    $('#voix').disabled = true;
     try {
-      const response = await fetch('/api/live/session', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ language: $('#lang').value, mode: 'scene' }) });
-      const session = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(session.error || 'L’appel n’a pas pu démarrer.');
-      if (state.call !== call) return;
-      call.billed = true;
-      call.maxSeconds = Number(session.maxSeconds) || 900;
-      call.mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
-      if (state.call !== call) { call.mic.getTracks().forEach((track) => track.stop()); return; }
-      const pc = new RTCPeerConnection();
-      call.pc = pc;
-      pc.ontrack = (event) => { call.audio.srcObject = event.streams[0]; call.audio.play().catch(() => {}); call.aiMeter = meter(event.streams[0]); };
-      call.mic.getTracks().forEach((track) => pc.addTrack(track, call.mic));
-      call.micMeter = meter(call.mic);
+      const micro = navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+      micro.then((flux) => { if (state.call !== call) flux.getTracks().forEach((track) => track.stop()); }, () => {});
+      const prete = await prendreLiaison();
+      call.mic = await micro;
+      if (state.call !== call) { fermerLiaison(prete); return; }
       const attente = window.sceneImmersif?.silenceRestant?.() || 0;
       if (attente) {
         call.mic.getAudioTracks().forEach((track) => { track.enabled = false; });
         setTimeout(() => { if (state.call === call && !call.muted) call.mic.getAudioTracks().forEach((track) => { track.enabled = true; }); }, attente);
       }
-      const channel = pc.createDataChannel('oai-events');
-      call.channel = channel;
-      channel.onopen = () => {
-        send(call, { type: 'session.update', session: { type: 'realtime', instructions: session.instructions, tools: session.tools || [], tool_choice: 'auto' } });
-        if (call.enAttente) {
-          const texte = call.enAttente;
-          call.enAttente = '';
-          send(call, { type: 'conversation.item.create', item: { type: 'message', role: 'user', content: [{ type: 'input_text', text: `[Écrit] ${texte}` }] } });
-          send(call, { type: 'response.create' });
-          montrer($('#said-user'), texte);
-        } else if (!window.sceneImmersif?.actif?.()) send(call, { type: 'response.create', response: { instructions: 'Salue le public en une ou deux phrases : présente-toi comme Mande-IA, créé au Mali par le Professeur Issa Minta, et dis que ton équipe d’agents est prête.' } });
-      };
-      channel.onmessage = (event) => { let data; try { data = JSON.parse(event.data); } catch { return; } onEvent(call, data); };
-      pc.onconnectionstatechange = () => { if (state.call === call && pc.connectionState === 'failed') endCall('La connexion a été coupée. Vérifiez le réseau, puis relancez.'); };
-      const offer = await pc.createOffer();
-      await pc.setLocalDescription(offer);
-      const answer = await fetch(session.callsUrl, { method: 'POST', body: offer.sdp, signal: AbortSignal.timeout(20000), headers: { Authorization: `Bearer ${session.clientSecret}`, 'Content-Type': 'application/sdp' } });
-      if (!answer.ok) throw new Error(`L’appel n’a pas pu démarrer. (code realtime-${answer.status})`);
-      await pc.setRemoteDescription({ type: 'answer', sdp: await answer.text() });
-      if (state.call !== call) return;
+      call.micMeter = meter(call.mic);
+      const liaison = prete || nouvelleLiaison();
+      call.audio = liaison.audio;
+      call.liaison = liaison;
+      liaison.surMessage = (data) => { if (state.call === call) onEvent(call, data); };
+      liaison.surCoupure = () => { if (state.call === call) endCall('La connexion a été coupée. Vérifiez le réseau, puis relancez.'); };
+      liaison.surFlux = () => { if (!call.aiMeter && state.call === call) call.aiMeter = meter(liaison.flux); };
+      const [piste] = call.mic.getAudioTracks();
+      if (prete) {
+        await prete.emetteur.replaceTrack(piste);
+        prete.audio.play().catch(() => {});
+        if (prete.flux) prete.surFlux();
+      } else {
+        liaison.piste = piste;
+        try { await ouvrirLiaison(false, liaison); } finally { call.billed = Boolean(liaison.facturee); }
+      }
+      if (state.call !== call) { fermerLiaison(liaison); return; }
+      call.pc = liaison.pc;
+      call.channel = liaison.channel;
+      call.maxSeconds = Math.min(Number(liaison.session.maxSeconds) || 900, 3540 - Math.floor((Date.now() - liaison.creeA) / 1000));
+      if (call.enAttente) {
+        const demande = call.enAttente;
+        call.enAttente = '';
+        send(call, { type: 'conversation.item.create', item: { type: 'message', role: 'user', content: [{ type: 'input_text', text: `[Écrit] ${demande}` }] } });
+        send(call, { type: 'response.create' });
+        montrer($('#said-user'), demande);
+      } else if (!window.sceneImmersif?.actif?.()) send(call, { type: 'response.create', response: { instructions: 'Salue le public en une ou deux phrases : présente-toi comme Mande-IA, créé au Mali par le Professeur Issa Minta, et dis que ton équipe d’agents est prête.' } });
       call.startedAt = Date.now();
       setState('live', 'En direct');
       $('#mute').disabled = false;
       window.sceneSousTitres?.vider();
       $('#stat-lang').textContent = LANGS[$('#lang').value];
-      try { call.wakeLock = await navigator.wakeLock?.request('screen'); } catch {}
+      navigator.wakeLock?.request('screen').then((verrou) => { if (state.call === call) call.wakeLock = verrou; else verrou.release(); }).catch(() => {});
       const tick = () => {
         const elapsed = (Date.now() - call.startedAt) / 1000;
         $('#stat-time').textContent = `${clock(elapsed)} / ${clock(call.maxSeconds)}`;
@@ -858,6 +1040,31 @@
       cleanup(call);
       notice(error.name === 'NotAllowedError' ? 'Autorisez le microphone dans le navigateur, puis relancez.' : error.message);
     }
+  }
+
+  function reglerVoix({ voix = {}, voixChef = 'marin', agents = [] }) {
+    const option = ([id, nom]) => { const o = document.createElement('option'); o.value = id; o.textContent = nom; return o; };
+    const chef = $('#voix');
+    chef.replaceChildren(...Object.values(voix).flat().map(option));
+    let choisie = '';
+    try { choisie = localStorage.getItem('scene-voix-chef') || ''; } catch {}
+    chef.value = voixChef;
+    if ([...chef.options].some((o) => o.value === choisie)) chef.value = choisie;
+    $('#voix-agents').replaceChildren(...agents.map((a) => {
+      const ligne = document.createElement('label');
+      ligne.className = 'voix-agent';
+      const nom = document.createElement('span');
+      nom.textContent = a.nom;
+      const liste = document.createElement('select');
+      liste.append(...(voix[a.genre] || []).map(option));
+      liste.value = a.voix;
+      const garde = window.sceneVoix?.choix()[a.id];
+      if ([...liste.options].some((o) => o.value === garde)) liste.value = garde;
+      liste.addEventListener('change', () => window.sceneVoix?.choisir(a.id, liste.value === a.voix ? '' : liste.value));
+      if (window.sceneTetes) ligne.append(window.sceneTetes.creer(a.id, a.nom));
+      ligne.append(nom, liste);
+      return ligne;
+    }));
   }
 
   function toggleCall() { if (state.call) endCall(); else startCall(); }
@@ -879,6 +1086,7 @@
   $('#mute').addEventListener('click', onClick(toggleMute));
   $('#full').addEventListener('click', onClick(toggleFullscreen));
   $('#lang').addEventListener('change', () => { $('#stat-lang').textContent = LANGS[$('#lang').value]; });
+  $('#voix').addEventListener('change', () => { try { localStorage.setItem('scene-voix-chef', $('#voix').value); } catch {} });
   ['wheel', 'touchstart', 'pointerdown'].forEach((type) => $('#log').addEventListener(type, stopDefile, { passive: true }));
   $('#ask').addEventListener('submit', async (event) => {
     event.preventDefault();
@@ -914,5 +1122,5 @@
   loadServices();
   loadAccount();
   fetch('/api/scene/journal', { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null)).then((data) => afficherBilan(data?.bilan)).catch(() => {});
-  fetch('/api/scene/agents').then((r) => r.json()).then((data) => { state.agents = data.agents || []; state.proprietaire = data.proprietaire !== false; drawAgents(state.agents); document.dispatchEvent(new CustomEvent('scene:agents', { detail: state.agents })); if (data.proprietaire === false) document.dispatchEvent(new CustomEvent('scene:compte', { detail: { compte: data.compte || '' } })); }).catch(() => notice('Impossible de charger les agents. Rechargez la page.'));
+  fetch('/api/scene/agents').then((r) => r.json()).then((data) => { state.agents = data.agents || []; reglerVoix(data); state.proprietaire = data.proprietaire !== false; drawAgents(state.agents); document.dispatchEvent(new CustomEvent('scene:agents', { detail: state.agents })); if (data.proprietaire === false) document.dispatchEvent(new CustomEvent('scene:compte', { detail: { compte: data.compte || '' } })); }).catch(() => notice('Impossible de charger les agents. Rechargez la page.'));
 })();

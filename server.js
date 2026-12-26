@@ -25,7 +25,7 @@ const { setupProspects } = require('./connectors/prospects');
 const { setupParrainage, migrate: migrateParrainage } = require('./connectors/parrainage');
 const { googleClientId, verifyGoogleCredential } = require('./connectors/google-auth');
 const { catalogueModeles, reglagesModele } = require('./connectors/modeles');
-const { setupScene, sceneInstructions, SCENE_TOOL, SITE_TOOL, PROJECTION_TOOL } = require('./connectors/scene');
+const { setupScene, sceneInstructions, voixChef, SCENE_TOOL, SITE_TOOL, PROJECTION_TOOL } = require('./connectors/scene');
 const { setupBureau } = require('./connectors/bureau');
 const { setupTiktok } = require('./connectors/tiktok');
 const { connaissancesPour, derniereQuestion } = require('./connectors/connaissances');
@@ -339,36 +339,63 @@ app.post('/api/live/session', aiLimit, async (req, res, next) => {
     const user = req.session.userId ? getUser(req.session.userId) : null;
     const scene = req.body?.mode === 'scene';
     if (scene && !isPro(user)) return res.status(403).json({ error: 'Le mode scène est réservé aux comptes Pro. Connectez-vous avec votre compte Pro sur ia.mintaservices.com.' });
-    const usage = consumeQuestion(req, user); if (!usage) return res.status(429).json({ error: limitMessage(user), usage: usageFor(req, user) });
+    const preparation = scene && req.body?.preparation === true;
+    if (preparation && !bureau.autorise(user) && user.pro_until) return res.status(409).json({ error: 'La connexion se fait au démarrage de l’appel pour ce compte.' });
+    const usage = preparation ? usageFor(req, user) : consumeQuestion(req, user); if (!usage) return res.status(429).json({ error: limitMessage(user), usage: usageFor(req, user) });
+    const annuler = () => { if (!preparation) refundQuestion(req); };
     const grant = liveGrant(req, user);
-    if (!grant) { refundQuestion(req); return res.status(429).json({ error: 'Vous avez déjà utilisé votre appel gratuit d’aujourd’hui. Revenez demain, ou passez à Pro pour appeler plus longtemps.', usage: usageFor(req, user), callLimit: true }); }
+    if (!grant) { annuler(); return res.status(429).json({ error: 'Vous avez déjà utilisé votre appel gratuit d’aujourd’hui. Revenez demain, ou passez à Pro pour appeler plus longtemps.', usage: usageFor(req, user), callLimit: true }); }
     const preference = ['auto', 'bm', 'fr', 'en'].includes(req.body?.language) ? req.body.language : 'auto';
     const outilsDrive = scene ? drive.outilsScene(user) : { tools: [], instruction: '' };
     const outilsGmail = scene ? gmail.outilsScene(user) : { tools: [], instruction: '' };
     const outilsReseaux = scene ? reseaux.outilsScene(user) : { tools: [], instruction: '' };
-    const safetyId = crypto.createHash('sha256').update(usageIdentity(req)).digest('hex');
-    const createSession = (input) => fetch(`${OPENAI_BASE_URL}/v1/realtime/client_secrets`, { method: 'POST', signal: AbortSignal.timeout(15000), headers: { Authorization: `Bearer ${process.env.OPENAI_API_KEY}`, 'content-type': 'application/json', 'OpenAI-Safety-Identifier': safetyId }, body: JSON.stringify({ session: { type: 'realtime', model: REALTIME_MODEL, audio: { input, output: { voice: process.env.OPENAI_REALTIME_VOICE || 'cedar' } } } }) });
+    const voix = scene ? voixChef(req.body?.voix) : process.env.OPENAI_REALTIME_VOICE || 'cedar';
+    const base = { type: 'realtime', model: REALTIME_MODEL, audio: { input: liveInputAudio(scene ? 400 : 500), output: { voice: voix } } };
+    const transcription = { model: process.env.OPENAI_TRANSCRIBE_MODEL || 'gpt-transcribe', language: preference === 'en' ? 'en' : 'fr' };
+    const avecTexte = { ...base, audio: { ...base.audio, input: { ...base.audio.input, transcription } } };
     let response;
-    try {
-      if (scene) {
-        response = await createSession({ ...liveInputAudio(), transcription: { model: process.env.OPENAI_TRANSCRIBE_MODEL || 'gpt-transcribe', language: preference === 'en' ? 'en' : 'fr' } });
-        if (response.status === 400) { console.warn('Realtime session : transcription refusée, appel lancé sans transcription.'); response = await createSession(liveInputAudio()); }
-      } else response = await createSession(liveInputAudio());
-    }
-    catch (error) { refundQuestion(req); releaseLive(req, grant); console.error('Realtime session:', error.message); return res.status(504).json({ error: 'OpenAI ne répond pas. Réessayez dans un instant. (code openai-timeout)', usage: usageFor(req, user) }); }
+    try { response = await sessionRealtime(req, scene ? [avecReflexion(avecTexte), avecTexte, base] : [base]); }
+    catch (error) { annuler(); releaseLive(req, grant); console.error('Realtime session:', error.message); return res.status(504).json({ error: 'OpenAI ne répond pas. Réessayez dans un instant. (code openai-timeout)', usage: usageFor(req, user) }); }
     const data = await response.json().catch(() => ({}));
-    if (!response.ok || !data.value) { refundQuestion(req); releaseLive(req, grant); console.error('Realtime session:', response.status, data?.error?.code || '', data?.error?.message || ''); return res.status(502).json({ error: `L’appel en direct est momentanément indisponible. Réessayez dans un instant. (code openai-${response.status}${data?.error?.code ? `-${data.error.code}` : ''})`, usage: usageFor(req, user) }); }
+    if (!response.ok || !data.value) { annuler(); releaseLive(req, grant); console.error('Realtime session:', response.status, data?.error?.code || '', data?.error?.message || ''); return res.status(502).json({ error: `L’appel en direct est momentanément indisponible. Réessayez dans un instant. (code openai-${response.status}${data?.error?.code ? `-${data.error.code}` : ''})`, usage: usageFor(req, user) }); }
     req.session.save(() => res.json({ clientSecret: data.value, callsUrl: `${OPENAI_BASE_URL}/v1/realtime/calls`, instructions: scene ? [sceneInstructions(preference, { bureau: bureau.autorise(user) }), outilsDrive.instruction, outilsGmail.instruction, outilsReseaux.instruction].filter(Boolean).join(' ') : liveInstructions(preference), tools: scene ? [SCENE_TOOL, SITE_TOOL, PROJECTION_TOOL, ...outilsDrive.tools, ...outilsGmail.tools, ...outilsReseaux.tools] : undefined, maxSeconds: grant.seconds, usage }));
   } catch (error) { next(error); }
 });
 
-function liveInputAudio() {
+const EFFORTS = ['minimal', 'low', 'medium', 'high'];
+function avecReflexion(session) {
+  const effort = EFFORTS.includes(process.env.OPENAI_REALTIME_EFFORT) ? process.env.OPENAI_REALTIME_EFFORT : 'minimal';
+  return { ...session, reasoning: { effort } };
+}
+// Essaie les configurations de la plus complète à la plus simple, et garde celle que le modèle accepte.
+const configurationAcceptee = new Map();
+async function sessionRealtime(req, sessions) {
+  const safetyId = crypto.createHash('sha256').update(usageIdentity(req)).digest('hex');
+  const cle = `${sessions.length}:${sessions[0].model}`;
+  let response;
+  for (let i = configurationAcceptee.get(cle) || 0; i < sessions.length; i += 1) {
+    response = await fetch(`${OPENAI_BASE_URL}/v1/realtime/client_secrets`, { method: 'POST', signal: AbortSignal.timeout(15000), headers: { Authorization: `Bearer ${process.env.OPENAI_API_KEY}`, 'content-type': 'application/json', 'OpenAI-Safety-Identifier': safetyId }, body: JSON.stringify({ session: sessions[i] }) });
+    if (response.ok) configurationAcceptee.set(cle, i);
+    if (response.status !== 400 || i === sessions.length - 1) return response;
+    console.warn('Realtime session : option refusée, essai avec une configuration plus simple.');
+  }
+  return response;
+}
+async function secretVoixAgent(req, { voix, instructions }) {
+  if (!process.env.OPENAI_API_KEY) throw httpError('La voix des agents n’est pas activée.', 503);
+  const base = { type: 'realtime', model: REALTIME_MODEL, output_modalities: ['audio'], instructions, audio: { input: { turn_detection: null }, output: { voice: voix } } };
+  const response = await sessionRealtime(req, [avecReflexion(base), base]);
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok || !data.value) throw httpError(`La voix de cet agent est indisponible. (code openai-${response.status})`);
+  return { clientSecret: data.value, callsUrl: `${OPENAI_BASE_URL}/v1/realtime/calls` };
+}
+function liveInputAudio(silenceParDefaut = 500) {
   const noise = ['near_field', 'far_field'].includes(process.env.OPENAI_REALTIME_NOISE_REDUCTION) ? process.env.OPENAI_REALTIME_NOISE_REDUCTION : 'near_field';
   const threshold = Number.parseFloat(process.env.OPENAI_REALTIME_VAD_THRESHOLD);
   const silence = Number.parseInt(process.env.OPENAI_REALTIME_SILENCE_MS, 10);
   return {
     noise_reduction: process.env.OPENAI_REALTIME_NOISE_REDUCTION === 'off' ? null : { type: noise },
-    turn_detection: { type: 'server_vad', threshold: threshold >= 0.3 && threshold <= 0.95 ? threshold : 0.7, prefix_padding_ms: 300, silence_duration_ms: silence >= 200 && silence <= 1500 ? silence : 500, create_response: true, interrupt_response: true }
+    turn_detection: { type: 'server_vad', threshold: threshold >= 0.3 && threshold <= 0.95 ? threshold : 0.7, prefix_padding_ms: 300, silence_duration_ms: silence >= 200 && silence <= 1500 ? silence : silenceParDefaut, create_response: true, interrupt_response: true }
   };
 }
 function liveGrant(req, user) {
@@ -484,7 +511,7 @@ const proprietaireBureau = () => String(process.env.BUREAU_PROPRIETAIRE || proce
 const estProprietaireBureau = (user) => Boolean(user && proprietaireBureau() && String(user.email || '').toLowerCase() === proprietaireBureau());
 const tiktok = setupTiktok(app, { db, getUser, now });
 const bureau = setupBureau({ db, gmail, reseaux, drive, tiktok, estProprietaire: estProprietaireBureau });
-setupScene(app, { db, getUser, isPro, bureau, now, id });
+setupScene(app, { db, getUser, isPro, bureau, now, id, secretVoix: secretVoixAgent });
 setupStats(app, { db, getUser });
 
 setupApiPublique(app, { db, getUser, now, id, isPro, countFor, addCount, limites: { free: FREE_DAILY_QUESTIONS, pro: PRO_DAILY_QUESTIONS }, catalogueModeles, reglagesModele, sourcesPour, parseMessages, ollama: Boolean(OLLAMA_MODEL) });

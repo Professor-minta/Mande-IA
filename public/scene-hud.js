@@ -170,7 +170,7 @@
       btn.type = 'button';
       btn.className = 'agent';
       btn.title = `Demander à l’agent ${a.nom} de se présenter`;
-      const dot = document.createElement('i');
+      const dot = window.sceneTetes ? window.sceneTetes.creer(a.id, a.nom) : document.createElement('i');
       const nom = document.createElement('b');
       nom.textContent = a.nom;
       const role = document.createElement('small');

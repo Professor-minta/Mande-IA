@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
-  <link rel="stylesheet" href="/scene.css?v=14">
+  <link rel="stylesheet" href="/scene.css?v=15">
 </head>
 <body data-vue="accueil">
   <div class="hud" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
@@ -100,6 +100,12 @@
               <option value="en">Anglais</option>
             </select>
           </label>
+          <label class="opt">Voix de Mande-IA
+            <select id="voix"></select>
+          </label>
+          <details class="opt voix-details"><summary>Voix des agents</summary>
+            <div class="voix-agents" id="voix-agents"></div>
+          </details>
           <div class="opt">Apparence de Mande-IA
             <div class="seg" role="group" aria-label="Apparence de Mande-IA">
               <button type="button" data-forme="orbe" aria-pressed="true">Orbe</button>
@@ -247,12 +253,14 @@
   </footer>
 
   <script src="/scene-projection.js?v=1"></script>
-  <script src="/scene.js?v=19"></script>
+  <script src="/scene-tetes.js?v=1"></script>
+  <script src="/scene-voix.js?v=1"></script>
+  <script src="/scene.js?v=20"></script>
   <script src="/scene-sous-titres.js?v=1"></script>
   <script src="/scene-coeur.js?v=2"></script>
-  <script src="/scene-hud.js?v=2"></script>
+  <script src="/scene-hud.js?v=3"></script>
   <script src="/scene-tete3d.js?v=1"></script>
-  <script src="/scene-immersif.js?v=11"></script>
+  <script src="/scene-immersif.js?v=12"></script>
 
 </body>
 </html>
