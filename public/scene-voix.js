@@ -119,7 +119,7 @@
         const limite = Date.now() + 90000;
         while (l.enLecture && !t.coupe && !l.morte && Date.now() < limite) await attendre(l, 500);
       }
-      return l.entendu;
+      return l.entendu && (t.coupe || (!l.echec && !l.morte));
     })().catch((error) => { console.warn('Voix agent :', error.message); return false; }).finally(() => { t.parle = false; file.delete(t); if (tour === t) tour = null; surFin?.(t.coupe); });
     return {
       ajouter: (phrase) => { if (phrase) t.phrases.push(phrase); },

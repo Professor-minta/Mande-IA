@@ -341,9 +341,15 @@ app.post('/api/live/session', aiLimit, async (req, res, next) => {
     if (scene && !isPro(user)) return res.status(403).json({ error: 'Le mode scène est réservé aux comptes Pro. Connectez-vous avec votre compte Pro sur ia.mintaservices.com.' });
     const preparation = scene && req.body?.preparation === true;
     if (preparation && !bureau.autorise(user) && user.pro_until) return res.status(409).json({ error: 'La connexion se fait au démarrage de l’appel pour ce compte.' });
-    const usage = preparation ? usageFor(req, user) : consumeQuestion(req, user); if (!usage) return res.status(429).json({ error: limitMessage(user), usage: usageFor(req, user) });
-    const annuler = () => { if (!preparation) refundQuestion(req); };
-    const grant = liveGrant(req, user);
+    const reprise = scene && !preparation && req.body?.reprise === true;
+    const appel = reprise ? req.session.appelScene : null;
+    const reprenable = Boolean(appel && appel.userId === user.id && appel.reprises < 3 && appel.fin > Date.now());
+    if (reprise && !reprenable && !bureau.autorise(user) && user.pro_until) return res.status(409).json({ error: 'Cet appel est terminé. Relancez pour continuer.' });
+    if (reprenable) appel.reprises += 1;
+    const sansFrais = preparation || reprenable;
+    const usage = sansFrais ? usageFor(req, user) : consumeQuestion(req, user); if (!usage) return res.status(429).json({ error: limitMessage(user), usage: usageFor(req, user) });
+    const annuler = () => { if (!sansFrais) refundQuestion(req); };
+    const grant = reprenable ? { kind: 'reprise', seconds: Math.ceil((appel.fin - Date.now()) / 1000) } : liveGrant(req, user);
     if (!grant) { annuler(); return res.status(429).json({ error: 'Vous avez déjà utilisé votre appel gratuit d’aujourd’hui. Revenez demain, ou passez à Pro pour appeler plus longtemps.', usage: usageFor(req, user), callLimit: true }); }
     const preference = ['auto', 'bm', 'fr', 'en'].includes(req.body?.language) ? req.body.language : 'auto';
     const outilsDrive = scene ? drive.outilsScene(user) : { tools: [], instruction: '' };
@@ -358,6 +364,7 @@ app.post('/api/live/session', aiLimit, async (req, res, next) => {
     catch (error) { annuler(); releaseLive(req, grant); console.error('Realtime session:', error.message); return res.status(504).json({ error: 'OpenAI ne répond pas. Réessayez dans un instant. (code openai-timeout)', usage: usageFor(req, user) }); }
     const data = await response.json().catch(() => ({}));
     if (!response.ok || !data.value) { annuler(); releaseLive(req, grant); console.error('Realtime session:', response.status, data?.error?.code || '', data?.error?.message || ''); return res.status(502).json({ error: `L’appel en direct est momentanément indisponible. Réessayez dans un instant. (code openai-${response.status}${data?.error?.code ? `-${data.error.code}` : ''})`, usage: usageFor(req, user) }); }
+    if (scene && !sansFrais) req.session.appelScene = { userId: user.id, fin: Date.now() + grant.seconds * 1000, reprises: 0 };
     req.session.save(() => res.json({ clientSecret: data.value, callsUrl: `${OPENAI_BASE_URL}/v1/realtime/calls`, instructions: scene ? [sceneInstructions(preference, { bureau: bureau.autorise(user) }), outilsDrive.instruction, outilsGmail.instruction, outilsReseaux.instruction].filter(Boolean).join(' ') : liveInstructions(preference), tools: scene ? [SCENE_TOOL, SITE_TOOL, PROJECTION_TOOL, ...outilsDrive.tools, ...outilsGmail.tools, ...outilsReseaux.tools] : undefined, maxSeconds: grant.seconds, usage }));
   } catch (error) { next(error); }
 });
@@ -418,6 +425,7 @@ function releaseLive(req, grant) {
 }
 app.post('/api/live/end', (req, res) => {
   const live = req.session.live;
+  delete req.session.appelScene;
   if (live) {
     const used = Math.min(live.seconds, Math.max(0, Math.ceil((Date.now() - live.startedAt) / 1000)));
     if (live.seconds > used) db.prepare('UPDATE users SET call_seconds = call_seconds + ? WHERE id = ?').run(live.seconds - used, live.userId);

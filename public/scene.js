@@ -404,7 +404,22 @@
     tick();
   }
 
-  function send(call, payload) { if (call.channel?.readyState === 'open') call.channel.send(JSON.stringify(payload)); }
+  // Après une reprise, OpenAI ne connaît plus les demandes d'outils de l'ancienne liaison : leur résultat est transmis en message.
+  function adapter(call, payload) {
+    if (payload.item?.type !== 'function_call_output' || !call.anciens?.has(payload.item.call_id)) return payload;
+    return { type: 'conversation.item.create', item: { type: 'message', role: 'system', content: [{ type: 'input_text', text: `Résultat de la demande faite avant la coupure : ${payload.item.output}` }] } };
+  }
+  function send(call, payload) {
+    if (call.file) { if (['conversation.item.create', 'response.create'].includes(payload.type)) call.file.push(payload); return; }
+    if (call.channel?.readyState === 'open') call.channel.send(JSON.stringify(adapter(call, payload)));
+  }
+  function viderFile(call) {
+    const file = call.file || [];
+    call.file = null;
+    file.filter((p) => p.type !== 'response.create').forEach((p) => send(call, p));
+    const reponse = file.findLast((p) => p.type === 'response.create');
+    if (reponse) send(call, reponse);
+  }
 
   const AGENTS_PRIVES = new Set(['courrier', 'reseaux']);
   const ALIAS_AGENTS = { gmail: 'courrier', email: 'courrier', emails: 'courrier', mail: 'courrier', mails: 'courrier', courriel: 'courrier', courriels: 'courrier', messagerie: 'courrier', boite: 'courrier', meta: 'reseaux', facebook: 'reseaux', instagram: 'reseaux', messenger: 'reseaux', whatsapp: 'reseaux', social: 'reseaux', reseau: 'reseaux', pubs: 'reseaux', publicites: 'reseaux', paiements: 'caisse', paiement: 'caisse', ventes: 'caisse', argent: 'caisse', recherche: 'chercheur', web: 'chercheur', historien: 'chercheur', strategie: 'stratege', redacteur: 'editeur', marketing: 'editeur', formation: 'formateur', academy: 'formateur', code: 'developpeur', dev: 'developpeur', github: 'developpeur', site: 'sites', sitesweb: 'sites', data: 'donnees', bamanankan: 'bambara' };
@@ -417,6 +432,8 @@
   }
 
   const aDire = (texte) => masquer(texte).replace(/•••@•••/g, 'une adresse masquée').replace(/\b(au|du|le)(\s+)•• •• •• ••/gi, '$1$2numéro masqué').replace(/•• •• •• ••/g, 'un numéro masqué');
+
+  const ANNONCES = { courrier: 'J’ouvre la boîte Gmail.', reseaux: 'Je regarde les réseaux.', caisse: 'Je vérifie la caisse.', chercheur: 'Je cherche tout de suite.' };
 
   function donnerLaParole(call, agent, demande) {
     const parole = { travail: true, surDebut: null };
@@ -503,6 +520,7 @@
     parole.surDebut = finTravail;
     try {
       let ecrit = '';
+      if (agent.preuve && $('#lang').value !== 'bm') parole.tour.ajouter($('#lang').value === 'en' ? 'I’m checking now.' : ANNONCES[agent.id] || 'Je regarde tout de suite.');
       const data = await demanderAgent({ agent: agent.id, demande, langue: $('#lang').value }, (phrase) => {
         ecrit = `${ecrit} ${phrase}`.trim();
         log.answer.textContent = masquer(ecrit);
@@ -794,12 +812,14 @@
     switch (data.type) {
       case 'input_audio_buffer.speech_started':
         call.personneParle = true;
+        lireAvance(call);
         window.sceneVoix?.couper();
         call.userText = '';
         montrer($('#said-user'), '…');
         break;
       case 'input_audio_buffer.speech_stopped':
         call.personneParle = false;
+        call.finParole = Date.now();
         call.derniereVoix = Date.now() + 900;
         break;
       case 'conversation.item.input_audio_transcription.delta':
@@ -808,6 +828,9 @@
         break;
       case 'conversation.item.input_audio_transcription.completed':
         if (data.transcript?.trim()) montrer($('#said-user'), data.transcript.trim());
+        break;
+      case 'output_audio_buffer.started':
+        if (call.finParole) { document.body.dataset.delai = ((Date.now() - call.finParole) / 1000).toFixed(1).replace('.', ','); call.finParole = 0; }
         break;
       case 'response.created':
         call.aiText = '';
@@ -898,14 +921,15 @@
   function fermerLiaison(l) {
     if (!l) return;
     l.fermee = true;
+    clearTimeout(l.perte);
     try { l.channel?.close(); } catch {}
     try { l.pc?.close(); } catch {}
     l.audio.pause();
     l.audio.srcObject = null;
   }
 
-  async function ouvrirLiaison(preparation, liaison) {
-    const response = await fetch('/api/live/session', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ language: $('#lang').value, voix: $('#voix').value, mode: 'scene', preparation }) });
+  async function ouvrirLiaison(preparation, liaison, reprise = false) {
+    const response = await fetch('/api/live/session', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ language: $('#lang').value, voix: $('#voix').value, mode: 'scene', preparation, reprise }) });
     const session = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(session.error || 'L’appel n’a pas pu démarrer.');
     liaison.facturee = !preparation;
@@ -918,10 +942,15 @@
     liaison.emetteur = piste ? pc.addTrack(piste, new MediaStream([piste])) : pc.addTransceiver('audio', { direction: 'sendrecv' }).sender;
     const channel = pc.createDataChannel('oai-events');
     liaison.channel = channel;
-    liaison.ouverte = new Promise((resolve, reject) => { channel.onopen = resolve; channel.onclose = () => reject(new Error('La connexion a été coupée. Vérifiez le réseau, puis relancez.')); });
+    liaison.ouverte = new Promise((resolve, reject) => { channel.onopen = resolve; channel.onclose = () => { reject(new Error('La connexion a été coupée. Vérifiez le réseau, puis relancez.')); if (!liaison.fermee) liaison.surCoupure?.(); }; });
     liaison.ouverte.catch(() => {});
     channel.onmessage = (event) => { let data; try { data = JSON.parse(event.data); } catch { return; } liaison.surMessage?.(data); };
-    pc.onconnectionstatechange = () => { if (['failed', 'closed'].includes(pc.connectionState)) liaison.surCoupure?.(); };
+    pc.onconnectionstatechange = () => {
+      clearTimeout(liaison.perte);
+      if (liaison.fermee) return;
+      if (['failed', 'closed'].includes(pc.connectionState)) liaison.surCoupure?.();
+      else if (pc.connectionState === 'disconnected') liaison.perte = setTimeout(() => { if (!liaison.fermee && pc.connectionState === 'disconnected') liaison.surCoupure?.(); }, 5000);
+    };
     const offer = await pc.createOffer();
     await pc.setLocalDescription(offer);
     const answer = await fetch(session.callsUrl, { method: 'POST', body: offer.sdp, signal: AbortSignal.timeout(20000), headers: { Authorization: `Bearer ${session.clientSecret}`, 'Content-Type': 'application/sdp' } });
@@ -961,14 +990,67 @@
     }).catch((error) => { console.warn('Préparation de l’appel :', error.message); veille.prochain = Date.now() + 180000; fermerLiaison(liaison); return null; }).finally(() => { veille.enCours = false; });
   }
 
+  // Un téléphone en veille ou un réseau 4G qui change laisse une liaison morte qui paraît ouverte : on lui demande un signe de vie.
+  function repond(liaison) {
+    return new Promise((resolve) => {
+      const minuterie = setTimeout(() => resolve(false), 900);
+      liaison.surMessage = (data) => { if (data.type === 'input_audio_buffer.cleared') { clearTimeout(minuterie); resolve(true); } };
+      send(liaison, { type: 'input_audio_buffer.clear' });
+    });
+  }
+
   async function prendreLiaison() {
     if (veille.enCours) await veille.promesse;
     const liaison = veille.liaison;
     veille.liaison = null;
     if (!liaison) return null;
-    if (veille.cle === cleLiaison() && liaison.channel.readyState === 'open' && Date.now() - liaison.creeA < 1200000) return liaison;
+    if (veille.cle === cleLiaison() && liaison.channel.readyState === 'open' && liaison.pc.connectionState === 'connected' && Date.now() - liaison.creeA < 1200000 && await repond(liaison)) return liaison;
     fermerLiaison(liaison);
     return null;
+  }
+
+  function brancher(call, liaison) {
+    call.audio = liaison.audio;
+    call.liaison = liaison;
+    call.aiMeter = null;
+    liaison.surMessage = (data) => { if (state.call === call && call.liaison === liaison) onEvent(call, data); };
+    liaison.surCoupure = () => { if (state.call === call && call.liaison === liaison && call.startedAt) reprendre(call); };
+    liaison.surFlux = () => { if (!call.aiMeter && state.call === call) call.aiMeter = meter(liaison.flux); };
+  }
+
+  // Réseau coupé pendant l'appel : on rétablit la liaison sans raccrocher ni rejouer la musique.
+  async function reprendre(call) {
+    call.reprises = (call.reprises || 0) + 1;
+    if (call.reprises > 3) { endCall('La connexion a été coupée. Vérifiez le réseau, puis relancez.'); return; }
+    call.file = call.file || [];
+    call.anciens = new Set(call.handled);
+    fermerLiaison(call.liaison);
+    call.personneParle = false;
+    setState('connecting', 'Reconnexion…');
+    const liaison = nouvelleLiaison();
+    [liaison.piste] = call.mic.getAudioTracks();
+    brancher(call, liaison);
+    try {
+      await ouvrirLiaison(false, liaison, true);
+      if (state.call !== call) { fermerLiaison(liaison); return; }
+      call.pc = liaison.pc;
+      call.channel = liaison.channel;
+      const dernier = [call.userText && `La personne a dit : ${call.userText.slice(-400)}`, call.aiText && `Tu as dit : ${call.aiText.slice(-400)}`].filter(Boolean).join(' ');
+      if (dernier) send(liaison, { type: 'conversation.item.create', item: { type: 'message', role: 'system', content: [{ type: 'input_text', text: `La liaison vient d’être rétablie. ${dernier} Continue normalement, sans saluer de nouveau.` }] } });
+      viderFile(call);
+      setState(call.pending ? 'working' : 'live', call.pending ? 'Agents au travail' : 'En direct');
+    } catch (error) {
+      if (state.call !== call) return;
+      await new Promise((resolve) => { setTimeout(resolve, 1500); });
+      if (state.call === call) reprendre(call);
+    }
+  }
+
+  // Gmail et les réseaux sont lus pendant que la personne parle : l'agent a déjà les données quand on l'appelle.
+  function lireAvance(call) {
+    if (Date.now() - (call.lectureA || 0) < 90000 || !state.agents.some((a) => a.id === 'courrier')) return;
+    call.lectureA = Date.now();
+    fetch('/api/scene/lecture', { method: 'POST', credentials: 'same-origin' }).catch(() => {});
   }
 
   async function startCall(texte = '') {
@@ -996,11 +1078,7 @@
       }
       call.micMeter = meter(call.mic);
       const liaison = prete || nouvelleLiaison();
-      call.audio = liaison.audio;
-      call.liaison = liaison;
-      liaison.surMessage = (data) => { if (state.call === call) onEvent(call, data); };
-      liaison.surCoupure = () => { if (state.call === call) endCall('La connexion a été coupée. Vérifiez le réseau, puis relancez.'); };
-      liaison.surFlux = () => { if (!call.aiMeter && state.call === call) call.aiMeter = meter(liaison.flux); };
+      brancher(call, liaison);
       const [piste] = call.mic.getAudioTracks();
       if (prete) {
         await prete.emetteur.replaceTrack(piste);
@@ -1022,6 +1100,8 @@
         montrer($('#said-user'), demande);
       } else if (!window.sceneImmersif?.actif?.()) send(call, { type: 'response.create', response: { instructions: 'Salue le public en une ou deux phrases : présente-toi comme Mande-IA, créé au Mali par le Professeur Issa Minta, et dis que ton équipe d’agents est prête.' } });
       call.startedAt = Date.now();
+      lireAvance(call);
+      setTimeout(() => { if (state.call === call) ['courrier', 'reseaux'].filter((id) => state.agents.some((a) => a.id === id)).forEach((id) => window.sceneVoix?.preparer(id)); }, 1500);
       setState('live', 'En direct');
       $('#mute').disabled = false;
       window.sceneSousTitres?.vider();
