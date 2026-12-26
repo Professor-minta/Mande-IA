@@ -15,7 +15,7 @@ Built by Professor Issa Minta ([Minta Services](https://mintaservices.com)), Mal
 | Community data collection | [data.mintaservices.com](https://data.mintaservices.com) (voice and text, validated by speakers) |
 | Training notebook | [entrainement/](entrainement/README.md) (Llama 3.2 3B fine-tuning on Google Colab) |
 
-**Looking for collaborators** in Bambara and African-language AI: data, evaluation, training or deployment. Contact: contact@mintaservices.com
+**Looking for collaborators** in Bambara and African-language AI: data, evaluation, training or deployment. Contact: issa@mintaservices.com
 
 *Documentation below is in French.*
 
@@ -36,7 +36,7 @@ Par **Minta Services**, Mali 🇲🇱
 
 | Canal                    | Lien                                      |
 |--------------------------|-------------------------------------------|
-| **Email**                | contact@mintaservices.com                 |
+| **Email**                | issa@mintaservices.com                    |
 | **WhatsApp et téléphone** | +223 77 29 52 59                         |
 | **Site web**             | [mintaservices.com](https://mintaservices.com) |
 | **Plateforme IA**        | [ia.mintaservices.com](https://ia.mintaservices.com) |
