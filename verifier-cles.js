@@ -1,9 +1,11 @@
 require('dotenv').config({ quiet: true });
+const { reglagesVoix } = require('./connectors/voix');
 const env = process.env;
 const tests = [
   ['Claude', 'https://api.anthropic.com/v1/models', { headers: { 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' } }],
   ['OpenAI', 'https://api.openai.com/v1/models', { headers: { Authorization: `Bearer ${env.OPENAI_API_KEY}` } }],
   ['Appel', 'https://api.openai.com/v1/realtime/client_secrets', { method: 'POST', headers: { Authorization: `Bearer ${env.OPENAI_API_KEY}`, 'content-type': 'application/json' }, body: JSON.stringify({ session: { type: 'realtime', model: env.OPENAI_REALTIME_MODEL || 'gpt-realtime-2.1-mini' } }) }],
+  ['Écouter', `https://api.openai.com/v1/models/${reglagesVoix(env).modele}`, { headers: { Authorization: `Bearer ${env.OPENAI_API_KEY}` } }],
   ['Gemini', `https://generativelanguage.googleapis.com/v1beta/models/${env.GEMINI_VISION_MODEL || 'gemini-3.6-flash'}`, { headers: { 'x-goog-api-key': env.GEMINI_API_KEY } }]
 ];
 (async () => {

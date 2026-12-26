@@ -15,7 +15,6 @@ const multer = require('multer');
 const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
 const fs = require('fs');
-const { Readable } = require('stream');
 const path = require('path');
 const { setupWhatsApp, isWebhookPath } = require('./connectors/whatsapp');
 const { setupPayments, migrate: migratePayments, isPro, manualInfo, PRO_DAILY_QUESTIONS } = require('./connectors/paiement');
@@ -39,6 +38,7 @@ const { PRESENTATION_MINTA } = require('./connectors/minta');
 const { setupApiPublique } = require('./connectors/api-publique');
 const { setupMotDePasse } = require('./connectors/motdepasse');
 const { setupRappelPro } = require('./connectors/rappel-pro');
+const { lectureOpenAI, reglagesVoix } = require('./connectors/voix');
 
 const app = express();
 const PORT = Number(process.env.PORT || 3001);
@@ -58,8 +58,6 @@ const freeCallSetting = Number.parseInt(process.env.FREE_CALLS_PER_DAY ?? '1', 1
 const FREE_CALLS_PER_DAY = Number.isFinite(freeCallSetting) && freeCallSetting >= 0 ? freeCallSetting : 1;
 const OLLAMA_URL = process.env.OLLAMA_API_URL || process.env.OLLAMA_BASE_URL || 'http://127.0.0.1:11434';
 const OLLAMA_MODEL = process.env.OLLAMA_MODEL || '';
-const TTS_MODEL = process.env.OPENAI_TTS_MODEL || 'gpt-4o-mini-tts';
-const TTS_VOICE = process.env.OPENAI_TTS_VOICE || 'cedar';
 const voiceJobs = new Map();
 const SESSION_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
 if (!process.env.SESSION_SECRET) console.warn('SESSION_SECRET manquant dans .env : secret temporaire utilisé, les utilisateurs seront déconnectés à chaque redémarrage.');
@@ -478,35 +476,56 @@ app.post('/api/voice/prepare', voiceLimit, (req, res) => {
   if (!text) return res.status(400).json({ error: 'Texte manquant.' });
   const engine = voiceEngine(text, req.body?.language);
   if (!engine) return res.status(503).json({ error: 'La lecture à voix haute n’est pas encore activée.' });
-  const jobId = crypto.createHash('sha256').update(`${engine}|${TTS_MODEL}|${TTS_VOICE}|${text}`).digest('hex').slice(0, 32);
+  const { modele, voix } = reglagesVoix();
+  const jobId = crypto.createHash('sha256').update(`${engine}|${modele}|${voix}|${text}`).digest('hex').slice(0, 32);
   const cutoff = Date.now() - 20 * 60 * 1000;
   for (const [key, job] of voiceJobs) if (job.created < cutoff) voiceJobs.delete(key);
   while (voiceJobs.size >= 60) voiceJobs.delete(voiceJobs.keys().next().value);
   if (!voiceJobs.has(jobId)) voiceJobs.set(jobId, { text, engine, created: Date.now(), audio: null });
   res.json({ url: `/api/voice/stream/${jobId}`, engine });
 });
-app.get('/api/voice/stream/:id', async (req, res) => {
+// Une seule lecture par texte, partagée entre les demandes : Safari ouvre plusieurs connexions pour un même son.
+function demarrerLecture(job) {
+  const controller = new AbortController();
+  const lecture = { chunks: [], auditeurs: new Set(), arret: null, controller };
+  job.lecture = lecture;
+  const ajouter = (chunk) => { lecture.chunks.push(chunk); for (const res of lecture.auditeurs) res.write(chunk); };
+  (async () => {
+    try {
+      if (job.engine === 'djelia') ajouter(await djeliaSpeech(job.text));
+      else {
+        try { for await (const chunk of lectureOpenAI(job.text, { url: OPENAI_BASE_URL, cle: process.env.OPENAI_API_KEY, signal: controller.signal })) ajouter(chunk); }
+        catch (error) {
+          if (controller.signal.aborted || lecture.chunks.length || !process.env.DJELIA_API_KEY) throw error;
+          ajouter(await djeliaSpeech(job.text));
+        }
+      }
+      job.audio = Buffer.concat(lecture.chunks);
+      for (const res of lecture.auditeurs) res.end();
+    } catch (error) {
+      if (!controller.signal.aborted) console.error('Voice stream:', error.message);
+      controller.abort();
+      for (const res of lecture.auditeurs) {
+        if (res.headersSent) res.end();
+        else res.status(502).set('cache-control', 'no-store').type('json').send({ error: error.message });
+      }
+    } finally { clearTimeout(lecture.arret); if (job.lecture === lecture) job.lecture = null; }
+  })();
+  return lecture;
+}
+app.get('/api/voice/stream/:id', (req, res) => {
   const job = voiceJobs.get(req.params.id);
   if (!job) return res.status(404).json({ error: 'Audio expiré. Appuyez à nouveau sur Écouter.' });
   res.set({ 'content-type': 'audio/mpeg', 'cache-control': 'private, max-age=600', 'x-accel-buffering': 'no' });
   if (job.audio) return res.end(job.audio);
-  try {
-    if (job.engine === 'djelia') { job.audio = await djeliaSpeech(job.text); return res.end(job.audio); }
-    const controller = new AbortController();
-    res.on('close', () => { if (!res.writableFinished) controller.abort(); });
-    const response = await fetch(`${OPENAI_BASE_URL}/v1/audio/speech`, { method: 'POST', signal: controller.signal, headers: { Authorization: `Bearer ${process.env.OPENAI_API_KEY}`, 'content-type': 'application/json' }, body: JSON.stringify({ model: TTS_MODEL, voice: TTS_VOICE, input: job.text, response_format: 'mp3', instructions: 'Voix chaleureuse et naturelle, rythme posé, comme un professeur bienveillant. Prononce correctement les noms maliens.' }) });
-    if (!response.ok) { const data = await response.json().catch(() => ({})); console.error('OpenAI speech:', response.status, data?.error?.message); if (process.env.DJELIA_API_KEY) { job.engine = 'djelia'; job.audio = await djeliaSpeech(job.text); return res.end(job.audio); } return res.status(502).json({ error: `Voix indisponible (code openai-${response.status}).` }); }
-    const chunks = [];
-    const stream = Readable.fromWeb(response.body);
-    stream.on('data', (chunk) => { chunks.push(chunk); res.write(chunk); });
-    stream.on('end', () => { job.audio = Buffer.concat(chunks); res.end(); });
-    stream.on('error', () => { if (!res.headersSent) res.status(502); res.end(); });
-  } catch (error) {
-    if (error.name === 'AbortError') return;
-    console.error('Voice stream:', error.message);
-    if (!res.headersSent) return res.status(502).json({ error: error.message });
-    res.end();
-  }
+  const lecture = job.lecture || demarrerLecture(job);
+  clearTimeout(lecture.arret);
+  for (const chunk of lecture.chunks) res.write(chunk);
+  lecture.auditeurs.add(res);
+  res.on('close', () => {
+    lecture.auditeurs.delete(res);
+    if (!lecture.auditeurs.size && !job.audio) lecture.arret = setTimeout(() => { if (job.lecture === lecture) job.lecture = null; lecture.controller.abort(); }, 3000);
+  });
 });
 
 setupWhatsApp(app, { db, day, now });
