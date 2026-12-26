@@ -224,7 +224,7 @@ function setupTiktok(app, { db, getUser, now }) {
     res.type('text/plain; charset=utf-8').set('Cache-Control', 'no-store').send(lignes.join('\n'));
   });
 
-  return { point: () => (connecte() ? consulter() : null), connecte };
+  return { point: () => (connecte() ? consulter() : null), verifier: async () => (connecte() ? { valeur: await consulter(), erreurProfil: cache.erreurProfil } : null), connecte };
 }
 
 module.exports = { setupTiktok };

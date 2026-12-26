@@ -505,6 +505,7 @@ async function apresConnexion(message) {
   loadSites().catch(() => {});
   setStatus(message, { timeout: 4000 });
 }
+const SUITE = { agentconnector: '/agentconnector', diagnostic: '/diagnostic', stats: '/admin/stats' }[new URLSearchParams(location.search).get('suite')];
 async function submitAuth() {
   const vue = $('#auth-form').dataset.vue || 'connexion';
   const email = $('#email').value.trim();
@@ -534,6 +535,7 @@ async function submitAuth() {
       ? { action: 'register', email, password, name: $('#auth-name').value.trim(), phone: $('#auth-phone').value.trim(), ref: savedRef() }
       : { action: 'login', email, password, ref: savedRef() };
     const data = await postJSON('/api/auth', corps);
+    if (SUITE) { location.replace(SUITE); return; }
     state.user = data.user; state.usage = data.usage;
     await apresConnexion(vue === 'inscription' ? 'Compte créé. Vos discussions sont maintenant sauvegardées.' : 'Vous êtes connecté.');
   } catch (error) {
@@ -2334,6 +2336,7 @@ function loadGoogleScript() {
 async function googleSignedIn(response) {
   try {
     const data = await postJSON('/api/auth', { action: 'google', credential: response.credential, ref: savedRef() });
+    if (SUITE) { location.replace(SUITE); return; }
     state.user = data.user; state.usage = data.usage;
     if ($('#auth-dialog').open) $('#auth-dialog').close();
     renderUsage();

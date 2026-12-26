@@ -1,5 +1,7 @@
 (() => {
   const $ = (s) => document.querySelector(s);
+  if (location.pathname.replace(/\/+$/, '') !== '/agentconnector') { $('[data-cmd="immersif"]')?.closest('.opt').remove(); return; }
+  document.title = 'Mande-IA · Agent Connecteur';
   const body = document.body;
   const TAU = Math.PI * 2;
   const CYAN = [34, 211, 230];
@@ -983,5 +985,5 @@
     if (!window.sceneAppel?.() && cible === 0) reveiller();
   });
   window.sceneImmersif = { ouvrir, fermer, reveiller, silenceRestant, actif: () => actif };
-  if (new URLSearchParams(location.search).get('immersif') === '1') addEventListener('load', () => setTimeout(ouvrir, 300));
+  addEventListener('load', () => setTimeout(ouvrir, 300));
 })();
