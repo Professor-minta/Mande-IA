@@ -838,3 +838,22 @@ body.is-guest .side-guest { display: flex; }
   .settings-nav { flex-direction: column; align-self: start; top: 16px; margin-top: 30px; padding: 0; background: transparent; }
   .settings-nav a { padding: 9px 12px; }
 }
+
+/* Réponses lisibles sur téléphone */
+.messages { overflow-x: hidden; }
+.msg.assistant { grid-template-columns: 30px minmax(0, 1fr); }
+.msg-body { min-width: 0; }
+.msg-actions { flex-wrap: wrap; }
+.brand-text strong { white-space: nowrap; }
+@media (max-width: 640px) {
+  .messages { padding: 6px 14px 16px; gap: 16px; }
+  .md { font-size: 15.5px; line-height: 1.55; }
+  .md ul, .md ol { padding-left: 1.15em; }
+  .msg.user { max-width: 88%; }
+  .msg.user .bubble { padding: 10px 14px; font-size: 15.5px; line-height: 1.5; }
+  .msg.assistant { grid-template-columns: 24px minmax(0, 1fr); gap: 8px; }
+  .msg.assistant .avatar { width: 24px; height: 24px; border-radius: 7px; }
+  .msg-actions { gap: 2px; margin-left: -6px; }
+  .msg-action { padding: 8px; }
+  .msg-action span { display: none; }
+}
