@@ -857,3 +857,6 @@ body.is-guest .side-guest { display: flex; }
   .msg-action { padding: 8px; }
   .msg-action span { display: none; }
 }
+.lien-demo { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; font-size: 13.5px; color: var(--muted, #9aa4b2); text-decoration: none; border-bottom: 1px solid transparent; }
+.lien-demo::before { content: "▶"; font-size: 10px; }
+.lien-demo:hover, .lien-demo:focus-visible { color: inherit; border-bottom-color: currentColor; }
