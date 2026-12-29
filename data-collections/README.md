@@ -4,7 +4,7 @@ Le site **data.mintaservices.com** : la collecte de voix et de textes en bambara
 
 ## Comment la collecte se passe
 
-1. **Le contributeur crée un profil** (onglet Compte) : un pseudo, et s'il le veut sa région, sa tranche d'âge et son genre. Il coche deux cases : il a 18 ans ou plus, et il accepte que ses contributions servent à développer Mande-IA. Pas d'e-mail ni de mot de passe : le profil est lié à son navigateur.
+1. **Le contributeur crée un profil** (onglet Compte) : un pseudo, et s'il le veut sa région, sa tranche d'âge et son genre. Il coche deux cases : il a 18 ans ou plus, et il accepte que ses contributions servent à développer Mande-IA. Pas de mot de passe : le profil est lié à son navigateur. S'il donne son e-mail (facultatif), il reçoit une seule fois un message de bienvenue et de remerciement ; l'adresse n'est ni affichée ni exportée, et elle est effacée avec le profil.
 2. **Il contribue** de trois façons :
    - **Voix** : il lit à voix haute une phrase en bambara affichée à l'écran (1 à 15 secondes). Les phrases viennent des jeux de données de Mande-IA, puis des phrases validées par la communauté.
    - **Phrase** : il écrit une phrase naturelle en bambara, avec la traduction en français s'il peut.
@@ -119,3 +119,13 @@ cd /www/wwwroot/data.mintaservices.com && npm install --omit=dev
 ```
 
 Puis **Restart** du projet. Le dossier `data/` et le fichier `.env` ne sont jamais écrasés.
+
+## E-mail de bienvenue
+
+Il part par Brevo, avec la même clé et le même expéditeur que Mande-IA. Une seule fois, copiez ces deux lignes du `.env` de Mande-IA, puis **Restart** du projet :
+
+```bash
+grep -E '^(BREVO_API_KEY|MAIL_FROM)=' /www/wwwroot/mande-ia-v2/.env | (echo; cat) >> /www/wwwroot/data.mintaservices.com/.env
+```
+
+Sans ces deux lignes, les comptes se créent normalement et aucun e-mail ne part.

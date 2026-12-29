@@ -188,8 +188,10 @@
       <ul class="mine" id="co-compteurs"></ul>
     </div>
     <form class="profile" id="f-profil">
-      <p class="hint" id="co-intro">Choisissez un pseudo pour contribuer. Pas d'e-mail ni de mot de passe : votre profil est lié à ce navigateur.</p>
+      <p class="hint" id="co-intro">Choisissez un pseudo pour contribuer. Pas de mot de passe : votre profil est lié à ce navigateur.</p>
       <label>Pseudo (visible dans le classement, sans e-mail ni numéro)<input id="pr-pseudo" maxlength="30" required autocomplete="off" placeholder="Ex. : Awa de Ségou"></label>
+      <label>E-mail (facultatif, jamais affiché)<input id="pr-email" type="email" maxlength="254" autocomplete="email" inputmode="email" placeholder="vous@exemple.com" aria-describedby="pr-email-aide"></label>
+      <p class="why" id="pr-email-aide">Avec votre e-mail, vous recevez une confirmation et un message de remerciement de Minta Services.</p>
       <div class="three">
         <label>Région<select id="pr-region"><option value="">Ne pas répondre</option></select></label>
         <label>Âge<select id="pr-age"><option value="">Ne pas répondre</option></select></label>
