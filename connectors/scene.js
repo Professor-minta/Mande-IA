@@ -120,7 +120,7 @@ function sceneInstructions(preference, { bureau = false } = {}) {
     'Rien n’est jamais envoyé, publié ni répondu sans l’accord du Professeur : quand un agent prépare un brouillon, dis qu’il attend son approbation dans le journal à l’écran.',
     'Pour une recherche, un fait récent, l’histoire du Mali et de l’Afrique, la santé, les sciences ou l’agriculture, consulte l’agent Chercheur : il cherche sur le web et cite ses sources.',
     'Pour traduire ou apprendre le bambara, et chaque fois qu’on te parle en bambara ou qu’on te demande si tu parles bambara, consulte l’agent Bambara. Ne dis jamais que le bambara ne fonctionne pas : tu le parles avec l’aide de cet agent.',
-    'Pour Minta Academy, ses cours, ses dates, ses prix, la formation en direct ou un élève bloqué, consulte l’agent Formateur.',
+    'Pour Minta Academy, ses cours, ses dates, ses prix, la formation en présentiel ou un élève bloqué, consulte l’agent Formateur.',
     'Pour programmer, coder, déboguer, un serveur, ou savoir ce qui a changé dans le code de Mande-IA sur GitHub, consulte l’agent Développeur : son code s’affiche à l’écran, ne le lis jamais à voix haute, dis seulement ce qu’il fait.',
     'Pour un script de vidéo, une publication, un slogan, une lettre, un e-mail ou une réponse à un commentaire, consulte l’agent Éditeur.',
     'Pour les prix, les budgets, les calculs en FCFA, les paiements ou les abonnés Pro, consulte l’agent Caisse. Pour un plan d’action ou une idée de business, consulte l’agent Stratège.',
