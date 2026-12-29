@@ -221,20 +221,20 @@
     if (m) {
       const c = m.contributeur; const n = m.compteurs;
       $('#co-pseudo').textContent = c.pseudo;
-      $('#pr-pseudo').value = c.pseudo; $('#pr-region').value = c.region || ''; $('#pr-age').value = c.age || ''; $('#pr-genre').value = c.genre || '';
+      $('#pr-pseudo').value = c.pseudo; $('#pr-email').value = c.email || ''; $('#pr-region').value = c.region || ''; $('#pr-age').value = c.age || ''; $('#pr-genre').value = c.genre || '';
       const items = [['Voix', n.voix], ['Phrases', n.phrases], ['Traductions', n.traductions], ['Validées', n.validees], ['Votes donnés', n.votes]];
       $('#co-compteurs').replaceChildren(...items.map(([label, v]) => { const li = document.createElement('li'); li.append(Object.assign(document.createElement('b'), { textContent: nf.format(v || 0) }), label); return li; }));
     }
   }
   async function saveProfile(event) {
     event.preventDefault();
-    const body = { pseudo: $('#pr-pseudo').value, region: $('#pr-region').value, age: $('#pr-age').value, genre: $('#pr-genre').value, majeur: $('#pr-majeur').checked, consentement: $('#pr-ok').checked };
+    const body = { pseudo: $('#pr-pseudo').value, email: $('#pr-email').value, region: $('#pr-region').value, age: $('#pr-age').value, genre: $('#pr-genre').value, majeur: $('#pr-majeur').checked, consentement: $('#pr-ok').checked };
     const first = !state.moi;
     try {
-      await post('/api/moi', body);
+      const { bienvenue } = await post('/api/moi', body);
       await renderCompte();
-      say($('#co-status'), first ? 'Profil créé. Vous pouvez contribuer !' : 'Changements enregistrés.', 'ok');
-      if (first) setTimeout(() => { location.hash = '#contribuer/voix'; }, 900);
+      say($('#co-status'), `${first ? 'Profil créé. Vous pouvez contribuer !' : 'Changements enregistrés.'}${bienvenue ? ' Un e-mail de bienvenue arrive : regardez aussi dans les spams.' : ''}`, 'ok');
+      if (first) setTimeout(() => { location.hash = '#contribuer/voix'; }, bienvenue ? 3000 : 900);
     } catch (e) { say($('#co-status'), e.message, 'err'); }
   }
   async function deleteAll() {

@@ -35,6 +35,9 @@ CREATE INDEX IF NOT EXISTS items_contributor ON items(contributor_id);
 CREATE TABLE IF NOT EXISTS votes (item_id INTEGER NOT NULL REFERENCES items(id) ON DELETE CASCADE, contributor_id TEXT NOT NULL REFERENCES contributors(id) ON DELETE CASCADE, value INTEGER NOT NULL CHECK(value IN (-1, 1)), created_at TEXT NOT NULL, PRIMARY KEY(item_id, contributor_id));
 CREATE TABLE IF NOT EXISTS imports (hash TEXT PRIMARY KEY, item_id INTEGER, created_at TEXT NOT NULL);
 `);
+  const colonnes = new Set(db.pragma('table_info(contributors)').map((c) => c.name));
+  for (const nom of ['email', 'welcome_at']) if (!colonnes.has(nom)) db.exec(`ALTER TABLE contributors ADD COLUMN ${nom} TEXT`);
+  db.exec('CREATE INDEX IF NOT EXISTS contributors_email ON contributors(email)');
   const file = path.join(ROOT, 'seeds', 'phrases.json');
   if (fs.existsSync(file)) {
     const seeds = JSON.parse(fs.readFileSync(file, 'utf8'));

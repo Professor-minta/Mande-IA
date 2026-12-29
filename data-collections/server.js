@@ -7,6 +7,7 @@ const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
 const multer = require('multer');
 const { openDb, now, DATA_DIR, AUDIO_DIR } = require('./lib/db');
+const { creerBienvenue, lireEmail } = require('./lib/bienvenue');
 
 const PORT = Number(process.env.PORT || 3002);
 const SECRET = process.env.SESSION_SECRET || '';
@@ -21,6 +22,7 @@ const GENRES = ['Femme', 'Homme', 'Ne pas répondre'];
 
 if (!SECRET) { console.error('SESSION_SECRET manquant dans .env. Lancez « openssl rand -hex 32 » et collez le résultat.'); process.exit(1); }
 const db = openDb();
+const accueillir = creerBienvenue(db, now);
 
 function sign(value) { return `${value}.${crypto.createHmac('sha256', SECRET).update(value).digest('base64url')}`; }
 function unsign(signed) {
@@ -56,6 +58,7 @@ app.use(helmet({ contentSecurityPolicy: { directives: { defaultSrc: ["'self'"], 
 app.use(express.json({ limit: '64kb' }));
 app.use('/api', rateLimit({ windowMs: 15 * 60 * 1000, limit: 300, standardHeaders: true, legacyHeaders: false }));
 const contributeLimit = rateLimit({ windowMs: 60 * 60 * 1000, limit: 120, standardHeaders: true, legacyHeaders: false, message: { error: 'Beaucoup de contributions en peu de temps. Faites une pause et revenez dans un moment.' } });
+const profilLimit = rateLimit({ windowMs: 60 * 60 * 1000, limit: 20, standardHeaders: true, legacyHeaders: false, message: { error: 'Beaucoup de demandes en peu de temps. Réessayez dans une heure.' } });
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: MAX_AUDIO_BYTES, files: 1 } });
 
 function decide(itemId) {
@@ -112,24 +115,26 @@ app.get('/api/moi', (req, res) => {
   if (!c) return res.json({ contributeur: null });
   const counts = db.prepare(`SELECT COUNT(*) AS total, SUM(kind = 'voix') AS voix, SUM(kind = 'phrase') AS phrases, SUM(kind = 'traduction') AS traductions, SUM(status = 'validee') AS validees FROM items WHERE contributor_id = ?`).get(c.id);
   const votes = db.prepare('SELECT COUNT(*) AS n FROM votes WHERE contributor_id = ?').get(c.id).n;
-  res.json({ contributeur: { pseudo: c.pseudo, region: c.region, age: c.age_range, genre: c.gender, depuis: c.created_at }, compteurs: { ...counts, votes } });
+  res.json({ contributeur: { pseudo: c.pseudo, region: c.region, age: c.age_range, genre: c.gender, email: c.email, depuis: c.created_at }, compteurs: { ...counts, votes } });
 });
 
-app.post('/api/moi', (req, res) => {
+app.post('/api/moi', profilLimit, (req, res) => {
   const pseudo = clean(req.body?.pseudo, 30);
   if (pseudo.length < 2) return res.status(400).json({ error: 'Choisissez un pseudo d’au moins 2 lettres.' });
   if (ressembleContact(pseudo)) return res.status(400).json({ error: 'Pour votre sécurité, ne mettez ni e-mail, ni numéro de téléphone, ni lien dans votre pseudo : il est visible de tous.' });
+  const { email, erreur } = lireEmail(req.body?.email);
+  if (erreur) return res.status(400).json({ error: erreur });
   const existing = contributor(req);
   const region = pick(req.body?.region, REGIONS); const age = pick(req.body?.age, AGES); const genre = pick(req.body?.genre, GENRES);
   if (existing) {
-    db.prepare('UPDATE contributors SET pseudo = ?, region = ?, age_range = ?, gender = ? WHERE id = ?').run(pseudo, region, age, genre, existing.id);
-    return res.json({ ok: true });
+    db.prepare('UPDATE contributors SET pseudo = ?, region = ?, age_range = ?, gender = ?, email = ? WHERE id = ?').run(pseudo, region, age, genre, req.body?.email === undefined ? existing.email : email, existing.id);
+    return res.json({ ok: true, bienvenue: accueillir(existing.id) });
   }
   if (req.body?.consentement !== true || req.body?.majeur !== true) return res.status(400).json({ error: 'Cochez les deux cases : vous avez 18 ans ou plus, et vous acceptez l’utilisation de vos contributions.' });
   const id = crypto.randomUUID();
-  db.prepare('INSERT INTO contributors (id, pseudo, region, age_range, gender, consent_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)').run(id, pseudo, region, age, genre, now(), now());
+  db.prepare('INSERT INTO contributors (id, pseudo, region, age_range, gender, email, consent_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').run(id, pseudo, region, age, genre, email, now(), now());
   setContributorCookie(res, id);
-  res.json({ ok: true });
+  res.json({ ok: true, bienvenue: accueillir(id) });
 });
 
 app.delete('/api/moi', requireContributor, (req, res) => {
@@ -240,7 +245,7 @@ function exportCsv(req, res) {
 app.get('/api/admin/export.csv', requireAdmin, exportCsv);
 app.get('/api/export-csv', requireAdmin, exportCsv);
 
-app.use(express.static(path.join(__dirname, 'public'), { extensions: ['html'], maxAge: '1h' }));
+app.use(express.static(path.join(__dirname, 'public'), { extensions: ['html'], maxAge: '1h', setHeaders: (res, file) => { if (path.basename(file) === 'icon-192.png') res.set('Cross-Origin-Resource-Policy', 'cross-origin'); } }));
 app.use('/api', (req, res) => res.status(404).json({ error: 'Adresse inconnue.' }));
 app.use((error, req, res, next) => {
   if (error instanceof multer.MulterError) return res.status(413).json({ error: 'Enregistrement trop lourd. Gardez-le sous 15 secondes.' });
