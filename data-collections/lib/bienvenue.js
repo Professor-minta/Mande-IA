@@ -69,6 +69,29 @@ function creerBienvenue(db, now) {
   };
 }
 
+// Brevo peut refuser le test pour l’absence de destinataire avant de regarder l’expéditeur.
+// On vérifie donc aussi dans la liste des expéditeurs que l’adresse de MAIL_FROM y est active.
+async function verifierExpediteur() {
+  const ok = { etat: 'ok', detail: 'Brevo accepte la clé pour envoyer des e-mails.' };
+  const email = expediteur().email.toLowerCase();
+  const domaine = email.split('@')[1] || '';
+  let liste;
+  try {
+    const r = await fetch(`https://api.brevo.com/v3/senders?domain=${encodeURIComponent(domaine)}`, {
+      signal: AbortSignal.timeout(10000),
+      headers: { 'api-key': process.env.BREVO_API_KEY, accept: 'application/json' }
+    });
+    if (!r.ok) return ok;
+    liste = (await r.json())?.senders;
+  } catch { return ok; }
+  if (!Array.isArray(liste)) return ok;
+  const trouve = liste.find((s) => String(s?.email || '').toLowerCase() === email);
+  const faire = 'Sur la page Expéditeurs de Brevo, ajoutez ou activez cette adresse. Sinon, mettez dans MAIL_FROM une adresse déjà active dans le .env de Data, puis redémarrez.';
+  if (!trouve) return { etat: 'erreur', detail: `L’adresse d’envoi ${email} n’est pas dans vos expéditeurs Brevo : les e-mails ne partiront pas.`, faire };
+  if (trouve.active === false) return { etat: 'erreur', detail: `L’adresse d’envoi ${email} n’est pas encore activée dans Brevo : les e-mails ne partiront pas.`, faire };
+  return { etat: 'ok', detail: `Brevo accepte la clé, et ${email} est un expéditeur actif.` };
+}
+
 async function verifierMail() {
   if (!mailActif()) return { etat: 'erreur', detail: 'L’envoi d’e-mails n’est pas réglé.' };
   let r, data;
@@ -81,9 +104,12 @@ async function verifierMail() {
     });
     data = await r.json().catch(() => ({}));
   } catch { return { etat: 'erreur', detail: 'Brevo ne répond pas. Réessayez dans quelques minutes.' }; }
-  if (r.ok || r.status === 400) return { etat: 'ok', detail: 'Brevo accepte la clé pour envoyer des e-mails.' };
   const raison = String(data?.message || '').slice(0, 200);
   const suite = raison ? ` Réponse de Brevo : ${raison}` : '';
+  // Le test n’a pas de destinataire : Brevo doit répondre 400 « to is missing », et rien d’autre.
+  // Toute autre erreur 400 (expéditeur non validé, paramètre refusé) veut dire que les vrais envois échouent.
+  if (r.status === 400 && /\bsender\b/i.test(raison)) return { etat: 'erreur', detail: `Brevo refuse l’adresse d’envoi (MAIL_FROM).${suite}`, faire: 'Sur la page Expéditeurs de Brevo, vérifiez que l’adresse de MAIL_FROM est active. Sinon, mettez dans MAIL_FROM une adresse déjà validée dans le .env de Data, puis redémarrez.' };
+  if (r.ok || (r.status === 400 && /\bto\b[^.]*\b(missing|required)\b/i.test(raison))) return verifierExpediteur();
   if (r.status === 401 && /\bip\b/i.test(raison)) return { etat: 'erreur', detail: `Brevo bloque l’adresse de votre serveur.${suite}`, faire: 'Dans Brevo, ouvrez Sécurité, Adresses IP autorisées, puis ajoutez l’adresse de votre serveur.' };
   if (r.status === 402) return { etat: 'erreur', detail: `Il n’y a plus de crédit d’envoi dans Brevo.${suite}`, faire: 'Attendez le crédit du lendemain ou rechargez le compte Brevo.' };
   if (r.status === 429 || r.status >= 500) return { etat: 'erreur', detail: `Brevo est occupé (code ${r.status}).`, faire: 'Réessayez dans quelques minutes.' };
