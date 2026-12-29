@@ -355,7 +355,7 @@ app.get('/api/admin/diagnostic', async (req, res) => {
     etats: [
       { nom: 'Base de données', ...(saine ? { etat: 'ok', detail: `${t.total} contributions, ${t.validees} validées, ${t.attente} en attente.` } : { etat: 'erreur', detail: 'La base a une erreur.', faire: 'Ne supprimez rien. Gardez une copie du dossier data, puis demandez de l’aide.' }) },
       { nom: 'Enregistrements', ...(sons ? { etat: 'erreur', detail: `${sons} fichiers audio sont introuvables.`, faire: 'Vérifiez le dossier data/audio du site.' } : { etat: 'ok', detail: 'Tous les fichiers audio sont présents.' }) },
-      { nom: 'E-mails', ...mail, ...(mail.etat !== 'ok' && { faire: 'Vérifiez BREVO_API_KEY et MAIL_FROM dans le .env de Data, puis redémarrez data_mintaservices_com.' }) },
+      { nom: 'E-mails', ...(mail.etat !== 'ok' && { faire: 'Vérifiez BREVO_API_KEY et MAIL_FROM dans le .env de Data, puis redémarrez data_mintaservices_com.' }), ...mail },
       { nom: 'Espace disque', ...espaceDisque() }
     ],
     journal: [

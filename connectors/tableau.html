@@ -160,7 +160,8 @@ input { font:inherit; min-height:46px; width:100%; max-width:380px; padding:10px
         [c.comptes, 'comptes Mande-IA', '#utilisateurs'], [c.nouveaux7, 'nouveaux en 7 jours', '#utilisateurs'], [c.pro, 'comptes Pro', '/admin/stats'],
         [c.questionsAujourdhui, 'questions aujourd’hui', '/admin/stats'], [c.whatsapp30, 'personnes sur WhatsApp en 30 jours', '/admin/stats'], [c.visiteurs30, 'visiteurs sans compte en 30 jours', '/admin/stats'],
         [c.developpeurs, `développeurs inscrits, ${c.developpeursEnLigne} en ligne`, `${DEV}#admin`],
-        [a.paiements, 'paiements à valider', '/admin/paiements', true], [a.demandes, 'nouvelles demandes', '/admin/commandes', true], [a.commandes, 'commandes en attente', '/admin/commandes', true]
+        [a.paiements, 'paiements à valider', '/admin/paiements', true], [a.demandes, 'nouvelles demandes', '/admin/commandes', true], [a.commandes, 'commandes en attente', '/admin/commandes', true],
+        [d.payes, 'commandes et demandes payées', '/admin/commandes']
       ];
       $('#nombres').replaceChildren(...cases.map(([n, nom, href, agir]) => el('a', { href, className: agir && n ? 'agir' : '' }, el('strong', { textContent: Number(n || 0).toLocaleString('fr-FR') }), nom)));
       comptes = d.comptes; $('#n-comptes').textContent = c.comptes > comptes.length ? `les ${comptes.length} derniers sur ${c.comptes}` : `${c.comptes} au total`;

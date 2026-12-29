@@ -136,7 +136,7 @@ Puis **Restart** du projet. Le dossier `data/` et le fichier `.env` ne sont jama
 Il part par Brevo, avec la même clé et le même expéditeur que Mande-IA. Une seule fois, copiez ces deux lignes du `.env` de Mande-IA, puis **Restart** du projet :
 
 ```bash
-grep -E '^(BREVO_API_KEY|MAIL_FROM)=' /www/wwwroot/mande-ia-v2/.env | (echo; cat) >> /www/wwwroot/data.mintaservices.com/.env
+M=/www/wwwroot/mande-ia-v2/.env; D=/www/wwwroot/data.mintaservices.com/.env; sed -i -E '/^(BREVO_API_KEY|MAIL_FROM)=/d' $D; (echo; grep -E '^(BREVO_API_KEY|MAIL_FROM)=' $M) >> $D; grep -oE '^(BREVO_API_KEY|MAIL_FROM)=.' $D | cut -d= -f1
 ```
 
 Sans ces deux lignes, les comptes se créent normalement et aucun e-mail ne part.

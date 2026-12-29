@@ -20,4 +20,25 @@ async function envoyerEmail({ a, sujet, texte, html, nom }) {
   if (!response.ok) { const data = await response.json().catch(() => ({})); console.error('Brevo :', response.status, data?.code || '', data?.message || ''); const error = new Error('L’e-mail n’a pas pu partir.'); error.status = 502; throw error; }
 }
 
-module.exports = { mailActif, envoyerEmail };
+async function verifierMail() {
+  if (!mailActif()) return { etat: 'erreur', detail: 'L’envoi d’e-mails n’est pas réglé.' };
+  let r, data;
+  try {
+    r = await fetch(BREVO_URL, {
+      method: 'POST',
+      signal: AbortSignal.timeout(10000),
+      headers: { 'api-key': process.env.BREVO_API_KEY, 'content-type': 'application/json', accept: 'application/json' },
+      body: JSON.stringify({ sender: expediteur(), subject: 'Vérification', textContent: 'Vérification' })
+    });
+    data = await r.json().catch(() => ({}));
+  } catch { return { etat: 'erreur', detail: 'Brevo ne répond pas. Réessayez dans quelques minutes.' }; }
+  if (r.ok || r.status === 400) return { etat: 'ok', detail: 'Brevo accepte la clé pour envoyer des e-mails.' };
+  const raison = String(data?.message || '').slice(0, 200);
+  const suite = raison ? ` Réponse de Brevo : ${raison}` : '';
+  if (r.status === 401 && /\bip\b/i.test(raison)) return { etat: 'erreur', detail: `Brevo bloque l’adresse de votre serveur.${suite}`, faire: 'Dans Brevo, ouvrez Sécurité, Adresses IP autorisées, puis ajoutez l’adresse de votre serveur.' };
+  if (r.status === 402) return { etat: 'erreur', detail: `Il n’y a plus de crédit d’envoi dans Brevo.${suite}`, faire: 'Attendez le crédit du lendemain ou rechargez le compte Brevo.' };
+  if (r.status === 429 || r.status >= 500) return { etat: 'erreur', detail: `Brevo est occupé (code ${r.status}).`, faire: 'Réessayez dans quelques minutes.' };
+  return { etat: 'erreur', detail: `Brevo refuse l’envoi avec cette clé (code ${r.status}).${suite}` };
+}
+
+module.exports = { mailActif, envoyerEmail, verifierMail };
