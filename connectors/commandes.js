@@ -18,6 +18,9 @@ function reference() {
 const DEMANDE_OFFRES = {
   'formation-tech': { libelle: 'Formation tech Minta Academy', prix: 75000 },
   'formation-etudiant': { libelle: 'Formation tech Minta Academy, tarif étudiant', prix: 50000 },
+  'formation-atelier': { libelle: 'Atelier d’une journée Minta Academy', prix: 15000 },
+  'formation-entreprise': { libelle: 'Formation Minta Academy en entreprise (devis)', prix: null },
+  'practical-english': { libelle: 'Practical English Minta Academy (par mois)', prix: 15000 },
   'maquette-vitrine': { libelle: 'Maquette gratuite de site vitrine', prix: 0 },
   'vitrine-essentiel': { libelle: 'Pack site vitrine Essentiel (1re année)', prix: 45000 },
   'vitrine-business': { libelle: 'Pack site vitrine Business (1re année)', prix: 75000 },

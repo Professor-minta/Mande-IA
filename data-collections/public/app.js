@@ -36,6 +36,7 @@
       $('#p-texte').textContent = `Objectif : ${nf.format(s.objectif)} contributions validées. Encore ${nf.format(Math.max(0, s.objectif - s.validees))} pour l'atteindre.`;
       $('#c-qualite').textContent = s.qualite == null ? 'Qualité de validation : à venir' : `Qualité de validation : ${String(s.qualite).replace('.', ',')} %`;
       $('#c-minutes').textContent = `Voix validées : ${nf.format(s.minutesValidees)} min`;
+      $('#top-membres').textContent = totalMembres(s);
       $('#val-n').textContent = String(s.votesRequis);
     } catch {}
     try {
@@ -53,6 +54,54 @@
       }));
       $('#top-vide').hidden = top.contributeurs.length > 0;
     } catch {}
+  }
+
+  // Membres
+  const totalMembres = (t) => `${nf.format(t.inscrits)} membre${t.inscrits > 1 ? 's' : ''} inscrit${t.inscrits > 1 ? 's' : ''}, ${nf.format(t.enLigne)} en ligne`;
+  const couleur = (code) => COLORS[[...code].reduce((n, c) => n + c.charCodeAt(0), 0) % COLORS.length];
+  function pastille(m) {
+    const ini = Object.assign(document.createElement('span'), { className: 'ini', textContent: initial(m.pseudo) });
+    ini.style.background = couleur(m.code);
+    return ini;
+  }
+  function voirFiche(m) {
+    $('#fi-ini').textContent = initial(m.pseudo); $('#fi-ini').style.background = couleur(m.code);
+    $('#fi-nom').textContent = m.pseudo;
+    $('#fi-infos').textContent = [m.enLigne ? 'En ligne' : 'Hors ligne', m.region, `membre depuis le ${new Date(m.depuis).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}`].filter(Boolean).join(', ');
+    $('#fi-compteurs').replaceChildren(...[['Voix', m.voix], ['Phrases', m.phrases], ['Traductions', m.traductions], ['Validées', m.validees], ['Votes donnés', m.votes]].map(([label, v]) => { const li = document.createElement('li'); li.append(Object.assign(document.createElement('b'), { textContent: nf.format(v) }), label); return li; }));
+    $('#me-fiche').showModal();
+  }
+  function listerMembres() {
+    const q = $('#me-q').value.trim().toLowerCase();
+    const liste = (state.membres || []).filter((m) => !q || `${m.pseudo} ${m.region || ''}`.toLowerCase().includes(q)).sort((a, b) => b.enLigne - a.enLigne);
+    $('#me-liste').replaceChildren(...liste.map((m) => {
+      const li = document.createElement('li');
+      const b = Object.assign(document.createElement('button'), { type: 'button' });
+      const txt = document.createElement('span');
+      txt.append(Object.assign(document.createElement('strong'), { textContent: m.moi ? `${m.pseudo} (vous)` : m.pseudo }), Object.assign(document.createElement('small'), { textContent: [m.region, `${nf.format(m.contributions)} contribution${m.contributions > 1 ? 's' : ''}`].filter(Boolean).join(', ') }));
+      b.append(pastille(m), txt, Object.assign(document.createElement('span'), { className: `presence${m.enLigne ? ' on' : ''}`, textContent: m.enLigne ? 'En ligne' : 'Hors ligne' }));
+      b.addEventListener('click', () => voirFiche(m));
+      li.append(b);
+      return li;
+    }));
+    $('#me-vide').hidden = liste.length > 0;
+    $('#me-vide').textContent = q ? 'Aucun membre ne correspond.' : 'Aucun membre pour le moment.';
+  }
+  async function renderMembres() {
+    try {
+      const data = await api('/api/membres');
+      state.membres = data.membres;
+      $('#me-total').textContent = totalMembres(data);
+      listerMembres();
+    } catch (e) {
+      state.membres = []; $('#me-liste').replaceChildren(); $('#me-total').textContent = '';
+      $('#me-vide').hidden = false;
+      $('#me-vide').replaceChildren(e.status === 401 ? Object.assign(document.createElement('a'), { href: '#compte', textContent: 'Créez votre profil pour voir les membres.' }) : e.message);
+    }
+  }
+  async function presence() {
+    if (document.hidden || !state.moi) return;
+    try { await post('/api/presence', {}); } catch {}
   }
 
   function needProfile(statusEl) {
@@ -252,13 +301,14 @@
 
   async function route() {
     const [vue, sub] = (location.hash.slice(1) || 'tableau').split('/');
-    const name = ['tableau', 'contribuer', 'valider', 'classement', 'compte'].includes(vue) ? vue : 'tableau';
+    const name = ['tableau', 'contribuer', 'valider', 'classement', 'membres', 'compte'].includes(vue) ? vue : 'tableau';
     $$('section.vue').forEach((s) => { s.hidden = s.dataset.vue !== name; });
     $$('.tabs a').forEach((a) => (a.dataset.vue === name ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
     if (name === 'tableau') renderTableau();
     if (name === 'contribuer') setMode(['voix', 'phrase', 'traduction'].includes(sub) ? sub : state.mode);
     if (name === 'valider') setVal(state.val);
     if (name === 'classement') renderClassement();
+    if (name === 'membres') renderMembres();
     if (name === 'compte') renderCompte();
     window.scrollTo(0, 0);
   }
@@ -290,7 +340,10 @@
   $('#val-skip').addEventListener('click', () => vote(0));
   $('#f-profil').addEventListener('submit', saveProfile);
   $('#co-delete').addEventListener('click', deleteAll);
+  $('#me-q').addEventListener('input', listerMembres);
   addEventListener('hashchange', route);
+  setInterval(presence, 2 * 60 * 1000);
+  document.addEventListener('visibilitychange', presence);
 
   loadMoi().catch(() => {}).finally(route);
 })();
