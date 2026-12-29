@@ -239,7 +239,7 @@
   }
   async function deleteAll() {
     if (!confirm('Supprimer définitivement votre profil, vos enregistrements, vos phrases et vos votes ?')) return;
-    try { await api('/api/moi', { method: 'DELETE' }); state.moi = null; state.consigne = { voix: null, traduction: null }; await renderCompte(); say($('#co-status'), 'Toutes vos données sont supprimées.', 'ok'); }
+    try { await api('/api/moi', { method: 'DELETE' }); state.moi = null; state.consigne = { voix: null, traduction: null }; $('#f-profil').reset(); await renderCompte(); say($('#co-status'), 'Toutes vos données sont supprimées.', 'ok'); }
     catch (e) { say($('#co-status'), e.message, 'err'); }
   }
 

@@ -127,7 +127,8 @@ app.post('/api/moi', profilLimit, (req, res) => {
   const existing = contributor(req);
   const region = pick(req.body?.region, REGIONS); const age = pick(req.body?.age, AGES); const genre = pick(req.body?.genre, GENRES);
   if (existing) {
-    db.prepare('UPDATE contributors SET pseudo = ?, region = ?, age_range = ?, gender = ?, email = ? WHERE id = ?').run(pseudo, region, age, genre, req.body?.email === undefined ? existing.email : email, existing.id);
+    const adresse = req.body?.email === undefined ? existing.email : email;
+    db.prepare('UPDATE contributors SET pseudo = ?, region = ?, age_range = ?, gender = ?, email = ?, welcome_at = ? WHERE id = ?').run(pseudo, region, age, genre, adresse, adresse === existing.email ? existing.welcome_at : null, existing.id);
     return res.json({ ok: true, bienvenue: accueillir(existing.id) });
   }
   if (req.body?.consentement !== true || req.body?.majeur !== true) return res.status(400).json({ error: 'Cochez les deux cases : vous avez 18 ans ou plus, et vous acceptez l’utilisation de vos contributions.' });

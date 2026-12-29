@@ -46,7 +46,7 @@ async function envoyer(email, pseudo) {
 function creerBienvenue(db, now) {
   const lire = db.prepare('SELECT pseudo, email, welcome_at FROM contributors WHERE id = ?');
   const dejaAccueilli = db.prepare('SELECT 1 FROM contributors WHERE email = ? AND welcome_at IS NOT NULL');
-  const marquer = db.prepare('UPDATE contributors SET welcome_at = ? WHERE id = ?');
+  const marquer = db.prepare('UPDATE contributors SET welcome_at = ? WHERE id = ? AND email = ?');
   return function accueillir(id) {
     const c = lire.get(id);
     if (!mailActif() || !c?.email || c.welcome_at || dejaAccueilli.get(c.email)) return false;
@@ -54,10 +54,9 @@ function creerBienvenue(db, now) {
     for (const [adresse, date] of envoisRecents) if (date < limite) envoisRecents.delete(adresse);
     if (envoisRecents.has(c.email)) return false;
     envoisRecents.set(c.email, Date.now());
-    marquer.run(now(), id);
     envoyer(c.email, c.pseudo)
-      .then(() => console.log('E-mail de bienvenue envoyé.'))
-      .catch((error) => { envoisRecents.delete(c.email); marquer.run(null, id); console.error('E-mail de bienvenue non envoyé :', error.message); });
+      .then(() => { marquer.run(now(), id, c.email); console.log('E-mail de bienvenue envoyé.'); })
+      .catch((error) => { envoisRecents.delete(c.email); console.error('E-mail de bienvenue non envoyé :', error.message); });
     return true;
   };
 }
