@@ -34,8 +34,11 @@
   <h1>Commandes et sites</h1>
   <p class="doux">Domaines, hébergement, VPS et e-mails commandés dans Mande-IA, et les sites créés par les clients.</p>
   <p><a href="/admin/prospects">Prospection : maquettes pour les entreprises →</a></p>
-  <h2>Demandes venues des publicités</h2>
-  <p class="doux">Inscriptions et demandes envoyées depuis les pages de pub de mintaservices.com.</p>
+  <h2 id="academy">Inscrits Minta Academy</h2>
+  <p class="doux" id="academy-total">Pré-inscriptions envoyées depuis mintaservices.com/academy et les pages de pub.</p>
+  <div id="inscrits"><p class="doux">Chargement…</p></div>
+  <h2>Autres demandes</h2>
+  <p class="doux">Demandes de sites et de Mande-IA envoyées depuis les pages de pub de mintaservices.com.</p>
   <div id="demandes"><p class="doux">Chargement…</p></div>
   <h2>Commandes</h2>
   <div id="commandes"><p class="doux">Chargement…</p></div>
@@ -97,9 +100,9 @@ async function charger() {
 const ETATS_DEMANDE = { nouvelle: 'Nouvelle', contactee: 'Contactée', payee: 'Payée', annulee: 'Annulée' };
 async function chargerDemandes() {
   const res = await fetch('/api/admin/demandes');
-  if (!res.ok) { $('#demandes').replaceChildren(); return; }
+  if (!res.ok) { $('#demandes').replaceChildren(); $('#inscrits').replaceChildren(); return; }
   const { demandes } = await res.json();
-  const liste = demandes.map((d) => {
+  const carteDemande = (d) => {
     const actions = el('div', { className: 'actions' });
     for (const statut of ['contactee', 'payee', 'annulee']) {
       if (statut === d.statut) continue;
@@ -113,8 +116,14 @@ async function chargerDemandes() {
       wa,
       d.note ? el('pre', { textContent: d.note }) : '',
       actions);
-  });
-  $('#demandes').replaceChildren(...(liste.length ? liste : [el('p', { className: 'doux', textContent: 'Aucune demande pour le moment.' })]));
+  };
+  const academy = (d) => d.offre.startsWith('formation-') || d.offre === 'practical-english';
+  const inscrits = demandes.filter(academy);
+  const autres = demandes.filter((d) => !academy(d));
+  const actifs = inscrits.filter((d) => d.statut !== 'annulee');
+  $('#academy-total').textContent = `${actifs.length} pré-inscription${actifs.length > 1 ? 's' : ''}, dont ${actifs.filter((d) => d.statut === 'payee').length} payée${actifs.filter((d) => d.statut === 'payee').length > 1 ? 's' : ''}. Elles viennent de mintaservices.com/academy et des pages de pub.`;
+  $('#inscrits').replaceChildren(...(inscrits.length ? inscrits.map(carteDemande) : [el('p', { className: 'doux', textContent: 'Aucun inscrit pour le moment.' })]));
+  $('#demandes').replaceChildren(...(autres.length ? autres.map(carteDemande) : [el('p', { className: 'doux', textContent: 'Aucune demande pour le moment.' })]));
 }
 charger();
 chargerDemandes();

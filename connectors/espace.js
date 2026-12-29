@@ -10,7 +10,7 @@ const LIENS = [
   ['/diagnostic', 'État de toutes les connexions'],
   ['/admin/stats', 'Comptes et utilisateurs'],
   ['/admin/paiements', 'Paiements'],
-  ['/admin/commandes', 'Commandes']
+  ['/admin/commandes', 'Inscrits Academy et commandes']
 ];
 
 const echapper = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

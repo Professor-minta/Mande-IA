@@ -7,6 +7,7 @@ const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
 const multer = require('multer');
 const { openDb, now, DATA_DIR, AUDIO_DIR } = require('./lib/db');
+const { creerMembres } = require('./lib/membres');
 const { creerBienvenue, lireEmail } = require('./lib/bienvenue');
 
 const PORT = Number(process.env.PORT || 3002);
@@ -43,7 +44,12 @@ function setContributorCookie(res, id) {
   res.append('Set-Cookie', `dc_id=${encodeURIComponent(sign(id))}; Path=/; Max-Age=${60 * 60 * 24 * 365 * 2}; HttpOnly; SameSite=Lax${process.env.NODE_ENV === 'development' ? '' : '; Secure'}`);
 }
 const getContributor = db.prepare('SELECT * FROM contributors WHERE id = ?');
-function contributor(req) { const id = unsign(readCookie(req, 'dc_id')); return id ? getContributor.get(id) : null; }
+function contributor(req) {
+  const id = unsign(readCookie(req, 'dc_id'));
+  const c = id ? getContributor.get(id) : null;
+  if (c) membres.vu(c);
+  return c;
+}
 function requireContributor(req, res, next) {
   const c = contributor(req);
   if (!c) return res.status(401).json({ error: 'Créez votre profil de contributeur dans Compte avant de contribuer.' });
@@ -51,6 +57,14 @@ function requireContributor(req, res, next) {
 }
 const clean = (text, max) => String(text ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
 const pick = (value, list) => (list.includes(value) ? value : null);
+
+const ressembleContact = (texte) => /@|https?:|www\.|\.(com|net|org|ml)\b|(\d[\s.-]?){8,}/i.test(texte);
+const masquer = (pseudo) => {
+  if (!ressembleContact(pseudo)) return pseudo;
+  const debut = pseudo.split('@')[0].replace(/\d/g, '').trim().slice(0, 3);
+  return debut ? `${debut}…` : 'Contributeur';
+};
+const membres = creerMembres(db, { secret: SECRET, masquer });
 
 const app = express();
 app.set('trust proxy', 1);
@@ -88,16 +102,9 @@ app.get('/api/stats', (req, res) => {
     qualite: decided ? Math.round(((row.validees || 0) / decided) * 1000) / 10 : null,
     aLire: db.prepare("SELECT COUNT(*) AS n FROM prompts WHERE kind = 'lire'").get().n,
     aTraduire: db.prepare("SELECT COUNT(*) AS n FROM prompts WHERE kind = 'traduire'").get().n,
-    votesRequis: VOTES
+    votesRequis: VOTES, ...membres.totaux()
   });
 });
-
-const ressembleContact = (texte) => /@|https?:|www\.|\.(com|net|org|ml)\b|(\d[\s.-]?){8,}/i.test(texte);
-const masquer = (pseudo) => {
-  if (!ressembleContact(pseudo)) return pseudo;
-  const debut = pseudo.split('@')[0].replace(/\d/g, '').trim().slice(0, 3);
-  return debut ? `${debut}…` : 'Contributeur';
-};
 
 app.get('/api/classement', (req, res) => {
   const mois = req.query.periode === 'mois';
@@ -107,6 +114,10 @@ app.get('/api/classement', (req, res) => {
     GROUP BY c.id ORDER BY contributions DESC, validees DESC LIMIT 20`).all(since);
   res.json({ periode: mois ? 'mois' : 'tout', contributeurs: rows.map((r) => ({ ...r, pseudo: masquer(r.pseudo) })) });
 });
+
+app.get('/api/membres', requireContributor, (req, res) => res.set('Cache-Control', 'no-store').json({ ...membres.totaux(), membres: membres.publics(req.contributor.id) }));
+
+app.post('/api/presence', (req, res) => { contributor(req); res.set('Cache-Control', 'no-store').json(membres.totaux()); });
 
 app.get('/api/options', (req, res) => res.json({ regions: REGIONS, ages: AGES, genres: GENRES }));
 
@@ -232,6 +243,28 @@ function requireAdmin(req, res, next) {
   if (!ADMIN_TOKEN || token.length !== ADMIN_TOKEN.length || !crypto.timingSafeEqual(Buffer.from(token), Buffer.from(ADMIN_TOKEN))) return res.status(403).json({ error: 'Accès réservé.' });
   next();
 }
+const ADMIN_JOURS = 30;
+const adminEmpreinte = () => crypto.createHmac('sha256', SECRET).update(`admin:${ADMIN_TOKEN}`).digest('base64url').slice(0, 24);
+const adminCookie = (valeur, age) => `dc_admin=${encodeURIComponent(valeur)}; Path=/; Max-Age=${age}; HttpOnly; SameSite=Strict${process.env.NODE_ENV === 'development' ? '' : '; Secure'}`;
+function estAdmin(req) {
+  if (!ADMIN_TOKEN) return false;
+  const [role, fin, empreinte] = String(unsign(readCookie(req, 'dc_admin')) || '').split(':');
+  return role === 'admin' && Number(fin) > Date.now() && empreinte === adminEmpreinte();
+}
+const adminLimit = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: true, legacyHeaders: false, skipSuccessfulRequests: true, message: { error: 'Trop d’essais. Réessayez dans 15 minutes.' } });
+app.post('/api/admin/entrer', adminLimit, (req, res) => {
+  const recu = crypto.createHash('sha256').update(String(req.body?.code || '').trim()).digest();
+  const attendu = crypto.createHash('sha256').update(ADMIN_TOKEN).digest();
+  if (!ADMIN_TOKEN || !crypto.timingSafeEqual(recu, attendu)) return res.status(403).json({ error: 'Code incorrect.' });
+  res.append('Set-Cookie', adminCookie(sign(`admin:${Date.now() + ADMIN_JOURS * 24 * 60 * 60 * 1000}:${adminEmpreinte()}`), ADMIN_JOURS * 24 * 60 * 60));
+  res.json({ ok: true });
+});
+app.post('/api/admin/sortir', (req, res) => { res.append('Set-Cookie', adminCookie('', 0)); res.json({ ok: true }); });
+app.get('/api/admin/membres', (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  if (!estAdmin(req)) return res.status(403).json({ error: 'Accès réservé.' });
+  res.json({ ...membres.totaux(), membres: membres.complets() });
+});
 const csvCell = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
 function exportCsv(req, res) {
   const all = req.query.tout === '1';

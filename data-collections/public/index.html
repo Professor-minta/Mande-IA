@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100,400;100,500;100,700;125,800&display=swap">
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 <a class="skip" href="#vue">Aller au contenu</a>
@@ -28,6 +28,7 @@
     <a href="#contribuer" data-vue="contribuer">Contribuer</a>
     <a href="#valider" data-vue="valider">Valider</a>
     <a href="#classement" data-vue="classement">Classement</a>
+    <a href="#membres" data-vue="membres">Membres</a>
     <a href="#compte" data-vue="compte" class="tab-compte"><span class="avatar" id="avatar" aria-hidden="true">?</span><span>Compte</span></a>
   </nav>
 </header>
@@ -92,6 +93,7 @@
     <aside class="top-card" aria-labelledby="top-titre">
       <h2 id="top-titre">Top contributeurs <span class="flag" aria-hidden="true"><i></i><i></i><i></i></span></h2>
       <p class="top-mois" id="top-mois"></p>
+      <p class="top-membres"><a href="#membres" id="top-membres"></a></p>
       <ol class="top-list" id="top-list"></ol>
       <p class="empty" id="top-vide" hidden>Personne encore ce mois-ci. Soyez le premier !</p>
       <a class="btn btn-line" href="#classement">Voir le classement complet</a>
@@ -180,6 +182,24 @@
   </div>
 </section>
 
+<section class="vue" data-vue="membres" aria-labelledby="me-titre" hidden>
+  <div class="panel">
+    <h1 id="me-titre">Membres</h1>
+    <p class="hint" id="me-total" role="status"></p>
+    <p class="hint">Touchez un nom pour voir son profil. Personne ne peut modifier le profil d'un autre.</p>
+    <label class="me-cherche"><span class="sr">Chercher un membre</span><input id="me-q" type="search" placeholder="Chercher un nom ou une région" autocomplete="off"></label>
+    <ul class="membres" id="me-liste"></ul>
+    <p class="empty" id="me-vide" hidden></p>
+  </div>
+  <dialog class="fiche" id="me-fiche" aria-labelledby="fi-nom">
+    <span class="ini" id="fi-ini" aria-hidden="true"></span>
+    <h2 id="fi-nom"></h2>
+    <p class="hint" id="fi-infos"></p>
+    <ul class="mine" id="fi-compteurs"></ul>
+    <form method="dialog"><button class="btn btn-ghost">Fermer</button></form>
+  </dialog>
+</section>
+
 <section class="vue" data-vue="compte" aria-labelledby="co-titre" hidden>
   <div class="panel">
     <h1 id="co-titre">Compte</h1>
@@ -189,6 +209,7 @@
     </div>
     <form class="profile" id="f-profil">
       <p class="hint" id="co-intro">Choisissez un pseudo pour contribuer. Pas de mot de passe : votre profil est lié à ce navigateur.</p>
+      <p class="why">Les autres membres voient votre pseudo, votre région, vos chiffres de contribution et si vous êtes en ligne. Votre e-mail, votre âge et votre genre ne sont visibles que par Minta Services.</p>
       <label>Pseudo (visible dans le classement, sans e-mail ni numéro)<input id="pr-pseudo" maxlength="30" required autocomplete="off" placeholder="Ex. : Awa de Ségou"></label>
       <label>E-mail (facultatif, jamais affiché)<input id="pr-email" type="email" maxlength="254" autocomplete="email" inputmode="email" placeholder="vous@exemple.com" aria-describedby="pr-email-aide"></label>
       <p class="why" id="pr-email-aide">Avec votre e-mail, vous recevez une confirmation et un message de remerciement de Minta Services.</p>
@@ -227,6 +248,6 @@
   <p><strong>Data-Collections</strong> by <a href="https://mintaservices.com">Minta Services</a>, pour <a href="https://ia.mintaservices.com">Mande-IA</a>.</p>
   <p><a href="mailto:contact@mintaservices.com">contact@mintaservices.com</a> <a href="https://wa.me/22377295259">WhatsApp +223 77 29 52 59</a></p>
 </footer>
-<script src="app.js?v=2" defer></script>
+<script src="app.js?v=3" defer></script>
 </body>
 </html>

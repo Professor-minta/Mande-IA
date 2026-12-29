@@ -16,6 +16,15 @@ Le site **data.mintaservices.com** : la collecte de voix et de textes en bambara
 
 Le tableau de bord montre les chiffres réels : phrases, voix, contributions validées, contributeurs, qualité de validation et progression vers l'objectif (`OBJECTIF`). Le classement est calculé à partir des vraies contributions.
 
+## Voir les membres
+
+- Dans l'onglet **Membres**, chaque contributeur voit les autres : pseudo, région, chiffres de contribution, en ligne ou non (vu dans les 5 dernières minutes). Rien n'y est modifiable.
+- **Minta Services** ouvre https://data.mintaservices.com/admin et colle une fois la valeur de `ADMIN_TOKEN`. La page montre aussi l'e-mail, l'âge, le genre et la dernière visite. L'accès reste ouvert 30 jours sur cet appareil. Pour lire le code :
+
+```bash
+grep ADMIN_TOKEN /www/wwwroot/data.mintaservices.com/.env
+```
+
 ## Où sont les données
 
 - `data/data.db` : la base SQLite (profils, contributions, votes).
