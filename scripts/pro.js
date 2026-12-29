@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 const path = require('path');
 const Database = require('better-sqlite3');
-const { migrate, isPro, makeActivator, PLANS } = require('../connectors/paiement');
+const { migrate, isPro, makeActivator, planDe, PLAN_DEVELOPPEUR } = require('../connectors/paiement');
 
 const db = new Database(path.join(__dirname, '..', 'data', 'mande-ia.db'));
 db.pragma('journal_mode = WAL');
@@ -46,7 +46,7 @@ if (command === 'activer') {
   const payment = db.prepare('SELECT * FROM payments WHERE reference = ?').get(reference);
   if (!payment || payment.status !== 'pending') { console.log(`Aucune demande en attente avec la référence ${reference || '(vide)'}.`); process.exitCode = 1; }
   else if (command === 'refuser') { db.prepare("UPDATE payments SET status = 'failed', note = COALESCE(?, note) WHERE id = ?").run(note, payment.id); console.log(`${reference} refusé.`); }
-  else { makeActivator(db)(payment, PLANS[payment.plan], note); const user = db.prepare('SELECT id, email, plan, pro_until, call_seconds FROM users WHERE id = ?').get(payment.user_id); if (user) show(user); else console.log(`${reference} validé (compte supprimé).`); }
+  else { makeActivator(db)(payment, planDe(payment.plan), note); const user = db.prepare('SELECT id, email, plan, pro_until, call_seconds FROM users WHERE id = ?').get(payment.user_id); if (user && payment.plan === PLAN_DEVELOPPEUR.id) console.log(`${user.email} : accès développeur ouvert.`); else if (user) show(user); else console.log(`${reference} validé (compte supprimé).`); }
 } else if (command === 'paiements') {
   const rows = db.prepare('SELECT p.created_at, p.plan, p.amount, p.provider, p.status, u.email FROM payments p LEFT JOIN users u ON u.id = p.user_id ORDER BY p.created_at DESC LIMIT 30').all();
   if (!rows.length) console.log('Aucun paiement pour l’instant.');

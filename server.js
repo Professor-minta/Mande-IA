@@ -18,6 +18,7 @@ const fs = require('fs');
 const path = require('path');
 const { setupWhatsApp, isWebhookPath } = require('./connectors/whatsapp');
 const { setupPayments, migrate: migratePayments, isPro, manualInfo, PRO_DAILY_QUESTIONS } = require('./connectors/paiement');
+const { setupDeveloppeurs } = require('./connectors/developpeurs');
 const { setupSites } = require('./connectors/sites');
 const { setupCommandes } = require('./connectors/commandes');
 const { setupProspects } = require('./connectors/prospects');
@@ -94,10 +95,10 @@ setInterval(purgeOldRecords, 24 * 60 * 60 * 1000).unref();
 app.set('trust proxy', 1);
 app.use(helmet({ contentSecurityPolicy: false, crossOriginEmbedderPolicy: false, crossOriginOpenerPolicy: { policy: 'same-origin-allow-popups' } }));
 const SITE_ORIGINS = new Set(String(process.env.CORS_ORIGINS || 'https://mintaservices.com,https://www.mintaservices.com').split(',').map((o) => o.trim().replace(/\/+$/, '')).filter(Boolean));
-const CORS_PATHS = new Set(['/api/ai/stream', '/api/health', '/api/commandes/catalogue', '/api/parrainage', '/api/demandes']);
+const CORS_PATHS = new Set(['/api/ai/stream', '/api/health', '/api/commandes/catalogue', '/api/parrainage', '/api/demandes', '/api/auth', '/api/auth/oubli', '/api/paiement/checkout', '/api/paiement/verifier']);
 app.use((req, res, next) => {
   const origin = req.get('origin');
-  if (!origin || !SITE_ORIGINS.has(origin) || !CORS_PATHS.has(req.path)) return next();
+  if (!origin || !SITE_ORIGINS.has(origin) || !(CORS_PATHS.has(req.path) || req.path.startsWith('/api/developers/'))) return next();
   res.set({ 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Credentials': 'true', 'Cross-Origin-Resource-Policy': 'same-site', Vary: 'Origin' });
   if (req.method !== 'OPTIONS') return next();
   res.set({ 'Access-Control-Allow-Methods': 'GET, POST', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '86400' });
@@ -106,7 +107,7 @@ app.use((req, res, next) => {
 app.use(express.json({ limit: '1mb', verify: (req, res, buffer) => { if (isWebhookPath(req.originalUrl)) req.rawBody = buffer; }}));
 app.use(express.urlencoded({ extended: false }));
 app.use(session({ store: new (SQLiteStoreFactory(session))({ db: 'sessions.db', dir: DATA_DIR }), secret: SESSION_SECRET, proxy: true, resave: false, saveUninitialized: false, cookie: { httpOnly: true, secure: 'auto', sameSite: 'lax', maxAge: 30 * 24 * 60 * 60 * 1000 } }));
-app.use('/api', rateLimit({ windowMs: 15 * 60 * 1000, limit: 120, standardHeaders: true, legacyHeaders: false, skip: (req) => isOwner(req) || isWebhookPath(req.originalUrl) || req.path === '/paiement/webhook' || req.path.startsWith('/v1/') }));
+app.use('/api', rateLimit({ windowMs: 15 * 60 * 1000, limit: 120, standardHeaders: true, legacyHeaders: false, skip: (req) => isOwner(req) || isWebhookPath(req.originalUrl) || req.path === '/paiement/webhook' || req.path.startsWith('/v1/') || req.path.startsWith('/developers/') }));
 const voiceLimit = rateLimit({ windowMs: 15 * 60 * 1000, limit: 40, standardHeaders: true, legacyHeaders: false });
 const aiLimit = rateLimit({ windowMs: 15 * 60 * 1000, limit: 25, standardHeaders: true, legacyHeaders: false });
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024 } });
@@ -135,7 +136,7 @@ app.post('/api/auth', async (req, res, next) => {
       console.log('Compte supprimé à la demande de l’utilisateur.');
       return req.session.destroy(() => res.json({ success: true }));
     }
-    if (action === 'register') { const name = String(req.body?.name || '').trim().replace(/\s+/g, ' ').slice(0, 80); const phone = String(req.body?.phone || '').replace(/[^\d+]/g, '').slice(0, 20); if (name.length < 2) return res.status(400).json({ error: 'Entrez votre nom complet.' }); if (!emailIsValid(email)) return res.status(400).json({ error: 'Adresse e-mail invalide.' }); if (password.length < 8) return res.status(400).json({ error: 'Le mot de passe doit avoir au moins 8 caractères.' }); if (db.prepare('SELECT 1 FROM users WHERE email = ?').get(email)) return res.status(409).json({ error: 'Un compte existe déjà avec cet e-mail. Connectez-vous, ou touchez « Mot de passe oublié ».', code: 'existe' }); const userId = id(); db.prepare('INSERT INTO users (id, email, password_hash, created_at, name, phone) VALUES (?, ?, ?, ?, ?, ?)').run(userId, email, await bcrypt.hash(password, 12), now(), name, phone.length >= 8 ? phone : null); req.session.userId = userId; parrainage.rattacher(req, userId); return saveSessionInfo(req, res, next); }
+    if (action === 'register') { const name = String(req.body?.name || '').trim().replace(/\s+/g, ' ').slice(0, 80); const phone = String(req.body?.phone || '').replace(/[^\d+]/g, '').slice(0, 20); if (name.length < 2) return res.status(400).json({ error: 'Entrez votre nom complet.' }); if (!emailIsValid(email)) return res.status(400).json({ error: 'Adresse e-mail invalide.' }); if (password.length < 8) return res.status(400).json({ error: 'Le mot de passe doit avoir au moins 8 caractères.' }); if (db.prepare('SELECT 1 FROM users WHERE email = ?').get(email)) return res.status(409).json({ error: 'Un compte existe déjà avec cet e-mail. Connectez-vous, ou touchez « Mot de passe oublié ».', code: 'existe' }); const userId = id(); db.prepare('INSERT INTO users (id, email, password_hash, created_at, name, phone) VALUES (?, ?, ?, ?, ?, ?)').run(userId, email, await bcrypt.hash(password, 12), now(), name, phone.length >= 8 ? phone : null); req.session.userId = userId; parrainage.rattacher(req, userId); if (req.body?.espace === 'developers') developpeurs.bienvenue(userId); return saveSessionInfo(req, res, next); }
     if (action === 'google') { const profile = await verifyGoogleCredential(req.body?.credential); let account = db.prepare('SELECT * FROM users WHERE google_sub = ?').get(profile.sub) || db.prepare('SELECT * FROM users WHERE email = ?').get(profile.email); if (account) db.prepare('UPDATE users SET google_sub = ?, name = COALESCE(NULLIF(name, \'\'), ?) WHERE id = ?').run(profile.sub, profile.name || null, account.id); else { account = { id: id() }; db.prepare('INSERT INTO users (id, email, password_hash, created_at, google_sub, name, password_set) VALUES (?, ?, ?, ?, ?, ?, 0)').run(account.id, profile.email, await bcrypt.hash(crypto.randomBytes(32).toString('hex'), 12), now(), profile.sub, profile.name || null); parrainage.rattacher(req, account.id); } return req.session.regenerate((error) => { if (error) return next(error); req.session.userId = account.id; return saveSessionInfo(req, res, next); }); }
     if (action === 'login') { const account = db.prepare('SELECT * FROM users WHERE email = ?').get(email); if (account && account.password_set === 0) return res.status(401).json({ error: 'Ce compte utilise Google : touchez « Continuer avec Google ».' }); if (!account) return res.status(401).json({ error: 'Aucun compte avec cet e-mail. Créez votre compte en une minute.', code: 'inconnu' }); if (!(await bcrypt.compare(password, account.password_hash))) return res.status(401).json({ error: 'Mot de passe incorrect. Réessayez, ou touchez « Mot de passe oublié ».', code: 'mot-de-passe' }); req.session.userId = account.id; return saveSessionInfo(req, res, next); }
     return res.status(400).json({ error: 'Action inconnue.' });
@@ -529,7 +530,8 @@ app.get('/api/voice/stream/:id', (req, res) => {
 });
 
 setupWhatsApp(app, { db, day, now });
-setupPayments(app, { db, getUser, now, id });
+const developpeurs = setupDeveloppeurs(app, { db, getUser, now, id, isOwner });
+setupPayments(app, { db, getUser, now, id, surAccesDeveloppeur: developpeurs.annoncerAcces });
 setupCommandes(app, { db, getUser, now, id, manualInfo, sites });
 setupProspects(app, { db, getUser, now, id, sites, isOwner });
 const drive = setupDrive(app, { db, getUser, now, secret: SESSION_SECRET });
