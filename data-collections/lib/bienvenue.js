@@ -26,14 +26,22 @@ function messageBienvenue(pseudo) {
   const merci = 'Merci d’avoir créé votre compte sur Data-Collections. Minta Services vous remercie de donner votre voix et vos mots au bambara.';
   const suite = 'Votre compte est prêt. Vous pouvez lire une phrase à voix haute, en écrire une ou en traduire une : chaque contribution aide Mande-IA à mieux comprendre le bambara.';
   const lien = `${SITE}/#contribuer/voix`;
-  const note = `Votre compte est lié au navigateur où vous l’avez créé. Votre adresse e-mail reste privée. Vous pouvez tout supprimer depuis la page Compte. Si vous n’avez pas créé ce compte, écrivez-nous à ${CONTACT} et nous retirerons votre adresse.`;
+  const note = `Vous restez connecté sur ce navigateur. Ailleurs, touchez « Me connecter » et entrez cet e-mail pour recevoir un code. Votre adresse e-mail reste privée. Vous pouvez tout supprimer depuis la page Compte. Si vous n’avez pas créé ce compte, écrivez-nous à ${CONTACT} et nous retirerons votre adresse.`;
   const texte = `${bonjour}\n\n${merci}\n\n${suite}\n\nCommencer : ${lien}\n\n${note}\n\nData-Collections, Minta Services`;
   const html = `<div style="font-family:Arial,sans-serif;max-width:480px;margin:auto;color:#1f1d1a"><p style="margin:0 0 12px"><img src="${SITE}/icon-192.png" alt="Data-Collections" width="64" height="64" style="display:block;border:0"></p><h2 style="margin:0 0 12px">Bienvenue sur Data-Collections</h2><p>${echapper(bonjour)}</p><p>${merci}</p><p>${suite}</p><p style="margin:24px 0"><a href="${lien}" style="background:#0f766e;color:#ffffff;padding:12px 22px;border-radius:999px;text-decoration:none;font-weight:bold">Commencer à contribuer</a></p><p style="color:#6b665c;font-size:14px">${note}</p><p style="color:#6b665c;font-size:13px">Data-Collections, Minta Services</p></div>`;
   return { sujet: 'Merci d’avoir créé votre compte sur Data-Collections', texte, html };
 }
 
-async function envoyer(email, pseudo) {
-  const { sujet, texte, html } = messageBienvenue(pseudo);
+function messageCode(pseudo, code) {
+  const lignes = [`I ni ce ${pseudo},`, 'Voici votre code pour rouvrir votre compte Data-Collections :', code, 'Il est valable 10 minutes. Si vous n’avez rien demandé, ignorez cet e-mail et ne donnez ce code à personne.'];
+  return {
+    sujet: `${code} : votre code Data-Collections`,
+    texte: `${lignes.join('\n\n')}\n\nData-Collections, Minta Services`,
+    html: `<div style="font-family:Arial,sans-serif;max-width:480px;margin:auto;color:#0f2557"><p>${echapper(lignes[0])}</p><p>${lignes[1]}</p><p style="font-size:32px;font-weight:bold;letter-spacing:6px;margin:20px 0">${code}</p><p style="color:#52607a">${lignes[3]}</p><p style="color:#52607a;font-size:13px">Data-Collections, Minta Services</p></div>`
+  };
+}
+
+async function envoyer(email, { sujet, texte, html }) {
   const response = await fetch(BREVO_URL, {
     method: 'POST',
     signal: AbortSignal.timeout(15000),
@@ -54,11 +62,19 @@ function creerBienvenue(db, now) {
     for (const [adresse, date] of envoisRecents) if (date < limite) envoisRecents.delete(adresse);
     if (envoisRecents.has(c.email)) return false;
     envoisRecents.set(c.email, Date.now());
-    envoyer(c.email, c.pseudo)
+    envoyer(c.email, messageBienvenue(c.pseudo))
       .then(() => { marquer.run(now(), id, c.email); console.log('E-mail de bienvenue envoyé.'); })
       .catch((error) => { envoisRecents.delete(c.email); console.error('E-mail de bienvenue non envoyé :', error.message); });
     return true;
   };
 }
 
-module.exports = { creerBienvenue, lireEmail, messageBienvenue };
+async function verifierMail() {
+  if (!mailActif()) return { etat: 'erreur', detail: 'L’envoi d’e-mails n’est pas réglé.' };
+  try {
+    const r = await fetch('https://api.brevo.com/v3/account', { headers: { 'api-key': process.env.BREVO_API_KEY, accept: 'application/json' }, signal: AbortSignal.timeout(10000) });
+    return r.ok ? { etat: 'ok', detail: 'Brevo accepte la clé, les e-mails de bienvenue peuvent partir.' } : { etat: 'erreur', detail: `Brevo refuse la clé (code ${r.status}).` };
+  } catch { return { etat: 'erreur', detail: 'Brevo ne répond pas. Réessayez dans quelques minutes.' }; }
+}
+
+module.exports = { mailActif, envoyer, messageCode, verifierMail, creerBienvenue, lireEmail, messageBienvenue };

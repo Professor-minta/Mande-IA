@@ -8,7 +8,7 @@ const rateLimit = require('express-rate-limit');
 const multer = require('multer');
 const { openDb, now, DATA_DIR, AUDIO_DIR } = require('./lib/db');
 const { creerMembres } = require('./lib/membres');
-const { creerBienvenue, lireEmail } = require('./lib/bienvenue');
+const { creerBienvenue, lireEmail, verifierMail, mailActif, envoyer, messageCode } = require('./lib/bienvenue');
 
 const PORT = Number(process.env.PORT || 3002);
 const SECRET = process.env.SESSION_SECRET || '';
@@ -123,10 +123,10 @@ app.get('/api/options', (req, res) => res.json({ regions: REGIONS, ages: AGES, g
 
 app.get('/api/moi', (req, res) => {
   const c = contributor(req);
-  if (!c) return res.json({ contributeur: null });
+  if (!c) return res.json({ contributeur: null, retour: mailActif() });
   const counts = db.prepare(`SELECT COUNT(*) AS total, SUM(kind = 'voix') AS voix, SUM(kind = 'phrase') AS phrases, SUM(kind = 'traduction') AS traductions, SUM(status = 'validee') AS validees FROM items WHERE contributor_id = ?`).get(c.id);
   const votes = db.prepare('SELECT COUNT(*) AS n FROM votes WHERE contributor_id = ?').get(c.id).n;
-  res.json({ contributeur: { pseudo: c.pseudo, region: c.region, age: c.age_range, genre: c.gender, email: c.email, depuis: c.created_at }, compteurs: { ...counts, votes } });
+  res.json({ retour: mailActif(), contributeur: { pseudo: c.pseudo, region: c.region, age: c.age_range, genre: c.gender, email: c.email, depuis: c.created_at }, compteurs: { ...counts, votes } });
 });
 
 app.post('/api/moi', profilLimit, (req, res) => {
@@ -149,17 +149,56 @@ app.post('/api/moi', profilLimit, (req, res) => {
   res.json({ ok: true, bienvenue: accueillir(id) });
 });
 
-app.delete('/api/moi', requireContributor, (req, res) => {
-  const files = db.prepare("SELECT audio_file FROM items WHERE contributor_id = ? AND audio_file IS NOT NULL").all(req.contributor.id);
+function supprimerContributeur(id) {
+  const files = db.prepare('SELECT audio_file FROM items WHERE contributor_id = ? AND audio_file IS NOT NULL').all(id);
   db.transaction(() => {
-    db.prepare('UPDATE items SET up = up - 1 WHERE id IN (SELECT item_id FROM votes WHERE contributor_id = ? AND value = 1)').run(req.contributor.id);
-    db.prepare('UPDATE items SET down = down - 1 WHERE id IN (SELECT item_id FROM votes WHERE contributor_id = ? AND value = -1)').run(req.contributor.id);
-    const own = `contribution:${req.contributor.id}`;
+    db.prepare('UPDATE items SET up = up - 1 WHERE id IN (SELECT item_id FROM votes WHERE contributor_id = ? AND value = 1)').run(id);
+    db.prepare('UPDATE items SET down = down - 1 WHERE id IN (SELECT item_id FROM votes WHERE contributor_id = ? AND value = -1)').run(id);
+    const own = `contribution:${id}`;
     db.prepare('UPDATE items SET prompt_id = NULL WHERE prompt_id IN (SELECT id FROM prompts WHERE source = ?)').run(own);
     db.prepare('DELETE FROM prompts WHERE source = ?').run(own);
-    db.prepare('DELETE FROM contributors WHERE id = ?').run(req.contributor.id);
+    db.prepare('DELETE FROM contributors WHERE id = ?').run(id);
   })();
   for (const f of files) fs.rm(path.join(AUDIO_DIR, path.basename(f.audio_file)), { force: true }, () => {});
+}
+app.delete('/api/moi', requireContributor, (req, res) => {
+  supprimerContributeur(req.contributor.id);
+  res.append('Set-Cookie', 'dc_id=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax');
+  res.json({ ok: true });
+});
+
+const CODE_MS = 10 * 60 * 1000;
+const codes = new Map();
+const connexionLimit = rateLimit({ windowMs: 60 * 60 * 1000, limit: 20, standardHeaders: true, legacyHeaders: false, message: { error: 'Trop d’essais. Réessayez dans une heure.' } });
+const compteDe = (email) => db.prepare('SELECT c.id, c.pseudo FROM contributors c WHERE c.email = ? ORDER BY (SELECT COUNT(*) FROM items i WHERE i.contributor_id = c.id) DESC, c.created_at DESC LIMIT 1').get(email);
+app.post('/api/connexion/code', connexionLimit, (req, res) => {
+  const { email, erreur } = lireEmail(req.body?.email);
+  if (erreur || !email) return res.status(400).json({ error: 'Entrez l’e-mail de votre compte.' });
+  if (!mailActif()) return res.status(503).json({ error: 'L’envoi d’e-mails est en panne. Écrivez-nous sur WhatsApp.' });
+  for (const [adresse, c] of codes) if (c.fin < Date.now()) codes.delete(adresse);
+  const compte = compteDe(email);
+  const recent = codes.get(email);
+  if (compte && !(recent && Date.now() - recent.debut < 60 * 1000)) {
+    const code = String(crypto.randomInt(0, 1000000)).padStart(6, '0');
+    codes.set(email, { code, debut: Date.now(), fin: Date.now() + CODE_MS, essais: 0 });
+    envoyer(email, messageCode(compte.pseudo, code)).catch((error) => { codes.delete(email); console.error('Code de connexion non envoyé :', error.message); });
+  }
+  res.json({ ok: true });
+});
+app.post('/api/connexion', connexionLimit, (req, res) => {
+  const { email } = lireEmail(req.body?.email);
+  const attendu = email && codes.get(email);
+  const recu = String(req.body?.code || '').replace(/\D/g, '');
+  if (!attendu || attendu.fin < Date.now() || attendu.essais >= 5) return res.status(400).json({ error: 'Ce code n’est plus valable. Demandez un nouveau code.' });
+  attendu.essais += 1;
+  if (recu.length !== 6 || !crypto.timingSafeEqual(Buffer.from(recu), Buffer.from(attendu.code))) return res.status(400).json({ error: 'Code incorrect. Vérifiez les 6 chiffres.' });
+  codes.delete(email);
+  const compte = compteDe(email);
+  if (!compte) return res.status(404).json({ error: 'Ce compte n’existe plus.' });
+  setContributorCookie(res, compte.id);
+  res.json({ ok: true });
+});
+app.post('/api/deconnexion', (req, res) => {
   res.append('Set-Cookie', 'dc_id=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax');
   res.json({ ok: true });
 });
@@ -251,11 +290,18 @@ function estAdmin(req) {
   const [role, fin, empreinte] = String(unsign(readCookie(req, 'dc_admin')) || '').split(':');
   return role === 'admin' && Number(fin) > Date.now() && empreinte === adminEmpreinte();
 }
+const JOURNAL_MAX = 500;
+function noter(detail, alerte = false) {
+  const { lastInsertRowid } = db.prepare('INSERT INTO admin_journal (created_at, detail, alerte) VALUES (?, ?, ?)').run(now(), detail, alerte ? 1 : 0);
+  db.prepare('DELETE FROM admin_journal WHERE id <= ?').run(Number(lastInsertRowid) - JOURNAL_MAX);
+}
+const appareilDe = (req) => { const ua = String(req.get('user-agent') || ''); return /iPhone|iPad/.test(ua) ? 'iPhone ou iPad' : /Android/.test(ua) ? 'téléphone Android' : /Windows/.test(ua) ? 'ordinateur Windows' : /Macintosh/.test(ua) ? 'ordinateur Mac' : /Linux/.test(ua) ? 'ordinateur Linux' : 'appareil inconnu'; };
 const adminLimit = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: true, legacyHeaders: false, skipSuccessfulRequests: true, message: { error: 'Trop d’essais. Réessayez dans 15 minutes.' } });
 app.post('/api/admin/entrer', adminLimit, (req, res) => {
   const recu = crypto.createHash('sha256').update(String(req.body?.code || '').trim()).digest();
   const attendu = crypto.createHash('sha256').update(ADMIN_TOKEN).digest();
-  if (!ADMIN_TOKEN || !crypto.timingSafeEqual(recu, attendu)) return res.status(403).json({ error: 'Code incorrect.' });
+  if (!ADMIN_TOKEN || !crypto.timingSafeEqual(recu, attendu)) { noter(`Code admin refusé, ${appareilDe(req)}`, true); return res.status(403).json({ error: 'Code incorrect.' }); }
+  noter(`Entrée admin, ${appareilDe(req)}`);
   res.append('Set-Cookie', adminCookie(sign(`admin:${Date.now() + ADMIN_JOURS * 24 * 60 * 60 * 1000}:${adminEmpreinte()}`), ADMIN_JOURS * 24 * 60 * 60));
   res.json({ ok: true });
 });
@@ -265,6 +311,42 @@ app.get('/api/admin/membres', (req, res) => {
   if (!estAdmin(req)) return res.status(403).json({ error: 'Accès réservé.' });
   res.json({ ...membres.totaux(), membres: membres.complets() });
 });
+app.post('/api/admin/membres/supprimer', (req, res) => {
+  if (!estAdmin(req)) return res.status(403).json({ error: 'Accès réservé.' });
+  const membre = membres.parCode(String(req.body?.code || ''));
+  if (!membre) return res.status(404).json({ error: 'Membre introuvable.' });
+  supprimerContributeur(membre.id);
+  noter(`Membre supprimé : ${membre.pseudo}`);
+  res.json({ ok: true });
+});
+function espaceDisque() {
+  const d = fs.statfsSync(DATA_DIR); const libre = (d.bavail * d.bsize) / 1e9;
+  return libre < 2 ? { etat: 'erreur', detail: `Il reste seulement ${libre.toFixed(1)} Go sur le serveur.`, faire: 'Libérez de la place dans aaPanel.' } : { etat: 'ok', detail: `${Math.round(libre)} Go libres sur le serveur.` };
+}
+app.get('/api/admin/diagnostic', async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  if (!estAdmin(req)) return res.status(403).json({ error: 'Accès réservé.' });
+  const saine = db.pragma('quick_check', { simple: true }) === 'ok';
+  const t = db.prepare("SELECT COUNT(*) AS total, COALESCE(SUM(status = 'validee'), 0) AS validees, COALESCE(SUM(status = 'en_attente'), 0) AS attente FROM items").get();
+  const sons = db.prepare('SELECT audio_file FROM items WHERE audio_file IS NOT NULL').all().filter((i) => !fs.existsSync(path.join(AUDIO_DIR, path.basename(i.audio_file)))).length;
+  const mail = await verifierMail();
+  const recents = db.prepare(`SELECT i.created_at AS date, i.kind, c.pseudo FROM items i JOIN contributors c ON c.id = i.contributor_id WHERE c.id != 'premiere-collecte' ORDER BY i.id DESC LIMIT 30`).all();
+  const inscrits = db.prepare("SELECT created_at AS date, pseudo FROM contributors WHERE id != 'premiere-collecte' ORDER BY created_at DESC LIMIT 30").all();
+  res.json({
+    etats: [
+      { nom: 'Base de données', ...(saine ? { etat: 'ok', detail: `${t.total} contributions, ${t.validees} validées, ${t.attente} en attente.` } : { etat: 'erreur', detail: 'La base a une erreur.', faire: 'Ne supprimez rien. Gardez une copie du dossier data, puis demandez de l’aide.' }) },
+      { nom: 'Enregistrements', ...(sons ? { etat: 'erreur', detail: `${sons} fichiers audio sont introuvables.`, faire: 'Vérifiez le dossier data/audio du site.' } : { etat: 'ok', detail: 'Tous les fichiers audio sont présents.' }) },
+      { nom: 'E-mails', ...mail, ...(mail.etat !== 'ok' && { faire: 'Vérifiez BREVO_API_KEY et MAIL_FROM dans le .env de Data, puis redémarrez data_mintaservices_com.' }) },
+      { nom: 'Espace disque', ...espaceDisque() }
+    ],
+    journal: [
+      ...db.prepare('SELECT created_at AS date, detail, alerte FROM admin_journal ORDER BY id DESC LIMIT 40').all(),
+      ...recents.map((r) => ({ date: r.date, detail: `${r.pseudo} : ${{ voix: 'nouvelle voix', phrase: 'nouvelle phrase', traduction: 'nouvelle traduction' }[r.kind]}` })),
+      ...inscrits.map((c) => ({ date: c.date, detail: `Nouvelle inscription : ${c.pseudo}` }))
+    ].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 50)
+  });
+});
+app.get('/diagnostic', (req, res) => res.redirect('/admin'));
 const csvCell = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
 function exportCsv(req, res) {
   const all = req.query.tout === '1';
@@ -279,7 +361,7 @@ function exportCsv(req, res) {
 app.get('/api/admin/export.csv', requireAdmin, exportCsv);
 app.get('/api/export-csv', requireAdmin, exportCsv);
 
-app.use(express.static(path.join(__dirname, 'public'), { extensions: ['html'], maxAge: '1h', setHeaders: (res, file) => { if (path.basename(file) === 'icon-192.png') res.set('Cross-Origin-Resource-Policy', 'cross-origin'); } }));
+app.use(express.static(path.join(__dirname, 'public'), { extensions: ['html'], maxAge: '1h', setHeaders: (res, file) => { if (file.endsWith('.html')) res.set('Cache-Control', 'no-cache'); if (path.basename(file) === 'icon-192.png') res.set('Cross-Origin-Resource-Policy', 'cross-origin'); } }));
 app.use('/api', (req, res) => res.status(404).json({ error: 'Adresse inconnue.' }));
 app.use((error, req, res, next) => {
   if (error instanceof multer.MulterError) return res.status(413).json({ error: 'Enregistrement trop lourd. Gardez-le sous 15 secondes.' });

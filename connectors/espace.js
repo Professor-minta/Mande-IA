@@ -4,20 +4,23 @@ const rateLimit = require('express-rate-limit');
 const SCENE = path.join(__dirname, '..', 'public', 'scene.html');
 const GRAPH = process.env.META_GRAPH_BASE_URL || 'https://graph.facebook.com';
 const VERSION = process.env.META_GRAPH_API_VERSION || 'v26.0';
+const DATA = process.env.DATA_URL || 'https://data.mintaservices.com';
 const LIENS = [
   ['/agentconnector', 'Votre interface personnelle'],
   ['/scene', 'Mode scène des clients Pro'],
   ['/diagnostic', 'État de toutes les connexions'],
   ['/admin/stats', 'Comptes et utilisateurs'],
   ['/admin/paiements', 'Paiements'],
-  ['/admin/commandes', 'Inscrits Academy et commandes']
+  ['/admin/commandes', 'Inscrits Academy et commandes'],
+  ['https://mintaservices.com/developers/dashboard/#admin', 'Admin du Developer Dashboard'],
+  [`${DATA}/admin`, 'Admin de Data-Collections']
 ];
 
 const echapper = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const messageDe = (error) => (error?.status ? error.message : 'Le service ne répond pas pour le moment. Réessayez dans quelques minutes.');
 const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
 
-function setupEspace(app, { getUser, bureau, tiktok, reseaux, gmail, drive }) {
+function setupEspace(app, { getUser, bureau, tiktok, reseaux, gmail, drive, developpeurs }) {
   const utilisateur = (req) => (req.session?.userId ? getUser(req.session.userId) : null);
   const reserve = (suite) => (req, res, next) => {
     const user = utilisateur(req);
@@ -62,7 +65,14 @@ function setupEspace(app, { getUser, bureau, tiktok, reseaux, gmail, drive }) {
       const boite = await gmail.courrier();
       return boite && `${boite.boite_non_lus} non lus, ${boite.recus_24h} reçus en 24 heures.`;
     }, 'Touchez « Relier » et acceptez chez Google.', '/api/gmail/connecter')],
-    drive: async () => [await essai('Google Drive', async () => ((await drive.point()) == null ? null : 'Le dossier de Mande-IA est lisible.'), 'Touchez « Relier » et acceptez chez Google.', '/api/drive/connecter')]
+    drive: async () => [await essai('Google Drive', async () => ((await drive.point()) == null ? null : 'Le dossier de Mande-IA est lisible.'), 'Touchez « Relier » et acceptez chez Google.', '/api/drive/connecter')],
+    developpeurs: async () => (await developpeurs.etats()).map((c) => ({ ...c, nom: `Développeurs : ${c.nom}` })),
+    data: async () => [await essai('Data-Collections', async () => {
+      const r = await fetch(`${DATA}/api/stats`, { signal: AbortSignal.timeout(10000) });
+      if (!r.ok) throw Object.assign(new Error(`Le site répond avec le code ${r.status}.`), { status: r.status });
+      const s = await r.json();
+      return `${pluriel(s.inscrits, 'inscrit')}, ${s.enLigne} en ligne, ${s.voix} voix, ${pluriel(s.phrases, 'phrase')}.`;
+    }, 'Dans aaPanel, redémarrez data_mintaservices_com.')]
   };
 
   const SIGNES = { ok: ['✅', 'Fonctionne'], erreur: ['❌', 'Problème'], absent: ['⚪', 'Non relié'] };
@@ -105,7 +115,7 @@ p{margin:6px 0 0;overflow-wrap:anywhere}
 <ul class="etats">${cartes.map(carte).join('')}</ul>
 ${seul ? '<p><a class="bouton" href="/diagnostic">Voir toutes les connexions</a></p>' : ''}
 <h2 class="titre">Vos liens</h2>
-<ul class="liens">${[...LIENS, ...Object.keys(RESEAUX).map((r) => [`/diagnostic/${r}`, `État de ${{ tiktok: 'TikTok', meta: 'Facebook, Messenger, Instagram et des publicités', whatsapp: 'WhatsApp', gmail: 'Gmail', drive: 'Google Drive' }[r]} seulement`])].map(([url, nom]) => `<li><small>${nom}</small><a href="${url}">${echapper(hote)}${url}</a></li>`).join('')}</ul>
+<ul class="liens">${[...LIENS, ...Object.keys(RESEAUX).map((r) => [`/diagnostic/${r}`, `État de ${{ tiktok: 'TikTok', meta: 'Facebook, Messenger, Instagram et des publicités', whatsapp: 'WhatsApp', gmail: 'Gmail', drive: 'Google Drive', developpeurs: 'Developer Dashboard', data: 'Data-Collections' }[r]} seulement`])].map(([url, nom]) => `<li><small>${nom}</small><a href="${url}">${url.startsWith('/') ? echapper(hote) + url : url.slice(8)}</a></li>`).join('')}</ul>
 </main></body></html>`;
   }
 

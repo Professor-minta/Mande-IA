@@ -19,6 +19,8 @@ Le tableau de bord montre les chiffres réels : phrases, voix, contributions val
 ## Voir les membres
 
 - Dans l'onglet **Membres**, chaque contributeur voit les autres : pseudo, région, chiffres de contribution, en ligne ou non (vu dans les 5 dernières minutes). Rien n'y est modifiable.
+- **Déconnexion** : un membre qui a donné son e-mail peut se déconnecter, puis revenir avec un code à 6 chiffres reçu par e-mail (valable 10 minutes). Sans e-mail, la déconnexion est refusée pour ne pas perdre le compte.
+- `/admin` montre aussi le diagnostic (base, fichiers audio, e-mails, disque) et le journal : entrées admin, codes refusés, inscriptions, contributions, suppressions.
 - **Minta Services** ouvre https://data.mintaservices.com/admin et colle une fois la valeur de `ADMIN_TOKEN`. La page montre aussi l'e-mail, l'âge, le genre et la dernière visite. L'accès reste ouvert 30 jours sur cet appareil. Pour lire le code :
 
 ```bash

@@ -34,7 +34,8 @@ function creerMembres(db, { secret, masquer, legacyId = LEGACY }) {
     const limite = seuil();
     return db.prepare(COMPTES).all(legacyId).map(({ id, ...c }) => ({ code: code(id), ...c, enLigne: Boolean(c.last_seen && c.last_seen > limite) }));
   }
-  return { vu, totaux, publics, complets };
+  const parCode = (cherche) => db.prepare('SELECT * FROM contributors WHERE id != ?').all(legacyId).find((c) => code(c.id) === cherche) || null;
+  return { vu, totaux, publics, complets, parCode };
 }
 
 module.exports = { creerMembres };

@@ -19,7 +19,11 @@
   async function loadMoi() {
     const data = await api('/api/moi');
     state.moi = data.contributeur ? data : null;
-    $('#avatar').textContent = state.moi ? initial(state.moi.contributeur.pseudo) : '?';
+    state.retour = data.retour;
+    const nom = state.moi?.contributeur.pseudo;
+    $('#haut-nom').textContent = nom || ''; $('#haut-nom').hidden = !nom;
+    $('#sortir').hidden = !nom; $('#entrer').hidden = Boolean(nom);
+    $('#t-titre').textContent = nom ? `Bienvenue ${nom}` : 'Construisons ensemble les données du bambara';
   }
 
   async function renderTableau() {
@@ -55,6 +59,38 @@
       $('#top-vide').hidden = top.contributeurs.length > 0;
     } catch {}
   }
+
+  // Connexion
+  async function sortir() {
+    const email = state.moi?.contributeur.email;
+    if (!email || !state.retour) {
+      location.hash = '#compte';
+      setTimeout(() => { say($('#co-status'), email ? 'La déconnexion est fermée pour le moment : nous ne pouvons pas envoyer le code qui vous fait revenir.' : 'Ajoutez d’abord votre e-mail et enregistrez. Sans lui, vous ne pourriez plus rouvrir ce compte.', 'err'); $('#pr-email').focus(); }, 400);
+      return;
+    }
+    if (!confirm(`Vous déconnecter ? Pour revenir, un code sera envoyé à ${email}.`)) return;
+    try { await post('/api/deconnexion', {}); state.consigne = { voix: null, traduction: null }; $('#f-profil').reset(); await loadMoi(); if (location.hash === '#tableau') route(); else location.hash = '#tableau'; }
+    catch (e) { alert(e.message); }
+  }
+  async function connecter(event) {
+    event.preventDefault();
+    const etape2 = !$('#cx-case').hidden; const email = $('#cx-email').value;
+    $('#cx-envoi').disabled = true;
+    try {
+      if (!etape2) {
+        await post('/api/connexion/code', { email });
+        $('#cx-case').hidden = false; $('#cx-email').readOnly = true; $('#cx-envoi').textContent = 'Entrer'; $('#cx-code').focus();
+        say($('#cx-status'), 'Si un compte existe avec cet e-mail, le code arrive. Regardez aussi dans les spams.', 'ok');
+      } else {
+        await post('/api/connexion', { email, code: $('#cx-code').value });
+        await loadMoi(); location.hash = '#tableau';
+      }
+    } catch (e) {
+      say($('#cx-status'), e.message, 'err');
+      if (etape2 && /nouveau code/.test(e.message)) reprendreConnexion();
+    } finally { $('#cx-envoi').disabled = false; }
+  }
+  function reprendreConnexion() { $('#cx-case').hidden = true; $('#cx-code').value = ''; $('#cx-email').readOnly = false; $('#cx-envoi').textContent = 'Recevoir mon code'; }
 
   // Membres
   const totalMembres = (t) => `${nf.format(t.inscrits)} membre${t.inscrits > 1 ? 's' : ''} inscrit${t.inscrits > 1 ? 's' : ''}, ${nf.format(t.enLigne)} en ligne`;
@@ -303,7 +339,11 @@
     const [vue, sub] = (location.hash.slice(1) || 'tableau').split('/');
     const name = ['tableau', 'contribuer', 'valider', 'classement', 'membres', 'compte'].includes(vue) ? vue : 'tableau';
     $$('section.vue').forEach((s) => { s.hidden = s.dataset.vue !== name; });
-    $$('.tabs a').forEach((a) => (a.dataset.vue === name ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
+    $$('.menu a').forEach((a) => (a.dataset.vue === name ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
+    const menu = $('.menu'); menu.scrollLeft = menu.querySelector('[aria-current]').offsetLeft - 60;
+    const connexion = name === 'compte' && sub === 'connexion' && !state.moi;
+    $('#co-connexion').hidden = !connexion; $('#co-panneau').hidden = connexion;
+    if (connexion) { reprendreConnexion(); say($('#cx-status'), ''); }
     if (name === 'tableau') renderTableau();
     if (name === 'contribuer') setMode(['voix', 'phrase', 'traduction'].includes(sub) ? sub : state.mode);
     if (name === 'valider') setVal(state.val);
@@ -339,6 +379,8 @@
   $('#val-non').addEventListener('click', () => vote(-1));
   $('#val-skip').addEventListener('click', () => vote(0));
   $('#f-profil').addEventListener('submit', saveProfile);
+  $('#sortir').addEventListener('click', sortir);
+  $('#f-code').addEventListener('submit', connecter);
   $('#co-delete').addEventListener('click', deleteAll);
   $('#me-q').addEventListener('input', listerMembres);
   addEventListener('hashchange', route);

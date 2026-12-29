@@ -1,4 +1,6 @@
 const crypto = require('crypto');
+const fs = require('fs');
+const path = require('path');
 const rateLimit = require('express-rate-limit');
 const { mailActif, envoyerEmail } = require('./mail');
 const { PLAN_DEVELOPPEUR, accesDeveloppeur, manualInfo } = require('./paiement');
@@ -16,6 +18,10 @@ const PROJETS_DEPART = [
   { id: 'sites-vitrines', titre: 'Sites vitrines Minta Services', resume: 'Le site principal et les modèles de sites livrés aux entreprises, écoles et cliniques.', lien: 'https://github.com/Professor-minta/Minta-services' }
 ];
 const EN_LIGNE_MS = 5 * 60 * 1000;
+const JOURNAL_MAX = 1000;
+const DOSSIER_DONNEES = path.join(__dirname, '..', 'data');
+const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
+const appareilDe = (req) => { const ua = String(req.get('user-agent') || ''); return /iPhone|iPad/.test(ua) ? 'iPhone ou iPad' : /Android/.test(ua) ? 'téléphone Android' : /Windows/.test(ua) ? 'ordinateur Windows' : /Macintosh/.test(ua) ? 'ordinateur Mac' : /Linux/.test(ua) ? 'ordinateur Linux' : 'appareil inconnu'; };
 const texte = (valeur, max) => String(valeur ?? '').replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, ' ').trim().slice(0, max);
 const ligne = (valeur, max) => texte(valeur, max * 2).replace(/\s+/g, ' ').slice(0, max);
 function lienSur(valeur) {
@@ -29,6 +35,7 @@ function migrate(db, now) {
   db.exec(`CREATE TABLE IF NOT EXISTS developpeurs (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, nom TEXT NOT NULL, pseudo TEXT NOT NULL COLLATE NOCASE UNIQUE, whatsapp TEXT NOT NULL, ville TEXT, niveau TEXT NOT NULL, competences TEXT NOT NULL, lien TEXT, statut TEXT NOT NULL DEFAULT 'actif', numero TEXT UNIQUE, carte_at TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS dev_bienvenue (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS dev_presence (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, vu_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS dev_journal (id INTEGER PRIMARY KEY, created_at TEXT NOT NULL, type TEXT NOT NULL, email TEXT, detail TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS dev_annonces (id TEXT PRIMARY KEY, type TEXT NOT NULL, titre TEXT NOT NULL, texte TEXT, lien TEXT, quand TEXT, lieu TEXT, created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS dev_entrees (user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, created_at TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS dev_entrees_membre ON dev_entrees(user_id, created_at);
@@ -66,6 +73,15 @@ function setupDeveloppeurs(app, { db, getUser, now, id, isOwner }) {
     if (req.dev.user) db.prepare('INSERT INTO dev_presence (user_id, vu_at) VALUES (?, ?) ON CONFLICT(user_id) DO UPDATE SET vu_at = excluded.vu_at').run(req.dev.user.id, now());
     next();
   });
+  function noter(type, email, detail) {
+    const { lastInsertRowid } = db.prepare('INSERT INTO dev_journal (created_at, type, email, detail) VALUES (?, ?, ?, ?)').run(now(), type, email || null, detail);
+    db.prepare('DELETE FROM dev_journal WHERE id <= ?').run(Number(lastInsertRowid) - JOURNAL_MAX);
+  }
+  function connexion(req, compte, reussie) {
+    const admin = compte.id === proprietaireId();
+    if (!admin && req.body?.espace !== 'developers') return;
+    noter(reussie ? 'connexion' : 'echec', compte.email, `${reussie ? 'Connexion' : 'Mot de passe refusé'}${admin ? ' au compte admin' : ''}, ${appareilDe(req)}`);
+  }
   const enLigne = (vu) => Boolean(vu) && Date.now() - Date.parse(vu) < EN_LIGNE_MS;
   function membresOuverts() {
     const proprio = proprietaireId();
@@ -121,7 +137,7 @@ function setupDeveloppeurs(app, { db, getUser, now, id, isOwner }) {
     const ville = ligne(req.body?.ville, 60) || null;
     db.prepare(`INSERT INTO developpeurs (user_id, nom, pseudo, whatsapp, ville, niveau, competences, lien, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(user_id) DO UPDATE SET nom = excluded.nom, pseudo = excluded.pseudo, whatsapp = excluded.whatsapp, ville = excluded.ville, niveau = excluded.niveau, competences = excluded.competences, lien = excluded.lien, updated_at = excluded.updated_at`).run(user.id, nom, pseudo, whatsapp, ville, niveau, JSON.stringify(competences), lien || null, now(), now());
-    if (!profil) bienvenue({ ...user, name: nom });
+    if (!profil) { noter('inscription', user.email, `${nom} a rempli son profil`); bienvenue({ ...user, name: nom }); }
     res.json({ ok: true });
   });
 
@@ -241,6 +257,7 @@ function setupDeveloppeurs(app, { db, getUser, now, id, isOwner }) {
     if (!table) return res.status(400).json({ error: 'Élément inconnu.' });
     const efface = req.dev.proprietaire ? db.prepare(`DELETE FROM ${table} WHERE id = ?`).run(String(req.body.id)) : db.prepare(`DELETE FROM ${table} WHERE id = ? AND user_id = ?`).run(String(req.body.id), req.dev.user.id);
     if (!efface.changes) return res.status(404).json({ error: 'Introuvable.' });
+    if (req.dev.proprietaire) noter('admin', req.dev.user.email, `Suppression : ${req.body.type}`);
     res.json({ ok: true });
   });
 
@@ -253,6 +270,7 @@ function setupDeveloppeurs(app, { db, getUser, now, id, isOwner }) {
     if (lien === null) return res.status(400).json({ error: 'Ce lien n’est pas valable.' });
     if (type === 'reunion' && !quand) return res.status(400).json({ error: 'Choisissez la date et l’heure de la réunion.' });
     db.prepare('INSERT INTO dev_annonces (id, type, titre, texte, lien, quand, lieu, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').run(id(), type, titre, texte(req.body?.texte, 2000) || null, lien || null, type === 'reunion' ? quand : null, type === 'reunion' ? ligne(req.body?.lieu, 120) || null : null, now());
+    noter('admin', req.dev.user.email, `Annonce publiée : ${titre}`);
     res.status(201).json({ ok: true });
   });
 
@@ -266,6 +284,7 @@ function setupDeveloppeurs(app, { db, getUser, now, id, isOwner }) {
     const depuis = new Date(Date.now() - 12 * 60 * 60 * 1000).toISOString();
     const dejaVu = db.prepare('SELECT created_at FROM dev_entrees WHERE user_id = ? AND created_at > ? ORDER BY created_at DESC LIMIT 1').get(profil.user_id, depuis)?.created_at || null;
     db.prepare('INSERT INTO dev_entrees (user_id, created_at) VALUES (?, ?)').run(profil.user_id, now());
+    noter('entree', null, `${profil.nom} est entré à la réunion`);
     res.json({ ok: true, ...fiche, dejaVu });
   });
 
@@ -288,7 +307,42 @@ function setupDeveloppeurs(app, { db, getUser, now, id, isOwner }) {
       db.prepare("UPDATE dev_taches SET statut = 'libre', user_id = NULL, updated_at = ? WHERE user_id = ? AND statut = 'en-cours'").run(now(), cible.user_id);
       db.prepare('UPDATE developpeurs SET numero = NULL, carte_at = NULL WHERE user_id = ?').run(cible.user_id);
     })();
+    noter('admin', req.dev.user.email, `${cible.nom} : ${{ actif: 'accès réactivé', suspendu: 'accès suspendu', supprime: 'retiré du groupe' }[statut]}`);
     res.json({ ok: true });
+  });
+
+  async function essai(nom, lire, faire) {
+    try { return { nom, etat: 'ok', detail: await lire() }; }
+    catch (error) { return { nom, etat: 'erreur', detail: error.visible || 'Pas de réponse. Réessayez dans quelques minutes.', faire }; }
+  }
+  const probleme = (visible) => { throw Object.assign(new Error(visible), { visible }); };
+  const enAttente = () => db.prepare("SELECT COUNT(*) AS n FROM payments WHERE plan = ? AND status = 'pending'").get(PLAN_DEVELOPPEUR.id).n;
+  function chiffres() {
+    const groupe = compter(membresOuverts());
+    return { ...groupe, inscrits: db.prepare('SELECT COUNT(*) AS n FROM developpeurs').get().n, paiements: enAttente() };
+  }
+  const etats = () => Promise.all([
+    essai('Compte admin', () => (proprietaireId() ? 'Votre compte est reconnu, accès permanent.' : probleme('L’e-mail admin n’a pas encore de compte.')), 'Vérifiez PAIEMENT_ADMIN dans le .env de Mande-IA, puis créez le compte avec cet e-mail.'),
+    essai('Page du dashboard', async () => { const r = await fetch(PLAN_DEVELOPPEUR.retour, { signal: AbortSignal.timeout(10000) }); return r.ok ? 'La page est en ligne.' : probleme(`Le site répond avec le code ${r.status}.`); }, 'Relancez la mise à jour du site Minta Services.'),
+    essai('Base de données', () => { if (db.pragma('quick_check', { simple: true }) !== 'ok') probleme('La base a une erreur.'); const c = chiffres(); return `${pluriel(c.inscrits, 'inscription')}, ${pluriel(c.membres, 'membre')} avec accès, ${c.enLigne} en ligne.`; }, 'Ne supprimez rien. Gardez une copie du dossier data, puis demandez de l’aide.'),
+    essai('Paiements', () => { const moyens = manualInfo().moyens.map((m) => m.nom); if (!moyens.length) probleme('Aucun numéro de paiement n’est réglé.'); const n = enAttente(); return `${moyens.join(', ')}. ${n ? `${pluriel(n, 'paiement')} à vérifier.` : 'Aucun paiement à vérifier.'}`; }, 'Ajoutez vos numéros PAIEMENT_MANUEL_... dans le .env de Mande-IA, puis redémarrez.'),
+    essai('E-mails', async () => {
+      if (!mailActif()) probleme('L’envoi d’e-mails n’est pas réglé.');
+      const r = await fetch('https://api.brevo.com/v3/account', { headers: { 'api-key': process.env.BREVO_API_KEY, accept: 'application/json' }, signal: AbortSignal.timeout(10000) });
+      return r.ok ? 'Brevo accepte la clé, les e-mails de bienvenue peuvent partir.' : probleme(`Brevo refuse la clé (code ${r.status}).`);
+    }, 'Vérifiez BREVO_API_KEY et MAIL_FROM dans le .env de Mande-IA, puis redémarrez.'),
+    essai('Espace disque', () => { const d = fs.statfsSync(fs.existsSync(DOSSIER_DONNEES) ? DOSSIER_DONNEES : __dirname); const libre = (d.bavail * d.bsize) / 1e9; return libre < 2 ? probleme(`Il reste seulement ${libre.toFixed(1)} Go sur le serveur.`) : `${Math.round(libre)} Go libres sur le serveur.`; }, 'Libérez de la place sur le serveur dans aaPanel.')
+  ]);
+
+  app.get('/api/developers/diagnostic', membre, proprietaire, async (req, res, next) => {
+    try {
+      const paiements = db.prepare("SELECT p.paid_at, p.amount, u.email FROM payments p JOIN users u ON u.id = p.user_id WHERE p.plan = ? AND p.status = 'paid' AND p.paid_at IS NOT NULL ORDER BY p.paid_at DESC LIMIT 30").all(PLAN_DEVELOPPEUR.id);
+      const journal = [
+        ...db.prepare('SELECT created_at AS date, type, email, detail FROM dev_journal ORDER BY id DESC LIMIT 60').all(),
+        ...paiements.map((p) => ({ date: p.paid_at, type: 'paiement', email: p.email, detail: `Paiement confirmé, ${p.amount.toLocaleString('fr-FR').replace(/\s/g, ' ')} FCFA` }))
+      ].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 60);
+      res.json({ etats: await etats(), chiffres: chiffres(), journal });
+    } catch (error) { next(error); }
   });
 
   function envoyerA(user, { sujet, titre, lignes, bouton, note }) {
@@ -315,6 +369,8 @@ function setupDeveloppeurs(app, { db, getUser, now, id, isOwner }) {
   }
 
   return {
+    connexion,
+    etats,
     bienvenue: (userId) => bienvenue(getUser(userId)),
     annoncerAcces(user) {
       if (!user?.email || !mailActif()) return;

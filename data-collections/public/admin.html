@@ -7,29 +7,39 @@
 <title>Data-Collections : administration</title>
 <link rel="icon" href="favicon.png" type="image/png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100,400;100,500;100,700;125,800&display=swap">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
-<header class="top">
-  <a class="brand" href="/"><img src="data-collections.webp" alt="" width="52" height="52"><span><strong>Data-Collections</strong><small>Administration</small></span></a>
+<header class="haut">
+  <a class="haut-logo" href="/"><img src="logo-minta.webp" alt="Minta Services" width="722" height="120"></a>
+  <a class="haut-titre" href="/">Data-Collections</a>
+  <span class="haut-compte"><button type="button" id="sortir" hidden>Déconnexion</button></span>
 </header>
 <main class="admin">
   <div class="panel" id="entree" hidden>
-    <h1>Votre accès</h1>
+    <h1>Entrée administrateur</h1>
     <form class="profile" id="f-entree">
       <label>Code d'administration<input id="code" type="password" required autocomplete="current-password"></label>
-      <button class="btn btn-teal" type="submit">Voir les membres</button>
+      <button class="btn btn-teal" type="submit">Entrer</button>
       <p class="status" id="e-status" role="status"></p>
     </form>
   </div>
+  <section class="diag" id="diagnostic" hidden>
+    <h1>Diagnostic</h1>
+    <p class="diag-resume" id="d-resume" role="status"></p>
+    <ul class="diag-etats" id="d-etats"></ul>
+    <h2>Ce qui s'est passé</h2>
+    <ul class="diag-journal" id="d-journal"></ul>
+    <p class="diag-liens"><a href="https://ia.mintaservices.com/diagnostic">Diagnostic de Mande-IA</a><a href="https://mintaservices.com/developers/dashboard/#admin">Admin du Developer Dashboard</a></p>
+  </section>
   <div class="panel" id="tableau" hidden>
-    <div class="admin-tete"><h1>Membres</h1><button class="btn btn-ghost" type="button" id="sortir">Fermer l'accès</button></div>
+    <div class="admin-tete"><h1>Membres</h1></div>
     <p class="hint" id="total" role="status"></p>
     <label><span class="sr">Chercher</span><input id="q" type="search" placeholder="Chercher un nom, un e-mail ou une région" autocomplete="off"></label>
     <ul class="admin-liste" id="liste"></ul>
     <p class="empty" id="vide" hidden></p>
   </div>
 </main>
-<script src="admin.js?v=1" defer></script>
+<script src="admin.js?v=2" defer></script>
 </body>
 </html>
