@@ -277,9 +277,12 @@ app.get('/audio/:file', requireContributor, (req, res) => {
   res.sendFile(file);
 });
 
+const bonJeton = (token) => {
+  const recu = Buffer.from(String(token || '')); const attendu = Buffer.from(ADMIN_TOKEN);
+  return Boolean(ADMIN_TOKEN) && recu.length === attendu.length && crypto.timingSafeEqual(recu, attendu);
+};
 function requireAdmin(req, res, next) {
-  const token = String(req.get('x-admin-token') || req.query.token || '');
-  if (!ADMIN_TOKEN || token.length !== ADMIN_TOKEN.length || !crypto.timingSafeEqual(Buffer.from(token), Buffer.from(ADMIN_TOKEN))) return res.status(403).json({ error: 'Accès réservé.' });
+  if (!bonJeton(req.get('x-admin-token') || req.query.token)) return res.status(403).json({ error: 'Accès réservé.' });
   next();
 }
 const ADMIN_JOURS = 30;
@@ -297,13 +300,29 @@ function noter(detail, alerte = false) {
 }
 const appareilDe = (req) => { const ua = String(req.get('user-agent') || ''); return /iPhone|iPad/.test(ua) ? 'iPhone ou iPad' : /Android/.test(ua) ? 'téléphone Android' : /Windows/.test(ua) ? 'ordinateur Windows' : /Macintosh/.test(ua) ? 'ordinateur Mac' : /Linux/.test(ua) ? 'ordinateur Linux' : 'appareil inconnu'; };
 const adminLimit = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: true, legacyHeaders: false, skipSuccessfulRequests: true, message: { error: 'Trop d’essais. Réessayez dans 15 minutes.' } });
+const ouvrirAdmin = (res) => res.append('Set-Cookie', adminCookie(sign(`admin:${Date.now() + ADMIN_JOURS * 24 * 60 * 60 * 1000}:${adminEmpreinte()}`), ADMIN_JOURS * 24 * 60 * 60));
 app.post('/api/admin/entrer', adminLimit, (req, res) => {
   const recu = crypto.createHash('sha256').update(String(req.body?.code || '').trim()).digest();
   const attendu = crypto.createHash('sha256').update(ADMIN_TOKEN).digest();
   if (!ADMIN_TOKEN || !crypto.timingSafeEqual(recu, attendu)) { noter(`Code admin refusé, ${appareilDe(req)}`, true); return res.status(403).json({ error: 'Code incorrect.' }); }
   noter(`Entrée admin, ${appareilDe(req)}`);
-  res.append('Set-Cookie', adminCookie(sign(`admin:${Date.now() + ADMIN_JOURS * 24 * 60 * 60 * 1000}:${adminEmpreinte()}`), ADMIN_JOURS * 24 * 60 * 60));
+  ouvrirAdmin(res);
   res.json({ ok: true });
+});
+const billetsUtilises = new Map();
+app.get('/admin/entrer', adminLimit, (req, res) => {
+  res.set({ 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' });
+  const billet = String(req.query.billet || '');
+  const fin = Number(billet.split('.')[0]);
+  const recu = Buffer.from(String(req.query.sceau || ''));
+  const attendu = Buffer.from(crypto.createHmac('sha256', ADMIN_TOKEN).update(`entree:${billet}`).digest('base64url'));
+  for (const [b, f] of billetsUtilises) if (f < Date.now()) billetsUtilises.delete(b);
+  const bon = ADMIN_TOKEN && fin > Date.now() && fin < Date.now() + 2 * 60 * 1000 && !billetsUtilises.has(billet) && recu.length === attendu.length && crypto.timingSafeEqual(recu, attendu);
+  if (!bon) return res.redirect('/admin');
+  billetsUtilises.set(billet, fin);
+  noter(`Entrée admin par le tableau de bord, ${appareilDe(req)}`);
+  ouvrirAdmin(res);
+  res.redirect('/admin');
 });
 app.post('/api/admin/sortir', (req, res) => { res.append('Set-Cookie', adminCookie('', 0)); res.json({ ok: true }); });
 app.get('/api/admin/membres', (req, res) => {
@@ -325,7 +344,7 @@ function espaceDisque() {
 }
 app.get('/api/admin/diagnostic', async (req, res) => {
   res.set('Cache-Control', 'no-store');
-  if (!estAdmin(req)) return res.status(403).json({ error: 'Accès réservé.' });
+  if (!estAdmin(req) && !bonJeton(req.get('x-admin-token'))) return res.status(403).json({ error: 'Accès réservé.' });
   const saine = db.pragma('quick_check', { simple: true }) === 'ok';
   const t = db.prepare("SELECT COUNT(*) AS total, COALESCE(SUM(status = 'validee'), 0) AS validees, COALESCE(SUM(status = 'en_attente'), 0) AS attente FROM items").get();
   const sons = db.prepare('SELECT audio_file FROM items WHERE audio_file IS NOT NULL').all().filter((i) => !fs.existsSync(path.join(AUDIO_DIR, path.basename(i.audio_file)))).length;

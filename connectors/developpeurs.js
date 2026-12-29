@@ -371,6 +371,7 @@ function setupDeveloppeurs(app, { db, getUser, now, id, isOwner }) {
   return {
     connexion,
     etats,
+    chiffres,
     bienvenue: (userId) => bienvenue(getUser(userId)),
     annoncerAcces(user) {
       if (!user?.email || !mailActif()) return;
