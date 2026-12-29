@@ -505,7 +505,7 @@ async function apresConnexion(message) {
   loadSites().catch(() => {});
   setStatus(message, { timeout: 4000 });
 }
-const SUITE = { agentconnector: '/agentconnector', diagnostic: '/diagnostic', stats: '/admin/stats' }[new URLSearchParams(location.search).get('suite')];
+const SUITE = { agentconnector: '/agentconnector', diagnostic: '/diagnostic', tableau: '/tableau', stats: '/admin/stats' }[new URLSearchParams(location.search).get('suite')];
 async function submitAuth() {
   const vue = $('#auth-form').dataset.vue || 'connexion';
   const email = $('#email').value.trim();

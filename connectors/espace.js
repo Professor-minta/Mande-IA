@@ -6,6 +6,7 @@ const GRAPH = process.env.META_GRAPH_BASE_URL || 'https://graph.facebook.com';
 const VERSION = process.env.META_GRAPH_API_VERSION || 'v26.0';
 const DATA = process.env.DATA_URL || 'https://data.mintaservices.com';
 const LIENS = [
+  ['/tableau', 'Tableau de bord : toutes vos plateformes'],
   ['/agentconnector', 'Votre interface personnelle'],
   ['/scene', 'Mode scène des clients Pro'],
   ['/diagnostic', 'État de toutes les connexions'],
@@ -131,6 +132,7 @@ ${seul ? '<p><a class="bouton" href="/diagnostic">Voir toutes les connexions</a>
       res.type('html').send(rendre(cartes, req.get('host'), Boolean(choix)));
     } catch (error) { next(error); }
   });
+  return { essai, verifier: (nom) => RESEAUX[nom]() };
 }
 
 module.exports = { setupEspace };

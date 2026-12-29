@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b1f4d">
+<title>Tableau de bord Minta Services</title>
+<link rel="icon" href="/icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap">
+<style>
+:root { --marine:#0b1f4d; --encre:#0f2557; --bleu:#2563eb; --cyan:#22d3e6; --orange:#f28c28; --vert:#15803d; --rouge:#b91c1c; --doux:#52607a; --ligne:#dfe5ef; --fond:#f4f6fa; }
+* { box-sizing:border-box; min-width:0; }
+[hidden] { display:none !important; }
+html { scroll-behavior:smooth; scroll-padding-top:70px; }
+body { margin:0; background:var(--fond); color:var(--encre); font:400 16px/1.5 Archivo, system-ui, -apple-system, "Segoe UI", sans-serif; overflow-x:clip; }
+h1, h2, h3, p, ul, ol { margin:0; } ul, ol { padding:0; list-style:none; }
+h1, h2 { font-stretch:125%; font-weight:800; letter-spacing:-.02em; line-height:1.15; text-wrap:balance; }
+h1 { font-size:clamp(1.6rem, 4.2vw, 2.5rem); } h2 { font-size:1.35rem; } h3 { font-size:1rem; font-weight:700; }
+a { color:var(--bleu); }
+:focus-visible { outline:3px solid var(--orange); outline-offset:2px; border-radius:6px; }
+.haut { background:var(--marine); color:#fff; display:flex; align-items:center; gap:14px; min-height:62px; padding:10px clamp(14px, 3vw, 28px); }
+.haut img { width:clamp(130px, 34vw, 190px); height:auto; display:block; }
+.haut span { font-weight:700; padding-left:14px; border-left:1px solid rgba(255,255,255,.28); }
+.haut button { margin-left:auto; background:var(--cyan); color:#04121c; }
+button, .btn { font-family:inherit; font-size:15px; font-weight:700; line-height:1.2; min-height:44px; padding:10px 16px; border:0; border-radius:10px; cursor:pointer; background:#e8edf8; color:var(--encre); text-decoration:none; display:inline-flex; align-items:center; justify-content:center; }
+button:disabled { opacity:.55; cursor:default; }
+.menu { background:var(--marine); display:flex; gap:4px; overflow-x:auto; padding:0 10px 10px; position:sticky; top:0; z-index:5; }
+.menu a { color:#d5def0; text-decoration:none; font-weight:500; padding:10px 13px; border-radius:9px; white-space:nowrap; flex:none; }
+.menu a:hover { background:rgba(255,255,255,.1); }
+main { padding:clamp(18px, 3vw, 36px) clamp(14px, 3vw, 36px) 60px; display:grid; gap:34px; max-width:1180px; }
+@media (min-width:960px) { .cadre { display:grid; grid-template-columns:220px 1fr; min-height:calc(100vh - 62px); } html { scroll-padding-top:20px; } .menu { padding:0 14px; display:block; overflow:visible; position:static; } .menu nav { position:sticky; top:0; padding:18px 0; display:grid; gap:4px; } }
+@media (max-width:959px) { .menu nav { display:flex; gap:4px; } }
+@media (max-width:480px) { .haut span { display:none; } }
+.doux { color:var(--doux); } .petit { font-size:14px; }
+.titre { display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; margin-bottom:14px; }
+.panneau { background:#fff; border:1px solid var(--ligne); border-radius:14px; }
+#pannes { display:grid; gap:10px; margin-top:16px; }
+#pannes li { background:#fff; border:1px solid #f1b9b9; border-radius:14px; padding:16px; }
+#pannes li.absent { border-color:var(--ligne); }
+#pannes h3 { color:var(--rouge); } #pannes .absent h3 { color:var(--encre); }
+.faire { margin-top:8px; font-weight:600; }
+.commande { display:grid; gap:8px; margin-top:10px; }
+.commande code { display:block; background:var(--marine); color:#e6f9fc; padding:12px; border-radius:10px; font:13px/1.5 ui-monospace, Consolas, monospace; overflow-wrap:anywhere; }
+.commande button { justify-self:start; }
+.chiffres { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:1px; overflow:hidden; }
+.chiffres > * { box-shadow:0 0 0 1px var(--ligne); padding:14px 16px; color:inherit; text-decoration:none; }
+.chiffres strong { display:block; font-size:1.9rem; font-stretch:125%; font-weight:800; line-height:1.1; font-variant-numeric:tabular-nums; }
+.chiffres a.agir { background:#fff5e9; } .chiffres a.agir strong { color:#a34f05; }
+.plateformes { display:grid; gap:16px; grid-template-columns:repeat(auto-fit, minmax(min(100%, 380px), 1fr)); align-items:start; }
+.plateforme { padding:18px; scroll-margin-top:70px; }
+.plateforme header { display:flex; gap:10px; align-items:center; margin-bottom:6px; }
+.pastille { margin-left:auto; font-size:13px; font-weight:700; padding:4px 10px; border-radius:99px; background:#eef1f7; color:var(--doux); white-space:nowrap; }
+.pastille.ok { background:#e5f5ea; color:var(--vert); } .pastille.erreur { background:#fdecec; color:var(--rouge); }
+.etats li { padding:10px 0 10px 22px; border-top:1px solid var(--ligne); position:relative; overflow-wrap:anywhere; }
+.etats li:first-child { border-top:0; }
+.etats li::before { content:""; position:absolute; left:2px; top:17px; width:10px; height:10px; border-radius:50%; background:#9aa6ba; }
+.etats .ok::before { background:var(--vert); } .etats .erreur::before { background:var(--rouge); border-radius:2px; }
+.etats p { color:var(--doux); font-size:14.5px; }
+.boutons { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+.boutons .btn:first-child { background:var(--marine); color:#fff; }
+input { font:inherit; min-height:46px; width:100%; max-width:380px; padding:10px 14px; border:1px solid #b9c4d8; border-radius:10px; background:#fff; color:inherit; }
+#comptes li { display:grid; grid-template-columns:1fr auto; gap:2px 14px; padding:12px 16px; border-top:1px solid var(--ligne); }
+#comptes li:first-child { border-top:0; } #comptes strong { overflow-wrap:anywhere; font-weight:600; }
+#comptes time { grid-column:1 / -1; } #comptes .pro { color:#a34f05; font-weight:700; }
+#tous { margin-top:12px; }
+#signalements li { padding:14px 16px; border-top:1px solid var(--ligne); overflow-wrap:anywhere; } #signalements li:first-child { border-top:0; }
+.liens { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap:1px; overflow:hidden; }
+.liens a { box-shadow:0 0 0 1px var(--ligne); padding:14px 16px; text-decoration:none; color:var(--encre); font-weight:700; overflow-wrap:anywhere; }
+.liens a:hover, .chiffres a:hover { background:#eef6ff; }
+.liens small { display:block; font-weight:400; color:var(--bleu); }
+@media (prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } }
+</style>
+</head>
+<body>
+<header class="haut"><img src="/icons/logo-minta.webp" alt="Minta Services" width="190" height="48"><span>Tableau de bord</span><button id="actualiser" type="button">Actualiser</button></header>
+<div class="cadre">
+<div class="menu"><nav aria-label="Sections"><a href="#etat">À corriger</a><a href="#chiffres">Chiffres</a><a href="#plateformes">Plateformes</a><a href="#utilisateurs">Utilisateurs</a><a href="#liens">Tous les liens</a></nav></div>
+<main>
+<section id="etat"><h1 id="verdict" aria-live="polite">Vérification en cours</h1><p class="doux" id="heure">Chaque plateforme répond à son tour.</p><ul id="pannes"></ul></section>
+<section id="chiffres"><div class="titre"><h2>Chiffres</h2></div><div class="panneau chiffres" id="nombres"><div class="doux">Chargement</div></div></section>
+<section id="plateformes"><div class="titre"><h2>Plateformes</h2></div><div class="plateformes" id="cartes"></div></section>
+<section id="utilisateurs"><div class="titre"><h2>Comptes Mande-IA</h2><span class="doux" id="n-comptes"></span></div><input id="recherche" type="search" placeholder="Chercher un e-mail" aria-label="Chercher un e-mail"><ul class="panneau" id="comptes" style="margin-top:12px"></ul><button id="tous" type="button" hidden>Afficher plus de comptes</button>
+<div id="bloc-signalements" hidden style="margin-top:28px"><div class="titre"><h2>Réponses signalées par les utilisateurs</h2></div><ul class="panneau" id="signalements"></ul></div></section>
+<section id="liens"><div class="titre"><h2>Tous les liens</h2></div><div class="panneau liens" id="tous-liens"></div></section>
+</main>
+</div>
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const el = (tag, props = {}, ...enfants) => { const n = Object.assign(document.createElement(tag), props); n.append(...enfants.filter(Boolean)); return n; };
+  const date = (iso) => new Date(iso).toLocaleString('fr-FR', { timeZone: 'Africa/Bamako', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  const DATA_ADMIN = '/tableau/data';
+  const DEV = 'https://mintaservices.com/developers/dashboard/';
+  const PLATEFORMES = [
+    { id: 'mandeia', nom: 'Mande-IA', liens: [['Utilisateurs et statistiques', '/admin/stats'], ['Paiements', '/admin/paiements'], ['Commandes et inscrits', '/admin/commandes'], ['Ouvrir Mande-IA', '/']] },
+    { id: 'developpeurs', nom: 'Developer Dashboard', liens: [['Entrer dans l’admin', `${DEV}#admin`], ['Ouvrir la page', DEV]] },
+    { id: 'data', nom: 'Data-Collections', liens: [['Entrer dans l’admin', DATA_ADMIN], ['Ouvrir la page', 'https://data.mintaservices.com/']] },
+    { id: 'sites', nom: 'Sites web', liens: [['Minta Services', 'https://mintaservices.com/'], ['Minta Academy', 'https://mintaservices.com/academy/'], ['Studio', 'https://studio.mintaservices.com/']] },
+    { id: 'meta', nom: 'Facebook, Messenger, Instagram', liens: [['Diagnostic détaillé', '/diagnostic/meta'], ['Meta Business', 'https://business.facebook.com/']] },
+    { id: 'whatsapp', nom: 'WhatsApp', liens: [['Diagnostic détaillé', '/diagnostic/whatsapp']] },
+    { id: 'tiktok', nom: 'TikTok', liens: [['Diagnostic détaillé', '/diagnostic/tiktok']] },
+    { id: 'google', nom: 'Gmail et Google Drive', liens: [['Gmail', '/diagnostic/gmail'], ['Google Drive', '/diagnostic/drive']] }
+  ];
+  const AUTRES = [['Votre interface personnelle', '/agentconnector'], ['Prospects et démos clients', '/admin/prospects'], ['Diagnostic de toutes les connexions', '/diagnostic']];
+  const PAS = 20;
+  let resultats = {}, comptes = [], affiches = PAS, tour = 0;
+
+  async function api(url) {
+    const r = await fetch(url);
+    if (r.status === 404) { location.href = '/?connexion&suite=tableau'; throw new Error('Connectez-vous.'); }
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.error || 'Mande-IA ne répond pas. Actualisez dans un instant.');
+    return d;
+  }
+  function commande(texte) {
+    const bouton = el('button', { type: 'button', textContent: 'Copier la commande' });
+    const code = el('code', { textContent: texte });
+    bouton.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(texte); bouton.textContent = 'Commande copiée'; } catch { getSelection().selectAllChildren(code); bouton.textContent = 'Texte sélectionné, copiez-le'; }
+      setTimeout(() => { bouton.textContent = 'Copier la commande'; }, 3000);
+    });
+    return el('div', { className: 'commande' }, code, bouton);
+  }
+  function verdict() {
+    const recus = PLATEFORMES.filter((p) => resultats[p.id]);
+    const tous = recus.flatMap((p) => resultats[p.id].map((e) => ({ ...e, plateforme: p.nom })));
+    const pannes = tous.filter((e) => e.etat === 'erreur'), absents = tous.filter((e) => e.etat === 'absent');
+    const reste = PLATEFORMES.length - recus.length;
+    const n = pannes.length;
+    $('#verdict').textContent = n ? `${n} problème${n > 1 ? 's' : ''} à corriger` : reste ? 'Vérification en cours' : absents.length ? 'Aucune panne' : 'Tout fonctionne';
+    $('#heure').textContent = reste ? `Encore ${reste} plateforme${reste > 1 ? 's' : ''} à vérifier.` : `${tous.length} points vérifiés le ${date(new Date())}, heure du Mali.${absents.length ? ` ${absents.length} pas encore relié${absents.length > 1 ? 's' : ''}.` : ''}`;
+    $('#pannes').replaceChildren(...[...pannes, ...absents].map((e) => el('li', { className: e.etat },
+      el('h3', { textContent: e.plateforme === e.nom ? e.nom : `${e.plateforme} : ${e.nom}` }), el('p', { textContent: e.detail }),
+      e.faire && el('p', { className: 'faire', textContent: e.faire }), e.commande && commande(e.commande),
+      e.lien && el('div', { className: 'boutons' }, el('a', { className: 'btn', href: e.lien, textContent: 'Relier' })))));
+  }
+  function carte(p) {
+    const etats = resultats[p.id], n = etats ? etats.filter((e) => e.etat === 'erreur').length : 0;
+    const absents = etats ? etats.filter((e) => e.etat === 'absent').length : 0;
+    const pastille = !etats ? ['Vérification', ''] : n ? [`${n} problème${n > 1 ? 's' : ''}`, 'erreur'] : absents ? ['À relier', ''] : ['Fonctionne', 'ok'];
+    const noeud = el('article', { className: 'panneau plateforme', id: `p-${p.id}` },
+      el('header', {}, el('h3', { textContent: p.nom }), el('span', { className: `pastille ${pastille[1]}`, textContent: pastille[0] })),
+      el('ul', { className: 'etats' }, ...(etats || []).map((e) => el('li', { className: e.etat }, el('h3', { textContent: e.nom }), el('p', { textContent: e.detail })))),
+      el('div', { className: 'boutons' }, ...p.liens.map(([nom, href]) => el('a', { className: 'btn', href, textContent: nom }))));
+    const ancien = document.getElementById(noeud.id);
+    if (ancien) ancien.replaceWith(noeud); else $('#cartes').append(noeud);
+  }
+  function lister() {
+    const q = $('#recherche').value.trim().toLowerCase();
+    const liste = comptes.filter((c) => c.email.toLowerCase().includes(q));
+    $('#comptes').replaceChildren(...(liste.length ? liste.slice(0, affiches).map((c) => el('li', {}, el('strong', { textContent: c.email }), el('span', { className: c.plan === 'pro' ? 'pro' : 'doux', textContent: c.plan === 'pro' ? 'Pro' : 'Gratuit' }), el('time', { className: 'doux petit', textContent: `Inscription : ${date(c.date)}` }))) : [el('li', { textContent: q ? 'Aucun compte ne correspond.' : 'Aucun compte pour le moment.' })]));
+    $('#tous').hidden = liste.length <= affiches;
+  }
+  async function chiffres() {
+    try {
+      const d = await api('/api/tableau'), c = d.chiffres, a = d.attente;
+      const cases = [
+        [c.comptes, 'comptes Mande-IA', '#utilisateurs'], [c.nouveaux7, 'nouveaux en 7 jours', '#utilisateurs'], [c.pro, 'comptes Pro', '/admin/stats'],
+        [c.questionsAujourdhui, 'questions aujourd’hui', '/admin/stats'], [c.whatsapp30, 'personnes sur WhatsApp en 30 jours', '/admin/stats'], [c.visiteurs30, 'visiteurs sans compte en 30 jours', '/admin/stats'],
+        [c.developpeurs, `développeurs inscrits, ${c.developpeursEnLigne} en ligne`, `${DEV}#admin`],
+        [a.paiements, 'paiements à valider', '/admin/paiements', true], [a.demandes, 'nouvelles demandes', '/admin/commandes', true], [a.commandes, 'commandes en attente', '/admin/commandes', true]
+      ];
+      $('#nombres').replaceChildren(...cases.map(([n, nom, href, agir]) => el('a', { href, className: agir && n ? 'agir' : '' }, el('strong', { textContent: Number(n || 0).toLocaleString('fr-FR') }), nom)));
+      comptes = d.comptes; $('#n-comptes').textContent = c.comptes > comptes.length ? `les ${comptes.length} derniers sur ${c.comptes}` : `${c.comptes} au total`;
+      lister();
+      $('#bloc-signalements').hidden = !d.signalements.length;
+      $('#signalements').replaceChildren(...d.signalements.map((s) => el('li', {}, el('p', { textContent: s.raison || 'Sans explication' }), el('p', { className: 'doux petit', textContent: s.reponse.length > 220 ? `${s.reponse.slice(0, 220)}…` : s.reponse }), el('p', { className: 'doux petit', textContent: `${s.email || 'Visiteur'}, ${date(s.date)}` }))));
+    } catch (e) { $('#nombres').replaceChildren(el('div', { textContent: e.message })); }
+  }
+  async function tout() {
+    const ce = ++tour;
+    resultats = {}; $('#actualiser').disabled = true;
+    PLATEFORMES.forEach(carte); verdict();
+    await Promise.all([chiffres(), ...PLATEFORMES.map(async (p) => {
+      let etats;
+      try { ({ etats } = await api(`/api/tableau/etats/${p.id}`)); } catch (e) { etats = [{ nom: 'Vérification', etat: 'erreur', detail: e.message, faire: 'Touchez Actualiser.' }]; }
+      if (ce !== tour) return;
+      resultats[p.id] = etats; carte(p); verdict();
+    })]);
+    $('#actualiser').disabled = false;
+  }
+  $('#actualiser').addEventListener('click', tout);
+  $('#recherche').addEventListener('input', () => { affiches = PAS; lister(); });
+  $('#tous').addEventListener('click', () => { affiches += PAS; lister(); });
+  $('#tous-liens').append(...[...PLATEFORMES.flatMap((p) => p.liens.map(([nom, href]) => [`${p.nom} : ${nom}`, href])), ...AUTRES].map(([nom, href]) => el('a', { href }, nom, el('small', { textContent: href === DATA_ADMIN ? 'data.mintaservices.com/admin' : href.startsWith('/') ? location.host + href : href.replace('https://', '') }))));
+  tout();
+})();
+</script>
+</body>
+</html>
