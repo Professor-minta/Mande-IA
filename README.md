@@ -180,6 +180,16 @@ Adresse à part pour les maquettes (`DEMOS_URL=https://demo.mintaservices.com`) 
 
 Domaine propre d'un client (`hotel-djoliba.com`) : créez le site dans aaPanel avec le domaine et `www`, mettez un reverse proxy vers `http://127.0.0.1:3001` en gardant l'en-tête `Host`, activez Let's Encrypt, puis seulement « Devient client » avec ce domaine. L'ancienne adresse `.mintaservices.com` redirige alors vers le domaine.
 
+## Developer Dashboard
+
+`mintaservices.com/developers/dashboard` (page dans le dépôt Minta-services) utilise les routes `/api/developers/*` de ce serveur (`connectors/developpeurs.js`). Le parcours : compte (e-mail et téléphone), profil, puis 4 500 FCFA une seule fois. Sans paiement confirmé, le serveur refuse toutes les données de l'espace.
+
+- **Compte admin** : l'e-mail de `PAIEMENT_ADMIN` entre sans payer, publie les annonces, gère les projets, scanne les cartes et supprime un membre. Un paiement manuel se valide sur `/admin/paiements`.
+- **Carte** : 7 chiffres et un QR code `MSD-1234567`, sans téléphone ni e-mail.
+- **Membres** : chacun voit les autres et qui est en ligne (activité depuis moins de 5 minutes). Le téléphone et l'e-mail ne sont envoyés qu'à l'admin.
+- **E-mails** : bienvenue à la création du compte, puis accès ouvert après le paiement, par Brevo.
+- `DEVELOPPEURS_URL` change l'adresse de retour après paiement (facultatif).
+
 ## Mande-IA Pro et paiement
 
 | Formule | Prix | Durée | Appels en direct |

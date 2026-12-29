@@ -34,7 +34,7 @@
 </head>
 <body>
 <main>
-  <h1>Paiements Mande-IA Pro</h1>
+  <h1>Paiements : Mande-IA Pro et accès développeur</h1>
   <p class="doux" id="resume">Chargement…</p>
   <p id="message" role="status"></p>
 
@@ -47,7 +47,7 @@
     <input name="email" type="email" placeholder="E-mail du compte Mande-IA" required autocomplete="off">
     <select name="plan" id="plans"></select>
     <input name="note" placeholder="Opérateur + ID de transaction" maxlength="120">
-    <button class="ok" type="submit">Activer Pro</button>
+    <button class="ok" type="submit">Activer</button>
   </form>
 
   <h2>Derniers paiements traités</h2>
@@ -59,6 +59,7 @@ const date = (iso) => iso ? new Date(iso).toLocaleString('fr-FR', { day: 'numeri
 const el = (tag, props = {}, ...children) => { const node = Object.assign(document.createElement(tag), props); node.append(...children); return node; };
 const message = (text, ok = true) => { const m = document.getElementById('message'); m.textContent = text; m.style.color = ok ? 'var(--vert)' : 'var(--rouge)'; };
 let plans = {};
+const effet = (r) => r.plan === 'developpeur' ? `${r.email} peut entrer dans le Developer Dashboard` : `${r.email} est Pro jusqu’au ${date(r.proUntil)}`;
 
 async function post(url, body) {
   const res = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify(body) });
@@ -77,11 +78,11 @@ function card(p, pending) {
   valider.onclick = async () => {
     if (!confirm(`Avez-vous bien reçu ${fcfa(p.amount)} pour ${p.reference} ?`)) return;
     valider.disabled = true;
-    try { const r = await post('/api/admin/paiements/valider', { reference: p.reference, note: note.value }); message(`${p.reference} validé : ${r.email} est Pro jusqu’au ${date(r.proUntil)}.`); load(); }
+    try { const r = await post('/api/admin/paiements/valider', { reference: p.reference, note: note.value }); message(`${p.reference} validé : ${effet(r)}.`); load(); }
     catch (e) { message(e.message, false); valider.disabled = false; }
   };
   refuser.onclick = async () => {
-    if (!confirm(`Refuser ${p.reference} ? Pro ne sera pas activé.`)) return;
+    if (!confirm(`Refuser ${p.reference} ? L’accès ne sera pas ouvert.`)) return;
     try { await post('/api/admin/paiements/refuser', { reference: p.reference, note: note.value }); message(`${p.reference} refusé.`); load(); }
     catch (e) { message(e.message, false); }
   };
@@ -108,7 +109,7 @@ document.getElementById('activer').onsubmit = async (event) => {
   const form = new FormData(event.target);
   const body = Object.fromEntries(form);
   if (!confirm(`Activer ${plans[body.plan]?.label} pour ${body.email} ?`)) return;
-  try { const r = await post('/api/admin/paiements/activer', body); message(`${r.reference} : ${r.email} est Pro jusqu’au ${date(r.proUntil)}.`); event.target.reset(); load(); }
+  try { const r = await post('/api/admin/paiements/activer', body); message(`${r.reference} : ${effet(r)}.`); event.target.reset(); load(); }
   catch (e) { message(e.message, false); }
 };
 load();
