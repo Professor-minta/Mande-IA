@@ -12,6 +12,8 @@ const PRO_DAILY_QUESTIONS = 100;
 const PUBLIC_URL = (process.env.PUBLIC_URL || 'https://ia.mintaservices.com').replace(/\/+$/, '');
 const PAYDUNYA_BASE = process.env.PAYDUNYA_MODE === 'test' ? 'https://app.paydunya.com/sandbox-api/v1' : 'https://app.paydunya.com/api/v1';
 const CINETPAY_BASE = 'https://api-checkout.cinetpay.com/v2';
+const WAVE_BASE = 'https://api.wave.com/v1';
+const HUB2_BASE = 'https://api.hub2.io';
 const MANUEL_MOYENS = [
   { id: 'orange', nom: 'Orange Money', env: 'PAIEMENT_MANUEL_ORANGE' },
   { id: 'moov', nom: 'Moov Money', env: 'PAIEMENT_MANUEL_MOOV' },
@@ -27,6 +29,8 @@ function migrate(db) {
   db.exec(`CREATE TABLE IF NOT EXISTS payments (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, plan TEXT NOT NULL, amount INTEGER NOT NULL, provider TEXT NOT NULL, reference TEXT UNIQUE, status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending', 'paid', 'failed')), created_at TEXT NOT NULL, paid_at TEXT); CREATE INDEX IF NOT EXISTS payments_user ON payments(user_id);`);
   const paymentColumns = db.prepare('PRAGMA table_info(payments)').all().map((c) => c.name);
   if (!paymentColumns.includes('note')) db.exec('ALTER TABLE payments ADD COLUMN note TEXT');
+  if (!paymentColumns.includes('provider_id')) db.exec('ALTER TABLE payments ADD COLUMN provider_id TEXT');
+  db.exec('CREATE INDEX IF NOT EXISTS payments_provider_id ON payments(provider_id)');
 }
 
 function isPro(user) {
@@ -66,6 +70,8 @@ function provider() {
   if (name === 'manuel' && manualInfo().moyens.length) return 'manuel';
   if (name === 'paydunya' && process.env.PAYDUNYA_MASTER_KEY && process.env.PAYDUNYA_PRIVATE_KEY && process.env.PAYDUNYA_TOKEN) return 'paydunya';
   if (name === 'cinetpay' && process.env.CINETPAY_API_KEY && process.env.CINETPAY_SITE_ID) return 'cinetpay';
+  if (name === 'wave' && process.env.WAVE_API_KEY) return 'wave';
+  if (name === 'hub2' && process.env.HUB2_API_KEY && process.env.HUB2_MERCHANT_ID) return 'hub2';
   return '';
 }
 
@@ -83,6 +89,16 @@ const paydunyaHeaders = () => ({
   'PAYDUNYA-PRIVATE-KEY': process.env.PAYDUNYA_PRIVATE_KEY,
   'PAYDUNYA-TOKEN': process.env.PAYDUNYA_TOKEN
 });
+
+const waveHeaders = () => ({ 'content-type': 'application/json', Authorization: `Bearer ${process.env.WAVE_API_KEY}` });
+const hub2Headers = () => ({
+  'content-type': 'application/json',
+  ApiKey: process.env.HUB2_API_KEY,
+  MerchantId: process.env.HUB2_MERCHANT_ID,
+  Environment: process.env.HUB2_ENVIRONMENT === 'live' ? 'live' : 'sandbox'
+});
+const hub2Providers = () => String(process.env.HUB2_PROVIDERS || 'orange,moov').split(',').map((p) => p.trim().toLowerCase()).filter(Boolean);
+const isReference = (value) => /^MIA[0-9A-F]{18}$/.test(String(value || ''));
 
 const PROVIDERS = {
   paydunya: {
@@ -147,6 +163,76 @@ const PROVIDERS = {
       return body.cpm_trans_id || body.transaction_id || req.query.transaction_id || '';
     }
   },
+  wave: {
+    // Wave Checkout : https://docs.wave.com/checkout. Notre référence MIA… part en client_reference, l'id cos-… est gardé en provider_id.
+    async create(payment, plan) {
+      const res = await call(`${WAVE_BASE}/checkout/sessions`, {
+        method: 'POST',
+        headers: waveHeaders(),
+        body: JSON.stringify({
+          amount: String(plan.price),
+          currency: 'XOF',
+          client_reference: payment.reference,
+          success_url: `${PUBLIC_URL}/paiement/retour?ref=${payment.reference}`,
+          error_url: `${PUBLIC_URL}/?paiement=annule`
+        })
+      });
+      if (!res.ok || !res.data?.wave_launch_url || !res.data?.id) throw new Error(`Wave ${res.status} ${res.data?.code || ''} ${res.data?.message || ''}`.trim());
+      return { url: res.data.wave_launch_url, reference: payment.reference, providerId: res.data.id };
+    },
+    async check(reference, payment) {
+      if (!payment?.provider_id) return { status: 'pending' };
+      const res = await call(`${WAVE_BASE}/checkout/sessions/${encodeURIComponent(payment.provider_id)}`, { headers: waveHeaders() });
+      if (!res.ok) return { status: 'pending' };
+      const d = res.data || {};
+      if (d.payment_status === 'succeeded') return { status: 'paid', amount: Number(d.amount) };
+      return { status: d.checkout_status === 'expired' ? 'failed' : 'pending' };
+    },
+    reference(req) {
+      const body = req.body || {};
+      if (String(body.type || '').startsWith('checkout.session')) return body.data?.client_reference || '';
+      return isReference(req.query.ref) ? req.query.ref : '';
+    }
+  },
+  hub2: {
+    // Hub2 Payment Links : https://docs.hub2.io (Orange Money, Moov…). Notre référence MIA… part en purchaseReference, l'id pl_… est gardé en provider_id.
+    async create(payment, plan, user) {
+      const res = await call(`${HUB2_BASE}/payment-links`, {
+        method: 'POST',
+        headers: hub2Headers(),
+        body: JSON.stringify({
+          purchaseReference: payment.reference,
+          description: `${plan.label} : ${plan.days} jours de Mande-IA Pro`,
+          amount: plan.price,
+          currency: 'XOF',
+          country: String(process.env.HUB2_COUNTRY || 'ML').toUpperCase(),
+          type: 'single_use',
+          expirationDate: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+          paymentMethods: ['mobile_money'],
+          providers: hub2Providers(),
+          successUrl: `${PUBLIC_URL}/paiement/retour?ref=${payment.reference}`,
+          failureUrl: `${PUBLIC_URL}/?paiement=annule`
+        })
+      });
+      if (!res.ok || !res.data?.url || !res.data?.id) throw new Error(`Hub2 ${res.status} ${res.data?.code || ''} ${res.data?.message || ''}`.trim());
+      return { url: res.data.url, reference: payment.reference, providerId: res.data.id };
+    },
+    async check(reference, payment) {
+      if (!payment?.provider_id) return { status: 'pending' };
+      const res = await call(`${HUB2_BASE}/payment-links/${encodeURIComponent(payment.provider_id)}`, { headers: hub2Headers() });
+      if (!res.ok) return { status: 'pending' };
+      const d = res.data || {};
+      const ok = (d.paymentAttempts || []).find((a) => a.status === 'successful');
+      if (ok) return { status: 'paid', amount: Number(ok.amount) };
+      return { status: d.status === 'expired' || d.status === 'closed' ? 'failed' : 'pending' };
+    },
+    reference(req) {
+      const body = req.body || {};
+      const data = body.data || {};
+      const candidates = [data.purchaseReference, data.paymentLink?.purchaseReference, data.payment_link?.purchaseReference, data.paymentLinkId, data.id, req.query.ref];
+      return candidates.find((v) => isReference(v) || /^pl_/.test(String(v || ''))) || '';
+    }
+  },
   manuel: {
     async check() { return { status: 'pending' }; },
     reference() { return ''; }
@@ -156,7 +242,7 @@ const PROVIDERS = {
 function setupPayments(app, { db, getUser, now, id }) {
   migrate(db);
   const active = provider();
-  console.log(active ? `Paiement : ${active}${active === 'paydunya' && process.env.PAYDUNYA_MODE === 'test' ? ' (mode test)' : ''}${active === 'manuel' ? ` (${manualInfo().moyens.map((m) => m.nom).join(', ')} ; validation sur /admin/paiements)` : ''}.` : 'Paiement : désactivé (PAIEMENT_PROVIDER vide ou clés manquantes). « Passer à Pro » ouvre WhatsApp.');
+  console.log(active ? `Paiement : ${active}${active === 'paydunya' && process.env.PAYDUNYA_MODE === 'test' ? ' (mode test)' : ''}${active === 'hub2' ? ` (${hub2Headers().Environment})` : ''}${active === 'manuel' ? ` (${manualInfo().moyens.map((m) => m.nom).join(', ')} ; validation sur /admin/paiements)` : ''}.` : 'Paiement : désactivé (PAIEMENT_PROVIDER vide ou clés manquantes). « Passer à Pro » ouvre WhatsApp.');
 
   const activate = makeActivator(db, now);
   const ownerEmail = () => String(process.env.PAIEMENT_ADMIN || process.env.STATS_PROPRIETAIRE || process.env.GMAIL_PROPRIETAIRE || process.env.DRIVE_PROPRIETAIRE || process.env.META_PROPRIETAIRE || '').trim().toLowerCase();
@@ -168,11 +254,11 @@ function setupPayments(app, { db, getUser, now, id }) {
   const adminLimit = rateLimit({ windowMs: 60 * 1000, limit: 60, standardHeaders: true, legacyHeaders: false });
 
   async function confirm(reference) {
-    const payment = reference ? db.prepare('SELECT * FROM payments WHERE reference = ?').get(String(reference)) : null;
+    const payment = reference ? db.prepare('SELECT * FROM payments WHERE reference = ? OR provider_id = ?').get(String(reference), String(reference)) : null;
     if (!payment) return null;
     if (payment.status !== 'pending') return payment.status;
     const plan = PLANS[payment.plan];
-    const result = await PROVIDERS[payment.provider].check(payment.reference);
+    const result = await PROVIDERS[payment.provider].check(payment.reference, payment);
     if (result.status === 'paid') {
       if (result.amount !== payment.amount) { console.error(`Paiement ${payment.id} : montant reçu ${result.amount} au lieu de ${payment.amount}, Pro non activé.`); return 'pending'; }
       if (activate(payment, plan)) console.log(`Paiement ${payment.id} : ${plan.label} activé.`);
@@ -208,7 +294,7 @@ function setupPayments(app, { db, getUser, now, id }) {
       let checkout;
       try { checkout = await PROVIDERS[active].create(payment, plan, user); }
       catch (error) { console.error('Paiement :', error.message); return res.status(502).json({ error: 'Le service de paiement ne répond pas. Réessayez dans un instant.' }); }
-      db.prepare('INSERT INTO payments (id, user_id, plan, amount, provider, reference, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)').run(payment.id, user.id, plan.id, plan.price, active, checkout.reference, now());
+      db.prepare('INSERT INTO payments (id, user_id, plan, amount, provider, reference, provider_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').run(payment.id, user.id, plan.id, plan.price, active, checkout.reference, checkout.providerId || null, now());
       res.json({ url: checkout.url });
     } catch (error) { next(error); }
   });
