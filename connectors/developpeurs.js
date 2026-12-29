@@ -2,7 +2,7 @@ const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const rateLimit = require('express-rate-limit');
-const { mailActif, envoyerEmail } = require('./mail');
+const { mailActif, envoyerEmail, verifierMail } = require('./mail');
 const { PLAN_DEVELOPPEUR, accesDeveloppeur, manualInfo } = require('./paiement');
 
 const NIVEAUX = ['apprend', 'publie', 'regulier'];
@@ -325,12 +325,8 @@ function setupDeveloppeurs(app, { db, getUser, now, id, isOwner }) {
     essai('Compte admin', () => (proprietaireId() ? 'Votre compte est reconnu, accès permanent.' : probleme('L’e-mail admin n’a pas encore de compte.')), 'Vérifiez PAIEMENT_ADMIN dans le .env de Mande-IA, puis créez le compte avec cet e-mail.'),
     essai('Page du dashboard', async () => { const r = await fetch(PLAN_DEVELOPPEUR.retour, { signal: AbortSignal.timeout(10000) }); return r.ok ? 'La page est en ligne.' : probleme(`Le site répond avec le code ${r.status}.`); }, 'Relancez la mise à jour du site Minta Services.'),
     essai('Base de données', () => { if (db.pragma('quick_check', { simple: true }) !== 'ok') probleme('La base a une erreur.'); const c = chiffres(); return `${pluriel(c.inscrits, 'inscription')}, ${pluriel(c.membres, 'membre')} avec accès, ${c.enLigne} en ligne.`; }, 'Ne supprimez rien. Gardez une copie du dossier data, puis demandez de l’aide.'),
-    essai('Paiements', () => { const moyens = manualInfo().moyens.map((m) => m.nom); if (!moyens.length) probleme('Aucun numéro de paiement n’est réglé.'); const n = enAttente(); return `${moyens.join(', ')}. ${n ? `${pluriel(n, 'paiement')} à vérifier.` : 'Aucun paiement à vérifier.'}`; }, 'Ajoutez vos numéros PAIEMENT_MANUEL_... dans le .env de Mande-IA, puis redémarrez.'),
-    essai('E-mails', async () => {
-      if (!mailActif()) probleme('L’envoi d’e-mails n’est pas réglé.');
-      const r = await fetch('https://api.brevo.com/v3/account', { headers: { 'api-key': process.env.BREVO_API_KEY, accept: 'application/json' }, signal: AbortSignal.timeout(10000) });
-      return r.ok ? 'Brevo accepte la clé, les e-mails de bienvenue peuvent partir.' : probleme(`Brevo refuse la clé (code ${r.status}).`);
-    }, 'Vérifiez BREVO_API_KEY et MAIL_FROM dans le .env de Mande-IA, puis redémarrez.'),
+    essai('Paiements', () => { const moyens = manualInfo().moyens.map((m) => m.nom); if (!moyens.length) probleme('Aucun numéro de paiement n’est réglé.'); const n = db.prepare("SELECT COUNT(*) AS n FROM payments WHERE status = 'pending' AND provider = 'manuel'").get().n; const dev = enAttente(); return `${moyens.join(', ')}. ${n ? `${pluriel(n, 'paiement')} à vérifier${dev ? `, dont ${dev} pour le Developer Dashboard` : ''}.` : 'Aucun paiement à vérifier.'}`; }, 'Ajoutez vos numéros PAIEMENT_MANUEL_... dans le .env de Mande-IA, puis redémarrez.'),
+    verifierMail().then((mail) => ({ nom: 'E-mails', ...(mail.etat !== 'ok' && { faire: 'Vérifiez BREVO_API_KEY et MAIL_FROM dans le .env de Mande-IA, puis redémarrez.' }), ...mail })),
     essai('Espace disque', () => { const d = fs.statfsSync(fs.existsSync(DOSSIER_DONNEES) ? DOSSIER_DONNEES : __dirname); const libre = (d.bavail * d.bsize) / 1e9; return libre < 2 ? probleme(`Il reste seulement ${libre.toFixed(1)} Go sur le serveur.`) : `${Math.round(libre)} Go libres sur le serveur.`; }, 'Libérez de la place sur le serveur dans aaPanel.')
   ]);
 

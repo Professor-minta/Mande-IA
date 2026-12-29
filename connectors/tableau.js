@@ -22,6 +22,7 @@ const COMMANDES = {
   nginx: 'find /www/server/nginx/proxy_cache_dir -type f -delete; /etc/init.d/nginx reload',
   site: 'cd /www/wwwroot/minta-services-site && git pull --ff-only origin main && cp -a site/. /www/wwwroot/mintaservices.com/',
   academy: 'cd /www/wwwroot/minta-academy-site && git pull --ff-only origin main && cp -a site/. /www/wwwroot/mintaservices.com/academy/',
+  emailsData: "M=/www/wwwroot/mande-ia-v2/.env; D=/www/wwwroot/data.mintaservices.com/.env; sed -i -E '/^(BREVO_API_KEY|MAIL_FROM)=/d' $D; (echo; grep -E '^(BREVO_API_KEY|MAIL_FROM)=' $M) >> $D; grep -oE '^(BREVO_API_KEY|MAIL_FROM)=.' $D | cut -d= -f1",
   jeton: "M=/www/wwwroot/mande-ia-v2/.env; sed -i '/^DATA_ADMIN_TOKEN=/d' $M; (echo; grep '^ADMIN_TOKEN=' /www/wwwroot/data.mintaservices.com/.env | sed 's/^/DATA_/') >> $M"
 };
 
@@ -144,7 +145,7 @@ function setupTableau(app, { db, getUser, bureau, espace, developpeurs, stats })
     if (!jeton()) return [{ nom: 'Diagnostic complet de Data', etat: 'absent', detail: 'Pas encore relié à ce tableau.', faire: 'Une seule fois, collez cette commande dans le Terminal d’aaPanel, puis Restart sur mande_ia.', commande: COMMANDES.jeton }];
     try {
       const { etats } = await (await lire(`${DATA}/api/admin/diagnostic`, { headers: { 'x-admin-token': jeton() } })).json();
-      return etats;
+      return etats.map((e) => (e.nom === 'E-mails' && /pas réglé/.test(e.detail) ? { ...e, faire: 'Collez cette commande dans le Terminal d’aaPanel, puis Restart sur data_mintaservices_com.', commande: COMMANDES.emailsData } : e));
     } catch (error) {
       const refus = error.http === 403;
       return [{ nom: 'Diagnostic complet de Data', etat: 'erreur', detail: refus ? 'Data refuse le code admin.' : 'Data ne répond pas.', faire: refus ? 'Le code a changé : collez cette commande dans le Terminal d’aaPanel, puis Restart sur mande_ia.' : 'Dans aaPanel, touchez Restart sur data_mintaservices_com.', ...(refus && { commande: COMMANDES.jeton }) }];
@@ -194,6 +195,7 @@ function setupTableau(app, { db, getUser, bureau, espace, developpeurs, stats })
         demandes: un("SELECT COUNT(*) AS n FROM demandes WHERE statut = 'nouvelle'"),
         commandes: un("SELECT COUNT(*) AS n FROM commandes WHERE statut = 'en_attente'")
       },
+      payes: un("SELECT (SELECT COUNT(*) FROM commandes WHERE statut IN ('payee', 'livree')) + (SELECT COUNT(*) FROM demandes WHERE statut = 'payee') AS n"),
       comptes: tous('SELECT email, plan, created_at AS date FROM users ORDER BY created_at DESC LIMIT 200'),
       signalements: tous('SELECT s.reponse, s.raison, s.created_at AS date, u.email FROM signalements s LEFT JOIN users u ON u.id = s.user_id ORDER BY s.created_at DESC LIMIT 10')
     };

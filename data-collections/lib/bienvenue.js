@@ -71,10 +71,23 @@ function creerBienvenue(db, now) {
 
 async function verifierMail() {
   if (!mailActif()) return { etat: 'erreur', detail: 'L’envoi d’e-mails n’est pas réglé.' };
+  let r, data;
   try {
-    const r = await fetch('https://api.brevo.com/v3/account', { headers: { 'api-key': process.env.BREVO_API_KEY, accept: 'application/json' }, signal: AbortSignal.timeout(10000) });
-    return r.ok ? { etat: 'ok', detail: 'Brevo accepte la clé, les e-mails de bienvenue peuvent partir.' } : { etat: 'erreur', detail: `Brevo refuse la clé (code ${r.status}).` };
+    r = await fetch(BREVO_URL, {
+      method: 'POST',
+      signal: AbortSignal.timeout(10000),
+      headers: { 'api-key': process.env.BREVO_API_KEY, 'content-type': 'application/json', accept: 'application/json' },
+      body: JSON.stringify({ sender: expediteur(), subject: 'Vérification', textContent: 'Vérification' })
+    });
+    data = await r.json().catch(() => ({}));
   } catch { return { etat: 'erreur', detail: 'Brevo ne répond pas. Réessayez dans quelques minutes.' }; }
+  if (r.ok || r.status === 400) return { etat: 'ok', detail: 'Brevo accepte la clé pour envoyer des e-mails.' };
+  const raison = String(data?.message || '').slice(0, 200);
+  const suite = raison ? ` Réponse de Brevo : ${raison}` : '';
+  if (r.status === 401 && /\bip\b/i.test(raison)) return { etat: 'erreur', detail: `Brevo bloque l’adresse de votre serveur.${suite}`, faire: 'Dans Brevo, ouvrez Sécurité, Adresses IP autorisées, puis ajoutez l’adresse de votre serveur.' };
+  if (r.status === 402) return { etat: 'erreur', detail: `Il n’y a plus de crédit d’envoi dans Brevo.${suite}`, faire: 'Attendez le crédit du lendemain ou rechargez le compte Brevo.' };
+  if (r.status === 429 || r.status >= 500) return { etat: 'erreur', detail: `Brevo est occupé (code ${r.status}).`, faire: 'Réessayez dans quelques minutes.' };
+  return { etat: 'erreur', detail: `Brevo refuse l’envoi avec cette clé (code ${r.status}).${suite}` };
 }
 
 module.exports = { mailActif, envoyer, messageCode, verifierMail, creerBienvenue, lireEmail, messageBienvenue };
