@@ -33,6 +33,7 @@ CREATE TABLE IF NOT EXISTS items (id INTEGER PRIMARY KEY, kind TEXT NOT NULL CHE
 CREATE INDEX IF NOT EXISTS items_status ON items(status, kind);
 CREATE INDEX IF NOT EXISTS items_contributor ON items(contributor_id);
 CREATE TABLE IF NOT EXISTS votes (item_id INTEGER NOT NULL REFERENCES items(id) ON DELETE CASCADE, contributor_id TEXT NOT NULL REFERENCES contributors(id) ON DELETE CASCADE, value INTEGER NOT NULL CHECK(value IN (-1, 1)), created_at TEXT NOT NULL, PRIMARY KEY(item_id, contributor_id));
+CREATE TABLE IF NOT EXISTS admin_journal (id INTEGER PRIMARY KEY, created_at TEXT NOT NULL, detail TEXT NOT NULL, alerte INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS imports (hash TEXT PRIMARY KEY, item_id INTEGER, created_at TEXT NOT NULL);
 `);
   const colonnes = new Set(db.pragma('table_info(contributors)').map((c) => c.name));
