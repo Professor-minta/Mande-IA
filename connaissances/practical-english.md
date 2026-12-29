@@ -18,7 +18,7 @@ source: https://mintaservices.com/academy/anglais
 - Le cours convient aux cadres, aux employés de banque, d'ONG et de grandes entreprises : les leçons se passent le samedi et le dimanche matin, en dehors des heures de bureau, et la leçon du mercredi se suit à son rythme sur WhatsApp.
 - L'anglais du travail y occupe une grande place : réseau et présentations professionnelles, réunions et points d'avancement, e-mails professionnels (semaine 6) ; négociation, questions difficiles, service client (semaine 11) ; entretien d'embauche, présentation d'un projet devant un public (semaines 9 et 12).
 - Même prix pour tous : 15 000 FCFA par mois, sans frais d'inscription.
-- Pour une équipe (banque, entreprise, ONG, administration) : Minta Services peut organiser un groupe réservé à l'équipe, aux horaires de l'entreprise, en ligne. Le prix se fait sur devis : écrire ENGLISH PRO sur WhatsApp au +223 77 29 52 59 ou à contact@mintaservices.com.
+- Pour une équipe (banque, entreprise, ONG, administration) : Minta Services peut organiser un groupe réservé à l'équipe, aux horaires de l'entreprise, en présentiel. Le prix se fait sur devis : écrire ENGLISH PRO sur WhatsApp au +223 77 29 52 59 ou à contact@mintaservices.com.
 
 ## Le programme : 12 semaines, 36 leçons
 - Semaine 1 · English and me : leçons 1 à 3 — What is English? ; Why English matters in the world ; My English journey and personal goals.

@@ -1,11 +1,11 @@
 ---
 titre: La formation Minta Academy en présentiel : les 8 séances date par date et un exemple de séance
-mots: formation en direct, dates, date, janvier, prochaine promotion, cours tech, cours d'informatique, informatique, programme de la formation, seances, module exemple, exemple de seance, exemple de module, web et ia, site web, serveur, nom de domaine, namecheap, digitalocean, aapanel
+mots: formation en direct, formation en ligne, cours en ligne, cours à distance, présentiel, dates, date, janvier, prochaine promotion, cours tech, cours d'informatique, informatique, programme de la formation, seances, module exemple, exemple de seance, exemple de module, web et ia, site web, serveur, nom de domaine, namecheap, digitalocean, aapanel
 source: https://mintaservices.com/academy/bamako
 ---
 
 ## Les 8 séances, date par date
-Toutes les séances ont lieu en présentiel, en salle avec le formateur, le samedi et le dimanche de 18 h à 20 h. L'adresse de la salle est envoyée sur WhatsApp à chaque inscrit ; ne jamais citer de ville. Chaque élève apporte son ordinateur portable. Il n'y a pas de séance sur Google Meet.
+Toutes les séances ont lieu en présentiel, en salle avec le formateur, le samedi et le dimanche de 18 h à 20 h. L'adresse de la salle est envoyée sur WhatsApp à chaque inscrit ; ne jamais citer de ville. Chaque élève apporte son ordinateur portable. Tous les cours se font uniquement en présentiel : aucun cours en ligne, aucun appel vidéo.
 
 - Séance 1, samedi 9 janvier 2027 : Gmail, sécurité et paiement en ligne (compte protégé, double authentification, la carte qu'acceptent les services en ligne).
 - Séance 2, dimanche 10 janvier : Ton nom de domaine sur Namecheap, et les DNS.

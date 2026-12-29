@@ -31,7 +31,7 @@ const MENU = [
   {
     title: 'Demander à Mande-IA',
     rows: [
-      { id: 'formations', title: 'Nos formations', description: 'Formation tech et anglais en direct : programmes et prix' },
+      { id: 'formations', title: 'Nos formations', description: 'Tech et anglais en présentiel : programmes et prix' },
       { id: 'conseil', title: 'Conseil entrepreneurial', description: 'Lancer une activité au Mali avec peu de moyens', prompt: 'Donne-moi un conseil entrepreneurial concret pour lancer une petite entreprise au Mali avec peu de moyens.' },
       { id: 'ecole', title: 'École malienne expliquée', description: 'Du fondamental à l’université, expliqué simplement', prompt: 'Explique-moi simplement comment fonctionne l’école au Mali, du fondamental jusqu’à l’université.' },
       { id: 'lecon', title: 'Leçon du jour', description: 'Une phrase en bambara, traduite et expliquée', prompt: 'Donne-moi une courte leçon du jour en bambara, avec la traduction en français et un exemple.' },
