@@ -26,9 +26,57 @@ Built by Professor Issa Minta ([Minta Services](https://mintaservices.com)), Mal
 
 No quantitative evaluation of any version has been published yet.
 
+## Quick start for developers
+
+Requirements: Node.js 20 or newer. Ollama is optional (offline model).
+
+```bash
+git clone https://github.com/Professor-minta/Mande-IA.git
+cd Mande-IA
+cp .env.example .env
+npm install
+npm start
+```
+
+Then open [http://localhost:3001](http://localhost:3001).
+
+The minimum `.env` for a local test is `ANTHROPIC_API_KEY` and `SESSION_SECRET` (create one with `openssl rand -hex 32`). Check your keys without printing them with `npm run check-keys`. Never commit `.env`: see [SECURITY.md](SECURITY.md).
+
+| Variable | Used for |
+|---|---|
+| `ANTHROPIC_API_KEY` | Chat answers (Claude) |
+| `SESSION_SECRET` | User sessions |
+| `GEMINI_API_KEY`, `GEMINI_VISION_MODEL` | Reading photos and PDFs |
+| `OPENAI_API_KEY`, `OPENAI_REALTIME_MODEL` | Live voice call, French and English voices |
+| `DJELIA_API_KEY` | Bambara voice and dictation |
+| `OLLAMA_API_URL`, `OLLAMA_MODEL` | Local fallback model (leave empty without Ollama) |
+| `WHATSAPP_*`, `META_*` | WhatsApp connector |
+
+All variables are listed in [`.env.example`](.env.example).
+
+## How the code is organised
+
+| Path | What it holds |
+|---|---|
+| `server.js` | Express server: chat streaming, files, voice, live call, accounts |
+| `connectors/` | One module per feature: WhatsApp, Gmail, Drive, payments, scene agents, knowledge files, statistics |
+| `public/` | The web app (PWA): `index.html`, `app.js`, `style.css`, service worker |
+| `connaissances/` | Verified knowledge files (Markdown) given to the model when a question matches |
+| `ollama/` | Modelfiles of the released offline models v3 and v4 |
+| `evaluation/` | Bambara evaluation method, questions and scripts |
+| `entrainement/` | Experimental v5 training notebook (not released) |
+| `data-collections/` | The community voice and text collection site, data.mintaservices.com |
+
+## Contributing
+
+- Read [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md).
+- Start with an issue labelled [good first issue](https://github.com/Professor-minta/Mande-IA/labels/good%20first%20issue).
+- See where the project is going in the [roadmap](ROADMAP.md).
+- Security problems: follow [SECURITY.md](SECURITY.md), not a public issue.
+
 **Looking for collaborators** in Bambara and African-language AI: data, evaluation, training or deployment. Contact: issa@mintaservices.com
 
-*Documentation below is in French.*
+*The detailed documentation below is in French. Ask in an issue if you need a part of it in English.*
 
 ---
 
@@ -70,7 +118,7 @@ Par **Minta Services**, Mali 🇲🇱
 - **Nouveautés** affichées dans l'application après chaque mise à jour
 - Modèle local **Ollama** en secours si Claude ne répond pas
 - **WhatsApp** : carte d'accueil, menu de 10 sujets
-- **Mande-IA Pro** : paiement Orange Money et Moov (PayDunya ou CinetPay)
+- **Mande-IA Pro** : paiement Orange Money, Moov Money ou Wave, validé à la main pour l'instant
 - Génération d'images (bientôt)
 
 ---
