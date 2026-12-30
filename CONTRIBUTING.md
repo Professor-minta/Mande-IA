@@ -8,6 +8,7 @@ Thank you for helping build useful, respectful technology for Bambara speakers.
 - Add a Bambara phrase together with French and English meanings.
 - Suggest a test case that helps measure whether a response is useful and respectful.
 - Improve accessibility, reliability, privacy, or documentation.
+- Write an evaluation question, or score model answers as an independent Bambara speaker: see [`evaluation/README.md`](evaluation/README.md). Evaluation questions never go into training data.
 
 ## Phrase format
 

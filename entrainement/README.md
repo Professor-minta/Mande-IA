@@ -1,5 +1,7 @@
 # Entraîner Mande-IA v5
 
+> **Expérience, pas encore publiée.** Les versions publiées, v3 et v4, ne sont pas entraînées : ce sont les poids de Meta (Llama 3.2 3B et Llama 3.1 8B), sans changement, avec le prompt système et les réglages de Mande-IA. Ce dossier est la première tentative d'entraînement (LoRA sur Llama 3.2 3B). Aucun résultat n'est publié.
+
 Mande-IA v3 est construit sur **Llama 3.2 3B Instruct** de Meta. Ce dossier l'entraîne sur une carte graphique gratuite de Google Colab, puis le ramène dans Ollama sur le Lenovo.
 
 [Ouvrir le cahier dans Google Colab](https://colab.research.google.com/github/Professor-minta/Mande-IA/blob/main/entrainement/mande-ia-v5.ipynb)
@@ -52,7 +54,7 @@ ollama create professor-minta/llama-mande-ia.v5 -f Modelfile-complet
 
 ## 4. L'examen, puis la publication
 
-1. Pose les questions de `examen.txt` à v3, puis à v5. Note chaque réponse : 2 juste, 1 à moitié, 0 faux. Pour le bambara, fais noter par un locuteur.
+1. Pose les questions de `examen.txt` à v3, puis à v5. Note chaque réponse : 2 juste, 1 à moitié, 0 faux. Pour le bambara, fais noter par au moins deux locuteurs avec la méthode de [`evaluation/`](../evaluation/README.md).
 2. Publie seulement si v5 a une meilleure note : `ollama push professor-minta/llama-mande-ia.v5`.
 
 La licence Llama 3.2 demande que le nom d'un modèle entraîné commence par « Llama » et que la mention « Built with Llama » soit visible, par exemple sur la page À propos de Mande-IA.
