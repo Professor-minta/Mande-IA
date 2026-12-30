@@ -13,7 +13,18 @@ Built by Professor Issa Minta ([Minta Services](https://mintaservices.com)), Mal
 | Run it offline, stronger (v4) | `ollama run professor-minta/mande-ia.v4` (Llama 3.1 8B, about 5 GB download, 8 GB RAM minimum, 16 GB recommended) ([model card](https://huggingface.co/Professorminta/mande-ia.v4)) |
 | Open Bambara dataset | [Professorminta/mande-ia-bambara-lexicon](https://huggingface.co/datasets/Professorminta/mande-ia-bambara-lexicon) |
 | Community data collection | [data.mintaservices.com](https://data.mintaservices.com) (voice and text, validated by speakers) |
-| Training notebook | [entrainement/](entrainement/README.md) (Llama 3.2 3B fine-tuning on Google Colab) |
+| Bambara evaluation | [evaluation/](evaluation/README.md) (method and tools ready, no results published yet) |
+| Experimental v5 training | [entrainement/](entrainement/README.md) (LoRA on Llama 3.2 3B, Google Colab; not released) |
+
+## Model versions
+
+| Version | Status | What it is |
+|---|---|---|
+| **v3** | Released on Ollama | Llama 3.2 3B Instruct (Meta) with a Mande-IA system prompt and generation settings (temperature 0.5, 4,096-token context). Meta's weights, unchanged: no fine-tuning. |
+| **v4** | Released on Ollama | Llama 3.1 8B Instruct (Meta) with a Mande-IA system prompt and generation settings (temperature 0.5, 8,192-token context, repeat penalty 1.1). Meta's weights, unchanged: no fine-tuning. |
+| **v5** | Experiment, not released | LoRA fine-tuning of Llama 3.2 3B on Google Colab ([entrainement/](entrainement/README.md)). It will be published only if it scores better than v3 on the [evaluation](evaluation/README.md). |
+
+No quantitative evaluation of any version has been published yet.
 
 **Looking for collaborators** in Bambara and African-language AI: data, evaluation, training or deployment. Contact: issa@mintaservices.com
 

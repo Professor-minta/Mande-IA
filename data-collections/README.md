@@ -1,6 +1,6 @@
 # Data-Collections by Minta Services
 
-Le site **data.mintaservices.com** : la collecte de voix et de textes en bambara qui sert à entraîner Mande-IA.
+Le site **data.mintaservices.com** : la collecte de voix et de textes en bambara qui servira à entraîner Mande-IA. Aucune version publiée de Mande-IA n'est encore entraînée sur ces données.
 
 ## Comment la collecte se passe
 
@@ -11,7 +11,7 @@ Le site **data.mintaservices.com** : la collecte de voix et de textes en bambara
    - **Traduction** : il traduit en bambara une phrase française.
 3. **D'autres contributeurs valident** (onglet Valider) : ils écoutent la voix ou lisent le texte et répondent « Oui, c'est juste » ou « Non, c'est faux ». Personne ne valide sa propre contribution. Avec 2 « oui » (réglable avec `VOTES_REQUIS`), la contribution est **validée** ; avec 2 « non », elle est **rejetée**.
 4. **Une phrase écrite ou traduite et validée** rejoint automatiquement la liste des phrases à lire à voix haute. La collecte de voix grandit donc toute seule.
-5. **Minta Services exporte** les contributions validées en CSV, avec les fichiers audio, pour entraîner Mande-IA.
+5. **Minta Services exporte** les contributions validées en CSV, avec les fichiers audio, pour préparer l'entraînement de Mande-IA.
 6. **Le contributeur peut tout supprimer** à tout moment depuis Compte : profil, voix, phrases et votes.
 
 Le tableau de bord montre les chiffres réels : phrases, voix, contributions validées, contributeurs, qualité de validation et progression vers l'objectif (`OBJECTIF`). Le classement est calculé à partir des vraies contributions.

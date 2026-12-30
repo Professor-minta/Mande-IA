@@ -14,6 +14,10 @@ Le modèle se télécharge une seule fois. Ensuite, il marche sans internet.
 
 Fichiers : [Modelfile](Modelfile) (v3) et [Modelfile.v4](Modelfile.v4) (v4).
 
+Ce que sont v3 et v4 : les poids de Meta, sans changement, avec le prompt système de Mande-IA et ses réglages. Elles ne sont pas entraînées sur nos données.
+
+Fenêtre de contexte : 4 096 jetons pour v3, 8 192 pour v4 (réglage `num_ctx`). La page ollama.com de v4 affiche 128K : c'est le maximum du modèle de base Llama 3.1, lu dans son fichier, pas le réglage de Mande-IA. Pour l'augmenter, tape `/set parameter num_ctx 16384` dans `ollama run` ; il faut alors plus de mémoire.
+
 ## Ce qu'il fait
 
 - Il répond dans la langue de ton message, avec des mots simples.
