@@ -52,5 +52,4 @@ When a change is visible in the app, add a short entry at the top of `public/nou
 
 Everyone who takes part follows the [Code of Conduct](CODE_OF_CONDUCT.md).
 
-
 Do not submit sensitive personal information, harmful content, or copyrighted text without permission. Mande-IA aims to work with language communities and welcomes corrections made in a respectful way.
