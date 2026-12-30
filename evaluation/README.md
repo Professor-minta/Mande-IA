@@ -35,7 +35,7 @@ One JSON object per line in [`questions.jsonl`](questions.jsonl):
 | `source` | `connaissance personnelle`, `enseignant`, or a source we have the right to use |
 | `relu_par` | Number of other speakers who confirmed the question and its reference |
 
-The 3 seed questions are also in `entrainement/donnees/examen.jsonl`, whose `bloquer` field keeps them out of the v5 training data.
+The 3 seed questions show the format. They also appear in the public lexicon on Hugging Face (rows 6, 7 and 10) and in `entrainement/donnees/examen.jsonl`, whose `bloquer` field keeps them out of the v5 training data. New questions must be written for this set and published nowhere else first.
 
 Rules:
 
