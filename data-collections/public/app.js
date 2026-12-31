@@ -1,7 +1,7 @@
 (() => {
   const $ = (s) => document.querySelector(s);
   const $$ = (s) => [...document.querySelectorAll(s)];
-  const state = { passes: [], moi: null, options: null, consigne: { voix: null, traduction: null }, element: null, mode: 'voix', source: 'lire', val: 'voix', periode: 'mois' };
+  const state = { passes: [], moi: null, options: null, consigne: { voix: null, traduction: null }, element: null, mode: 'voix', source: 'libre', val: 'voix', periode: 'mois' };
   const nf = new Intl.NumberFormat('fr-FR');
   const COLORS = ['#14b8a6', '#f97316', '#e8604c', '#8b5cf6', '#22c55e', '#eab308'];
 
@@ -157,7 +157,7 @@
     });
     say($('#c-status'), '');
     if (needProfile($('#c-status'))) return;
-    if (mode === 'voix' && !state.consigne.voix) nextConsigne('voix');
+    if (mode === 'voix' && state.source === 'lire' && !state.consigne.voix) nextConsigne('voix');
     if (mode === 'traduction' && !state.consigne.traduction) nextConsigne('traduction');
   }
   async function nextConsigne(mode) {
@@ -167,8 +167,7 @@
       if (mode === 'voix') {
         $('#v-bm').textContent = data.consigne ? data.consigne.bm : 'Vous avez lu toutes les phrases. Merci ! Écrivez de nouvelles phrases pour en ajouter.';
         $('#v-fr').textContent = data.consigne?.fr || '';
-        resetRecording();
-        majMicro();
+        if (state.source === 'lire') { resetRecording(); majMicro(); }
       } else {
         $('#t-fr').textContent = data.consigne ? data.consigne.fr : 'Vous avez traduit toutes les phrases. Merci !';
         $('#t-bm').value = '';
@@ -180,15 +179,17 @@
   function majMicro() {
     const p = phraseLibre();
     const pret = state.source === 'libre' ? p.bm.length > 1 && p.fr.length > 1 : Boolean(state.consigne.voix);
-    $('#v-rec').disabled = !pret && rec.media?.state !== 'recording';
+    $('#v-rec').disabled = state.source === 'lire' && !pret && rec.media?.state !== 'recording';
     if (rec.blob) $('#v-send').disabled = !pret || rec.ms < 1000;
   }
   function setSource(source) {
     if (rec.media?.state === 'recording' || source === state.source) return;
     state.source = source;
     $$('[data-source]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.source === source)));
-    $('#v-lire').hidden = source !== 'lire'; $('#v-libre').hidden = source !== 'libre'; $('#v-skip').hidden = source !== 'lire';
+    $('#v-lire').hidden = source !== 'lire'; $('#v-libre').hidden = source !== 'libre'; $('#v-skip').hidden = source !== 'lire'; $('#v-aide').hidden = source !== 'libre';
+    $('#v-send').textContent = source === 'libre' ? 'Envoyer la voix et le texte' : 'Envoyer ma voix';
     resetRecording(); majMicro(); say($('#c-status'), '');
+    if (source === 'lire' && !state.consigne.voix) nextConsigne('voix');
   }
 
   const rec = { media: null, chunks: [], blob: null, start: 0, timer: 0, ms: 0 };
@@ -225,8 +226,9 @@
       $('#v-rec').classList.remove('is-rec'); $('#v-rec').hidden = true;
       $('#v-redo').hidden = false;
       const ok = rec.ms >= 1000;
-      $('#v-send').disabled = !ok;
-      say($('#c-status'), ok ? 'Écoutez-vous, puis envoyez ou recommencez.' : 'Trop court : lisez toute la phrase.', ok ? '' : 'err');
+      majMicro();
+      const aEcrire = state.source === 'libre' && $('#v-send').disabled;
+      say($('#c-status'), ok ? (aEcrire ? 'Écoutez-vous, puis écrivez ce que vous avez dit, en bambara et en français.' : 'Écoutez-vous, puis envoyez ou recommencez.') : 'Trop court : dites toute la phrase.', ok ? '' : 'err');
     };
     rec.start = Date.now();
     rec.media.start();
@@ -250,7 +252,7 @@
     say($('#c-status'), 'Envoi…');
     try {
       await api('/api/voix', { method: 'POST', body: form });
-      say($('#c-status'), libre ? 'Merci ! Votre voix et votre texte sont envoyés ensemble. Écrivez la phrase suivante.' : 'Merci ! Votre voix est envoyée. Voici la phrase suivante.', 'ok');
+      say($('#c-status'), libre ? 'Merci ! Votre voix et votre texte sont envoyés ensemble. Dites la phrase suivante.' : 'Merci ! Votre voix est envoyée. Voici la phrase suivante.', 'ok');
       if (libre) { $('#l-bm').value = ''; $('#l-fr').value = ''; resetRecording(); majMicro(); }
       await loadMoi();
       if (!libre) nextConsigne('voix');
