@@ -10,6 +10,9 @@ const ATTENTE_MAX = 6;
 const DELAI_MS = 40000;
 const REPOS_MS = 10 * 60 * 1000;
 
+// Le modèle écrit parfois des marques de bruit, comme « <rire> » ou un « > » seul : ce ne sont pas des mots.
+const nettoyer = (texte) => String(texte).replace(/<[^<>\s]*>/g, ' ').replace(/[<>_]/g, ' ').replace(/\s+/g, ' ').trim();
+
 // Voix bambara -> texte proposé, sur ce serveur. La mémoire du modèle est rendue après dix minutes sans demande.
 function creerEcoute() {
   let moteur = null; let repos = null; let enCours = 0; let file = Promise.resolve();
@@ -36,7 +39,7 @@ function creerEcoute() {
   async function traiter(son) {
     clearTimeout(repos);
     const fichier = path.join(os.tmpdir(), `ecoute-${crypto.randomBytes(9).toString('hex')}`);
-    try { await fs.promises.writeFile(fichier, son, { mode: 0o600 }); return String(await demander(fichier)).replace(/\s+/g, ' ').trim(); }
+    try { await fs.promises.writeFile(fichier, son, { mode: 0o600 }); return nettoyer(await demander(fichier)); }
     finally { await fs.promises.rm(fichier, { force: true }); repos = setTimeout(arreter, REPOS_MS); repos.unref(); }
   }
   // Une voix à la fois : les deux processeurs restent disponibles pour les autres sites.
@@ -50,4 +53,4 @@ function creerEcoute() {
   return { active, transcrire };
 }
 
-module.exports = { creerEcoute, DOSSIER };
+module.exports = { creerEcoute, nettoyer, DOSSIER };
