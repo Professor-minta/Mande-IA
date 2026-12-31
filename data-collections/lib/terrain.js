@@ -18,8 +18,36 @@ function dureeWav(buffer) {
   return null;
 }
 
+// L'identifiant d'une personne du terrain est tiré au hasard : il ne doit pas se déduire de son code visible,
+// sinon le code « locuteur » de l'export public permettrait de la retrouver sur le site.
+const nouvelId = () => `terrain-${crypto.randomBytes(12).toString('hex')}`;
+const ancienId = (pseudo) => `terrain-${crypto.createHash('sha256').update(pseudo.toLowerCase()).digest('hex').slice(0, 24)}`;
+
+// Les personnes enregistrées avant ce changement gardaient un identifiant calculé depuis leur code : on le remplace.
+function rendreOpaques(db) {
+  const anciens = db.prepare("SELECT id, pseudo FROM contributors WHERE id LIKE 'terrain-%'").all().filter((c) => c.id === ancienId(c.pseudo));
+  if (!anciens.length) return 0;
+  const colonnes = db.pragma('table_info(contributors)').map((c) => c.name).filter((n) => n !== 'id');
+  const copier = db.prepare(`INSERT INTO contributors (id, ${colonnes.join(', ')}) SELECT ?, ${colonnes.join(', ')} FROM contributors WHERE id = ?`);
+  db.transaction(() => {
+    for (const { id } of anciens) {
+      const neuf = nouvelId();
+      copier.run(neuf, id);
+      db.prepare('UPDATE items SET contributor_id = ? WHERE contributor_id = ?').run(neuf, id);
+      db.prepare('UPDATE votes SET contributor_id = ? WHERE contributor_id = ?').run(neuf, id);
+      db.prepare('DELETE FROM contributors WHERE id = ?').run(id);
+    }
+  })();
+  return anciens.length;
+}
+
 function creerTerrain(db, { now, dossier }) {
-  const idDe = (pseudo) => `terrain-${crypto.createHash('sha256').update(pseudo.toLowerCase()).digest('hex').slice(0, 24)}`;
+  rendreOpaques(db);
+  const idDe = (pseudo) => {
+    const cle = pseudo.toLowerCase();
+    const existant = db.prepare("SELECT id, pseudo FROM contributors WHERE id LIKE 'terrain-%' ORDER BY created_at").all().find((c) => c.pseudo.toLowerCase() === cle);
+    return existant ? existant.id : nouvelId();
+  };
 
   return function ajouter({ pseudo, region, age, genre, publication, bm, fr, buffer }) {
     const duree = dureeWav(buffer);
@@ -43,4 +71,4 @@ function creerTerrain(db, { now, dossier }) {
   };
 }
 
-module.exports = { creerTerrain, dureeWav };
+module.exports = { creerTerrain, dureeWav, rendreOpaques };
