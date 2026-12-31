@@ -27,6 +27,10 @@ Le tableau de bord montre les chiffres réels : phrases, voix, contributions val
 grep ADMIN_TOKEN /www/wwwroot/data.mintaservices.com/.env
 ```
 
+## Voix du terrain (Audacity)
+
+Pour les rencontres sans internet : enregistrez avec Audacity ou un enregistreur, découpez en extraits WAV de 0,3 à 30 secondes, puis ouvrez `/admin`, bloc **Voix du terrain**. Une personne à la fois : un code (« Ancien 01 »), son accord, les fichiers WAV et le texte bambara de chacun. Un `metadata.csv` (`file_name,bambara,francais`) remplit les textes tout seul. Les extraits attendent ensuite la validation comme les autres voix, et un fichier déjà envoyé n'est jamais ajouté deux fois. Pour retirer une personne et toutes ses voix : **Supprimer ce membre**.
+
 ## Où sont les données
 
 - `data/data.db` : la base SQLite (profils, contributions, votes).
@@ -65,6 +69,14 @@ node scripts/exporter.js
 
 Le script convertit les voix avec `ffmpeg` (`apt install -y ffmpeg`). Les pseudos ne sortent jamais : chaque contributeur devient un code anonyme. Une contribution supprimée par son auteur disparaît de l'export suivant.
 
+### Publier seulement ce qui peut l'être
+
+La publication en libre accès demande un accord séparé et facultatif : la case du profil, ou celle de **Voix du terrain**. Cet export ne contient que les personnes qui l'ont donné, sous licence CC BY 4.0, dans `data/exports/AAAA-MM-JJ-public` :
+
+```bash
+cd /www/wwwroot/data.mintaservices.com && node scripts/exporter.js --public
+```
+
 ### L'envoyer sur Hugging Face, en privé
 
 Une seule fois, dans le Terminal d'aaPanel :
@@ -73,7 +85,7 @@ Une seule fois, dans le Terminal d'aaPanel :
 apt install -y ffmpeg python3-venv
 python3 -m venv /root/hf && /root/hf/bin/pip install -U huggingface_hub
 /root/hf/bin/hf auth login
-/root/hf/bin/hf repos create Mintaservices/bambara-data-collections --repo-type dataset --private
+/root/hf/bin/hf repos create Professorminta/bambara-data-collections --repo-type dataset --private
 ```
 
 `hf auth login` demande un jeton d'écriture créé sur huggingface.co/settings/tokens. Collez-le seulement dans le Terminal.
@@ -82,10 +94,10 @@ Ensuite, à chaque export (par exemple chaque vendredi) :
 
 ```bash
 cd /www/wwwroot/data.mintaservices.com && node scripts/exporter.js
-/root/hf/bin/hf upload Mintaservices/bambara-data-collections data/exports/$(date +%F) . --repo-type dataset --private --delete "voix/*"
+/root/hf/bin/hf upload Professorminta/bambara-data-collections data/exports/$(date +%F) . --repo-type dataset --private --delete "voix/*"
 ```
 
-`--delete "voix/*"` retire du dépôt les voix qui ne sont plus dans l'export, par exemple celles qu'un contributeur a supprimées. Le jeu de données reste privé : les contributeurs ont accepté qu'il serve à Mande-IA, pas qu'il soit publié.
+`--delete "voix/*"` retire du dépôt les voix qui ne sont plus dans l'export, par exemple celles qu'un contributeur a supprimées. Ce jeu de données complet reste privé : tous les contributeurs ont accepté qu'il serve à Mande-IA, pas tous qu'il soit publié.
 
 ## Mettre en ligne sur aaPanel
 

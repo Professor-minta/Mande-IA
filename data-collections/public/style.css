@@ -166,6 +166,15 @@ textarea:focus, input:focus, select:focus { outline: 0; border-color: var(--bleu
 /* Administration */
 .admin { max-width: 1180px; margin: 0 auto; padding: 24px clamp(14px, 3vw, 28px) 60px; }
 .admin .panel { margin: 0; }
+.admin .terrain { margin: 0 0 22px; }
+.te-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.te-liste li { display: grid; gap: 8px; padding: 14px; border-radius: 12px; background: #f4f6fa; border: 1px solid var(--line); }
+.te-liste strong { overflow-wrap: anywhere; }
+.te-liste audio { margin: 0; }
+.te-etat { margin: 0; font-weight: 500; }
+.te-etat:empty { display: none; }
+.te-etat.ok { color: var(--vert); }
+.te-etat.err { color: var(--rouge); }
 .admin .panel { max-width: none; }
 .admin-tete { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
 .admin-liste { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); }
