@@ -90,7 +90,7 @@ button, .btn { font: 700 16px/1.2 var(--police); border: 0; border-radius: 10px;
 .panel h1 { font-size: clamp(1.7rem, 4vw, 2.3rem); margin-bottom: 16px; }
 .seg { display: flex; gap: 6px; padding: 5px; border-radius: 14px; background: #f4f6fa; margin: 0 0 22px; }
 .seg button { flex: 1; min-height: 44px; border: 0; border-radius: 10px; background: transparent; color: var(--mute); font-weight: 700; cursor: pointer; }
-.seg button[aria-selected="true"] { background: #fff; color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
+.seg button[aria-selected="true"], .seg button[aria-pressed="true"] { background: #fff; color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
 .hint { color: var(--mute); margin: 0 0 16px; }
 .sentence { padding: 22px; border-radius: 16px; background: #f4f6fa; border: 1px solid var(--line); margin-bottom: 18px; text-align: center; }
 .bm { font-size: clamp(1.5rem, 4.4vw, 2.1rem); font-weight: 700; margin: 0; line-height: 1.3; }
@@ -108,7 +108,10 @@ button, .btn { font: 700 16px/1.2 var(--police); border: 0; border-radius: 10px;
 audio { width: 100%; margin: 0 0 16px; }
 .row-btns { display: flex; flex-wrap: wrap; gap: 10px; }
 .row-btns .btn { flex: 1 1 180px; }
-form.mode, .profile { display: grid; gap: 14px; }
+form.mode, .profile, .saisie:not([hidden]) { display: grid; gap: 14px; }
+.saisie { margin-bottom: 18px; }
+.saisie .hint { margin: 0; }
+.rec:disabled { opacity: .4; cursor: not-allowed; }
 label { display: grid; gap: 6px; font-weight: 500; }
 textarea, input, select { width: 100%; padding: 12px 14px; border-radius: 12px; border: 1px solid #b9c4d8; background: #fff; color: var(--ink); font: 400 17px/1.4 var(--police); }
 textarea { resize: vertical; }

@@ -38,6 +38,7 @@ CREATE TABLE IF NOT EXISTS imports (hash TEXT PRIMARY KEY, item_id INTEGER, crea
 `);
   const colonnes = new Set(db.pragma('table_info(contributors)').map((c) => c.name));
   for (const nom of ['email', 'welcome_at', 'last_seen', 'publication_at']) if (!colonnes.has(nom)) db.exec(`ALTER TABLE contributors ADD COLUMN ${nom} TEXT`);
+  if (!db.pragma('table_info(items)').some((c) => c.name === 'texte_par')) db.exec('ALTER TABLE items ADD COLUMN texte_par TEXT REFERENCES contributors(id) ON DELETE SET NULL');
   db.exec('CREATE INDEX IF NOT EXISTS contributors_email ON contributors(email)');
   const file = path.join(ROOT, 'seeds', 'phrases.json');
   if (fs.existsSync(file)) {

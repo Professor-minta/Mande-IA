@@ -219,7 +219,9 @@ app.get('/api/consigne', requireContributor, (req, res) => {
 
 app.post('/api/voix', contributeLimit, requireContributor, upload.single('audio'), (req, res) => {
   const file = req.file;
-  const prompt = db.prepare("SELECT * FROM prompts WHERE id = ? AND kind = 'lire'").get(Number(req.body?.consigne));
+  const libre = req.body?.bm != null;
+  const prompt = libre ? { id: null, bm: clean(req.body.bm, 300), fr: clean(req.body.fr, 300) } : db.prepare("SELECT * FROM prompts WHERE id = ? AND kind = 'lire'").get(Number(req.body?.consigne));
+  if (libre && (prompt.bm.length < 2 || prompt.fr.length < 2)) return res.status(400).json({ error: 'Écrivez la phrase en bambara et ce qu’elle signifie en français.' });
   if (!prompt) return res.status(400).json({ error: 'Phrase introuvable. Changez de phrase et recommencez.' });
   const type = String(file?.mimetype || '').split(';')[0];
   if (!file || !AUDIO_TYPES[type] || file.size < 2000) return res.status(400).json({ error: 'Enregistrement vide ou format non pris en charge. Réessayez.' });
@@ -248,15 +250,16 @@ app.post('/api/traduction', contributeLimit, requireContributor, (req, res) => {
   res.json({ ok: true });
 });
 
+const SANS_TEXTE = "kind = 'voix' AND COALESCE(bm, '') = ''";
 app.get('/api/a-valider', requireContributor, (req, res) => {
   const kinds = req.query.type === 'voix' ? ['voix'] : ['phrase', 'traduction'];
   const skip = String(req.query.sauf || '').split(',').map(Number).filter((n) => Number.isInteger(n) && n > 0).slice(0, 50);
   const item = db.prepare(`SELECT id, kind, bm, fr, audio_file, duration_ms FROM items
-    WHERE status = 'en_attente' AND kind IN (${kinds.map(() => '?').join(',')}) AND contributor_id != ?
-    AND id NOT IN (SELECT item_id FROM votes WHERE contributor_id = ?)${skip.length ? ` AND id NOT IN (${skip.map(() => '?').join(',')})` : ''}
-    ORDER BY (up + down) DESC, created_at ASC LIMIT 1`).get(...kinds, req.contributor.id, req.contributor.id, ...skip);
-  if (!item) return res.json({ element: null });
-  res.json({ element: { id: item.id, type: item.kind, bm: item.bm, fr: item.fr, audio: item.audio_file ? `/audio/${item.audio_file}` : null } });
+    WHERE kind IN (${kinds.map(() => '?').join(',')}) AND contributor_id != ? AND COALESCE(texte_par, '') != ?
+    AND ((status = 'en_attente' AND id NOT IN (SELECT item_id FROM votes WHERE contributor_id = ?)) OR (status = 'validee' AND ${SANS_TEXTE}))${skip.length ? ` AND id NOT IN (${skip.map(() => '?').join(',')})` : ''}
+    ORDER BY (up + down) DESC, created_at ASC LIMIT 1`).get(...kinds, req.contributor.id, req.contributor.id, req.contributor.id, ...skip);
+  if (!item) return res.json({ votesRequis: VOTES, element: null });
+  res.json({ votesRequis: VOTES, element: { id: item.id, type: item.kind, bm: item.bm, fr: item.fr, audio: item.audio_file ? `/audio/${item.audio_file}` : null } });
 });
 
 app.post('/api/vote', contributeLimit, requireContributor, (req, res) => {
@@ -264,12 +267,27 @@ app.post('/api/vote', contributeLimit, requireContributor, (req, res) => {
   const item = db.prepare('SELECT * FROM items WHERE id = ?').get(id);
   if (!item || !value) return res.status(400).json({ error: 'Vote invalide.' });
   if (item.contributor_id === req.contributor.id) return res.status(403).json({ error: 'Vous ne pouvez pas valider votre propre contribution.' });
+  if (item.texte_par === req.contributor.id) return res.status(403).json({ error: 'Vous avez écrit ce texte : une autre personne doit le vérifier.' });
+  if (value === 1 && item.kind === 'voix' && !item.bm) return res.status(400).json({ error: 'Écrivez d’abord le texte de cette voix.' });
   const done = db.transaction(() => {
     const inserted = db.prepare('INSERT OR IGNORE INTO votes (item_id, contributor_id, value, created_at) VALUES (?, ?, ?, ?)').run(id, req.contributor.id, value, now()).changes;
     if (inserted) db.prepare(`UPDATE items SET ${value === 1 ? 'up = up + 1' : 'down = down + 1'} WHERE id = ?`).run(id);
     return inserted;
   })();
   if (done) decide(id);
+  res.json({ ok: true });
+});
+
+app.post('/api/transcription', contributeLimit, requireContributor, (req, res) => {
+  const id = Number(req.body?.element); const bm = clean(req.body?.bm, 300); const fr = clean(req.body?.fr, 300);
+  if (bm.length < 2) return res.status(400).json({ error: 'Écrivez en bambara ce que dit la voix.' });
+  const ecrit = db.transaction(() => {
+    const n = db.prepare(`UPDATE items SET bm = ?, fr = COALESCE(?, fr), texte_par = ?, status = 'en_attente', decided_at = NULL, up = 0, down = 0
+      WHERE id = ? AND contributor_id != ? AND status != 'rejetee' AND ${SANS_TEXTE}`).run(bm, fr || null, req.contributor.id, id, req.contributor.id).changes;
+    if (n) db.prepare('DELETE FROM votes WHERE item_id = ?').run(id);
+    return n;
+  })();
+  if (!ecrit) return res.status(409).json({ error: 'Cette voix a déjà un texte. Passez à la suivante.' });
   res.json({ ok: true });
 });
 

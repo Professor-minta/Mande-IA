@@ -48,8 +48,10 @@ const voix = db.prepare(`SELECT i.id, i.bm, i.fr, i.audio_file, i.duration_ms, i
 
 const lignesVoix = [];
 let manquants = 0;
+let sansTexte = 0;
 let illisibles = 0;
 for (const v of voix) {
+  if (!v.bm) { sansTexte += 1; continue; }
   const source = path.join(AUDIO_DIR, path.basename(v.audio_file));
   if (!fs.existsSync(source)) { manquants += 1; continue; }
   const nom = `${String(v.id).padStart(6, '0')}.${conversion ? 'wav' : path.extname(source).slice(1)}`;
@@ -107,6 +109,7 @@ ${ouvert ? 'Cet export contient seulement les contributions des personnes qui on
 console.log(`Export terminé : ${sortie}`);
 console.log(`  voix : ${lignesVoix.length} (${Math.floor(secondes / 60)} min ${secondes % 60} s, ${locuteurs} locuteurs)${conversion ? ', converties en WAV 16 kHz mono' : ', format d’origine'}`);
 console.log(`  textes : ${textes.length}`);
+if (sansTexte) console.log(`  ${sansTexte} voix sans texte laissées de côté : écrivez leur texte dans l’onglet Valider.`);
 if (!conversion && !args.includes('--sans-conversion')) console.log('  ffmpeg est absent : installez-le (apt install -y ffmpeg) pour obtenir des WAV prêts pour l’entraînement.');
 if (manquants) console.log(`  ${manquants} enregistrement(s) validé(s) sans fichier audio, ignoré(s).`);
 if (illisibles) console.log(`  ${illisibles} enregistrement(s) illisible(s), ignoré(s).`);

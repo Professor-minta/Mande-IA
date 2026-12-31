@@ -1,7 +1,7 @@
 (() => {
   const $ = (s) => document.querySelector(s);
   const $$ = (s) => [...document.querySelectorAll(s)];
-  const state = { passes: [], moi: null, options: null, consigne: { voix: null, traduction: null }, element: null, mode: 'voix', val: 'voix', periode: 'mois' };
+  const state = { passes: [], moi: null, options: null, consigne: { voix: null, traduction: null }, element: null, mode: 'voix', source: 'lire', val: 'voix', periode: 'mois' };
   const nf = new Intl.NumberFormat('fr-FR');
   const COLORS = ['#14b8a6', '#f97316', '#e8604c', '#8b5cf6', '#22c55e', '#eab308'];
 
@@ -14,6 +14,7 @@
   }
   const post = (url, body) => api(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
   function say(el, text, kind = '') { el.textContent = text; el.className = `status ${kind}`; }
+  function direVotes(n) { $('#val-n').textContent = n > 1 ? `${n} personnes sont d'accord` : "1 personne est d'accord"; }
   const initial = (name) => (String(name || '?').trim()[0] || '?').toUpperCase();
 
   async function loadMoi() {
@@ -41,7 +42,7 @@
       $('#c-qualite').textContent = s.qualite == null ? 'Qualité de validation : à venir' : `Qualité de validation : ${String(s.qualite).replace('.', ',')} %`;
       $('#c-minutes').textContent = `Voix validées : ${nf.format(s.minutesValidees)} min`;
       $('#top-membres').textContent = totalMembres(s);
-      $('#val-n').textContent = String(s.votesRequis);
+      direVotes(s.votesRequis);
     } catch {}
     try {
       const top = await api('/api/classement?periode=mois');
@@ -167,12 +168,27 @@
         $('#v-bm').textContent = data.consigne ? data.consigne.bm : 'Vous avez lu toutes les phrases. Merci ! Écrivez de nouvelles phrases pour en ajouter.';
         $('#v-fr').textContent = data.consigne?.fr || '';
         resetRecording();
-        $('#v-rec').disabled = !data.consigne;
+        majMicro();
       } else {
         $('#t-fr').textContent = data.consigne ? data.consigne.fr : 'Vous avez traduit toutes les phrases. Merci !';
         $('#t-bm').value = '';
       }
     } catch (e) { say($('#c-status'), e.message, 'err'); }
+  }
+
+  const phraseLibre = () => ({ bm: $('#l-bm').value.trim(), fr: $('#l-fr').value.trim() });
+  function majMicro() {
+    const p = phraseLibre();
+    const pret = state.source === 'libre' ? p.bm.length > 1 && p.fr.length > 1 : Boolean(state.consigne.voix);
+    $('#v-rec').disabled = !pret && rec.media?.state !== 'recording';
+    if (rec.blob) $('#v-send').disabled = !pret || rec.ms < 1000;
+  }
+  function setSource(source) {
+    if (rec.media?.state === 'recording' || source === state.source) return;
+    state.source = source;
+    $$('[data-source]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.source === source)));
+    $('#v-lire').hidden = source !== 'lire'; $('#v-libre').hidden = source !== 'libre'; $('#v-skip').hidden = source !== 'lire';
+    resetRecording(); majMicro(); say($('#c-status'), '');
   }
 
   const rec = { media: null, chunks: [], blob: null, start: 0, timer: 0, ms: 0 };
@@ -223,20 +239,21 @@
     }, 200);
   }
   async function sendVoice() {
-    const c = state.consigne.voix;
-    if (!rec.blob || !c) return;
+    const libre = state.source === 'libre'; const c = state.consigne.voix;
+    if (!rec.blob || (!libre && !c)) return;
     const form = new FormData();
     const ext = rec.blob.type.includes('mp4') ? 'm4a' : rec.blob.type.includes('ogg') ? 'ogg' : 'webm';
     form.append('audio', rec.blob, `voix.${ext}`);
-    form.append('consigne', String(c.id));
+    if (libre) { const p = phraseLibre(); form.append('bm', p.bm); form.append('fr', p.fr); } else form.append('consigne', String(c.id));
     form.append('duree', String(Math.min(rec.ms, 16000)));
     $('#v-send').disabled = true;
     say($('#c-status'), 'Envoi…');
     try {
       await api('/api/voix', { method: 'POST', body: form });
-      say($('#c-status'), 'Merci ! Votre voix est envoyée. Voici la phrase suivante.', 'ok');
+      say($('#c-status'), libre ? 'Merci ! Votre voix et votre texte sont envoyés ensemble. Écrivez la phrase suivante.' : 'Merci ! Votre voix est envoyée. Voici la phrase suivante.', 'ok');
+      if (libre) { $('#l-bm').value = ''; $('#l-fr').value = ''; resetRecording(); majMicro(); }
       await loadMoi();
-      nextConsigne('voix');
+      if (!libre) nextConsigne('voix');
     } catch (e) { say($('#c-status'), e.message, 'err'); $('#v-send').disabled = false; }
   }
 
@@ -252,13 +269,18 @@
     try {
       const data = await api(`/api/a-valider?type=${state.val}&sauf=${state.passes.slice(-50).join(',')}`);
       state.element = data.element;
+      direVotes(data.votesRequis);
       $('#val-card').hidden = !data.element;
       $('#val-vide').hidden = Boolean(data.element);
       if (!data.element) return;
       const e = data.element;
-      $('#val-q').textContent = e.type === 'voix' ? (e.bm ? 'Cette voix lit-elle bien la phrase, de façon claire ?' : 'Cette voix parle-t-elle bambara, clairement et sans bruit gênant ?') : e.type === 'traduction' ? 'Cette traduction en bambara est-elle juste ?' : 'Cette phrase est-elle du bambara correct et naturel ?';
+      $('#val-q').textContent = e.type === 'voix' ? (e.bm ? 'Cette voix lit-elle bien la phrase, de façon claire ?' : 'Cette voix n’a pas encore de texte. Écoutez, puis écrivez ce qu’elle dit.') : e.type === 'traduction' ? 'Cette traduction en bambara est-elle juste ?' : 'Cette phrase est-elle du bambara correct et naturel ?';
       $('#val-bm').textContent = e.bm || '';
       $('#val-fr').textContent = e.fr || '';
+      const muette = e.type === 'voix' && !e.bm;
+      $('#val-texte').hidden = muette; $('#val-ecrire').hidden = !muette; $('#val-oui').hidden = muette;
+      $('#val-non').textContent = muette ? 'Voix inutilisable' : "Non, c'est faux";
+      $('#e-bm').value = ''; $('#e-fr').value = e.fr || '';
       const audio = $('#val-audio');
       audio.hidden = !e.audio;
       if (e.audio) audio.src = e.audio; else audio.removeAttribute('src');
@@ -272,6 +294,16 @@
       say($('#val-status'), value ? 'Merci pour votre avis.' : '', 'ok');
       nextElement();
     } catch (e) { say($('#val-status'), e.message, 'err'); }
+  }
+
+  async function ecrireTexte(event) {
+    event.preventDefault();
+    if (!state.element) return;
+    try {
+      await post('/api/transcription', { element: state.element.id, bm: $('#e-bm').value, fr: $('#e-fr').value });
+      say($('#val-status'), 'Merci ! Le texte est lié à la voix. Une autre personne va le vérifier.', 'ok');
+      nextElement();
+    } catch (e) { say($('#val-status'), e.message, 'err'); if (e.status === 409) nextElement(); }
   }
 
   // Classement
@@ -333,6 +365,7 @@
     const { selectionStart: a, selectionEnd: b, value } = area;
     area.value = value.slice(0, a) + button.dataset.car + value.slice(b);
     area.focus(); area.selectionStart = area.selectionEnd = a + 1;
+    area.dispatchEvent(new Event('input', { bubbles: true }));
   }
 
   async function route() {
@@ -375,6 +408,10 @@
     try { await post('/api/traduction', { consigne: c.id, bm: $('#t-bm').value }); say($('#c-status'), 'Merci ! Voici la phrase suivante.', 'ok'); loadMoi(); nextConsigne('traduction'); }
     catch (err) { say($('#c-status'), err.message, 'err'); }
   });
+  $$('[data-source]').forEach((b) => b.addEventListener('click', () => setSource(b.dataset.source)));
+  $('#v-libre').addEventListener('input', majMicro);
+  $('#v-libre').addEventListener('submit', (e) => e.preventDefault());
+  $('#val-ecrire').addEventListener('submit', ecrireTexte);
   $('#val-oui').addEventListener('click', () => vote(1));
   $('#val-non').addEventListener('click', () => vote(-1));
   $('#val-skip').addEventListener('click', () => vote(0));
