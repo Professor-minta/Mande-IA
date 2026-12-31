@@ -21,6 +21,7 @@
     const data = await api('/api/moi');
     state.moi = data.contributeur ? data : null;
     state.retour = data.retour;
+    state.ecoute = data.ecoute; $('#credit-ecoute').hidden = !data.ecoute;
     const nom = state.moi?.contributeur.pseudo;
     $('#haut-nom').textContent = nom || ''; $('#haut-nom').hidden = !nom;
     $('#sortir').hidden = !nom; $('#entrer').hidden = Boolean(nom);
@@ -192,12 +193,14 @@
     if (source === 'lire' && !state.consigne.voix) nextConsigne('voix');
   }
 
-  const rec = { media: null, chunks: [], blob: null, start: 0, timer: 0, ms: 0, envoi: false };
+  const rec = { media: null, chunks: [], blob: null, start: 0, timer: 0, ms: 0, envoi: false, auto: '' };
   const MAX_MS = 15000;
   function fmt(ms) { const s = Math.floor(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }
   function resetRecording() {
     clearInterval(rec.timer);
     rec.blob = null; rec.ms = 0;
+    if (rec.auto && $('#l-bm').value === rec.auto) $('#l-bm').value = '';
+    rec.auto = '';
     $('#v-time').textContent = `0:00 / ${fmt(MAX_MS)}`;
     const player = $('#v-player'); if (player.src) URL.revokeObjectURL(player.src); player.removeAttribute('src'); player.hidden = true;
     $('#v-send').disabled = true; $('#v-redo').hidden = true; $('#v-rec').hidden = false;
@@ -229,6 +232,7 @@
       majMicro();
       const aEcrire = state.source === 'libre' && $('#v-send').disabled;
       say($('#c-status'), ok ? (aEcrire ? 'Écoutez-vous, puis écrivez ce que vous avez dit, en bambara et en français.' : 'Écoutez-vous, puis envoyez ou recommencez.') : 'Trop court : dites toute la phrase.', ok ? '' : 'err');
+      if (ok && state.ecoute && state.source === 'libre' && !$('#l-bm').value.trim()) ecouter();
     };
     rec.start = Date.now();
     rec.media.start();
@@ -240,13 +244,25 @@
       if (ms >= MAX_MS && rec.media.state === 'recording') rec.media.stop();
     }, 200);
   }
+  const nomAudio = (blob) => `voix.${blob.type.includes('mp4') ? 'm4a' : blob.type.includes('ogg') ? 'ogg' : 'webm'}`;
+  async function ecouter() {
+    const { blob } = rec; const champ = $('#l-bm');
+    const form = new FormData(); form.append('audio', blob, nomAudio(blob));
+    say($('#c-status'), 'Votre voix devient du texte…');
+    let texte = '';
+    try { texte = (await api('/api/ecoute', { method: 'POST', body: form })).texte; } catch { /* La personne écrit alors elle-même. */ }
+    if (rec.blob !== blob || rec.envoi || state.source !== 'libre') return;
+    if (champ.value.trim()) { say($('#c-status'), 'Écoutez-vous, puis finissez d’écrire en bambara et en français.'); return; }
+    if (!texte) { say($('#c-status'), 'Le texte n’est pas sorti cette fois. Écrivez ce que vous avez dit, en bambara et en français.'); return; }
+    champ.value = texte; rec.auto = texte; majMicro();
+    say($('#c-status'), 'Voici le texte de votre voix. Il peut contenir des erreurs : écoutez-vous, corrigez les mots faux, puis écrivez le français.', 'ok');
+  }
   async function sendVoice() {
     const libre = state.source === 'libre'; const c = state.consigne.voix;
     if (!rec.blob || (!libre && !c)) return;
     const form = new FormData();
-    const ext = rec.blob.type.includes('mp4') ? 'm4a' : rec.blob.type.includes('ogg') ? 'ogg' : 'webm';
-    form.append('audio', rec.blob, `voix.${ext}`);
-    if (libre) { const p = phraseLibre(); form.append('bm', p.bm); form.append('fr', p.fr); } else form.append('consigne', String(c.id));
+    form.append('audio', rec.blob, nomAudio(rec.blob));
+    if (libre) { const p = phraseLibre(); form.append('bm', p.bm); form.append('fr', p.fr); if (rec.auto) form.append('auto', rec.auto); } else form.append('consigne', String(c.id));
     form.append('duree', String(Math.min(rec.ms, 16000)));
     // Pendant l'envoi, taper dans les textes ne doit pas réactiver le bouton (sinon la voix part deux fois).
     rec.envoi = true; $('#v-send').disabled = true;
