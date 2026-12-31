@@ -17,7 +17,7 @@ const rateLimit = require('express-rate-limit');
 const fs = require('fs');
 const path = require('path');
 const { setupWhatsApp, isWebhookPath } = require('./connectors/whatsapp');
-const { setupPayments, migrate: migratePayments, isPro, manualInfo, PRO_DAILY_QUESTIONS } = require('./connectors/paiement');
+const { setupPayments, estProprietaire, migrate: migratePayments, isPro, manualInfo, PRO_DAILY_QUESTIONS } = require('./connectors/paiement');
 const { setupDeveloppeurs } = require('./connectors/developpeurs');
 const { setupLivre } = require('./connectors/livre');
 const { setupSites } = require('./connectors/sites');
@@ -533,7 +533,7 @@ app.get('/api/voice/stream/:id', (req, res) => {
 
 setupWhatsApp(app, { db, day, now });
 const developpeurs = setupDeveloppeurs(app, { db, getUser, now, id, isOwner });
-const livre = setupLivre(app, { db, getUser, now, isOwner });
+const livre = setupLivre(app, { db, getUser, now, isOwner: estProprietaire(getUser) });
 setupPayments(app, { db, getUser, now, id, surAccesDeveloppeur: developpeurs.annoncerAcces, surAchatLivre: livre.annoncerAchat, livreEnVente: livre.enVente });
 setupCommandes(app, { db, getUser, now, id, manualInfo, sites });
 setupProspects(app, { db, getUser, now, id, sites, isOwner });
