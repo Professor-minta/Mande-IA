@@ -19,6 +19,7 @@ const path = require('path');
 const { setupWhatsApp, isWebhookPath } = require('./connectors/whatsapp');
 const { setupPayments, migrate: migratePayments, isPro, manualInfo, PRO_DAILY_QUESTIONS } = require('./connectors/paiement');
 const { setupDeveloppeurs } = require('./connectors/developpeurs');
+const { setupLivre } = require('./connectors/livre');
 const { setupSites } = require('./connectors/sites');
 const { setupCommandes } = require('./connectors/commandes');
 const { setupProspects } = require('./connectors/prospects');
@@ -99,7 +100,7 @@ const SITE_ORIGINS = new Set(String(process.env.CORS_ORIGINS || 'https://mintase
 const CORS_PATHS = new Set(['/api/ai/stream', '/api/health', '/api/commandes/catalogue', '/api/parrainage', '/api/demandes', '/api/auth', '/api/auth/oubli', '/api/paiement/checkout', '/api/paiement/verifier']);
 app.use((req, res, next) => {
   const origin = req.get('origin');
-  if (!origin || !SITE_ORIGINS.has(origin) || !(CORS_PATHS.has(req.path) || req.path.startsWith('/api/developers/'))) return next();
+  if (!origin || !SITE_ORIGINS.has(origin) || !(CORS_PATHS.has(req.path) || req.path.startsWith('/api/developers/') || req.path.startsWith('/api/livre/'))) return next();
   res.set({ 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Credentials': 'true', 'Cross-Origin-Resource-Policy': 'same-site', Vary: 'Origin' });
   if (req.method !== 'OPTIONS') return next();
   res.set({ 'Access-Control-Allow-Methods': 'GET, POST', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '86400' });
@@ -108,7 +109,7 @@ app.use((req, res, next) => {
 app.use(express.json({ limit: '1mb', verify: (req, res, buffer) => { if (isWebhookPath(req.originalUrl)) req.rawBody = buffer; }}));
 app.use(express.urlencoded({ extended: false }));
 app.use(session({ store: new (SQLiteStoreFactory(session))({ db: 'sessions.db', dir: DATA_DIR }), secret: SESSION_SECRET, proxy: true, resave: false, saveUninitialized: false, cookie: { httpOnly: true, secure: 'auto', sameSite: 'lax', maxAge: 30 * 24 * 60 * 60 * 1000 } }));
-app.use('/api', rateLimit({ windowMs: 15 * 60 * 1000, limit: 120, standardHeaders: true, legacyHeaders: false, skip: (req) => isOwner(req) || isWebhookPath(req.originalUrl) || req.path === '/paiement/webhook' || req.path.startsWith('/v1/') || req.path.startsWith('/developers/') }));
+app.use('/api', rateLimit({ windowMs: 15 * 60 * 1000, limit: 120, standardHeaders: true, legacyHeaders: false, skip: (req) => isOwner(req) || isWebhookPath(req.originalUrl) || req.path === '/paiement/webhook' || req.path.startsWith('/v1/') || req.path.startsWith('/developers/') || req.path.startsWith('/livre/') }));
 const voiceLimit = rateLimit({ windowMs: 15 * 60 * 1000, limit: 40, standardHeaders: true, legacyHeaders: false });
 const aiLimit = rateLimit({ windowMs: 15 * 60 * 1000, limit: 25, standardHeaders: true, legacyHeaders: false });
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024 } });
@@ -532,7 +533,8 @@ app.get('/api/voice/stream/:id', (req, res) => {
 
 setupWhatsApp(app, { db, day, now });
 const developpeurs = setupDeveloppeurs(app, { db, getUser, now, id, isOwner });
-setupPayments(app, { db, getUser, now, id, surAccesDeveloppeur: developpeurs.annoncerAcces });
+const livre = setupLivre(app, { db, getUser, now, isOwner });
+setupPayments(app, { db, getUser, now, id, surAccesDeveloppeur: developpeurs.annoncerAcces, surAchatLivre: livre.annoncerAchat, livreEnVente: livre.enVente });
 setupCommandes(app, { db, getUser, now, id, manualInfo, sites });
 setupProspects(app, { db, getUser, now, id, sites, isOwner });
 const drive = setupDrive(app, { db, getUser, now, secret: SESSION_SECRET });

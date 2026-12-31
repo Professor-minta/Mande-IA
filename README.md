@@ -249,6 +249,15 @@ Domaine propre d'un client (`hotel-djoliba.com`) : créez le site dans aaPanel a
 - **E-mails** : bienvenue à la création du compte, puis accès ouvert après le paiement, par Brevo.
 - `DEVELOPPEURS_URL` change l'adresse de retour après paiement (facultatif).
 
+## Livre d'architecture
+
+`mintaservices.com/developers/livre` (dépôt Minta-services) vend le livre PDF, 30 000 FCFA une seule fois (`LIVRE_PRIX`). Un compte Mande-IA suffit.
+
+- **Le PDF n'est jamais dans ce dépôt ni dans `public/`.** Le compte admin l'envoie depuis la page du livre. Il est gardé dans `data/livre/livre.pdf` et servi par `/api/livre/pdf` aux comptes qui ont payé.
+- **La vente est fermée au départ.** L'admin relit le livre, puis touche « Mettre en vente ».
+- **Lecture en ligne** : `/livre/lire`, avec pdf.js 6.5.438 (Apache 2.0) dans `public/livre/`. Le fichier arrive par morceaux.
+- Un paiement manuel se valide sur `/admin/paiements`. Le lecteur reçoit un e-mail par Brevo.
+
 ## Mande-IA Pro et paiement
 
 | Formule | Prix | Durée | Appels en direct |

@@ -9,7 +9,9 @@ const PLANS = {
   trimestre: { id: 'trimestre', label: 'Pro 3 mois', price: 8000, days: 90, minutes: 180 }
 };
 const PLAN_DEVELOPPEUR = { id: 'developpeur', label: 'Accès développeur', price: 4500, description: 'Accès au Developer Dashboard de Minta Services', retour: `${(process.env.DEVELOPPEURS_URL || 'https://mintaservices.com/developers/dashboard').replace(/\/+$/, '')}/` };
-const planDe = (planId) => (planId === PLAN_DEVELOPPEUR.id ? PLAN_DEVELOPPEUR : Object.hasOwn(PLANS, String(planId)) ? PLANS[planId] : undefined);
+const PLAN_LIVRE = { id: 'livre', label: 'Livre d’architecture', price: Math.round(Number(process.env.LIVRE_PRIX)) || 30000, description: 'Livre PDF : construire sa plateforme web et son assistant IA', retour: `${(process.env.LIVRE_URL || 'https://mintaservices.com/developers/livre').replace(/\/+$/, '')}/` };
+const PLANS_UNIQUES = { developpeur: PLAN_DEVELOPPEUR, livre: PLAN_LIVRE };
+const planDe = (planId) => (Object.hasOwn(PLANS_UNIQUES, String(planId)) ? PLANS_UNIQUES[planId] : Object.hasOwn(PLANS, String(planId)) ? PLANS[planId] : undefined);
 const descriptionDe = (plan) => plan.description || `${plan.label} : ${plan.days} jours de Mande-IA Pro`;
 const adresseAnnulation = (plan) => `${plan.retour || `${PUBLIC_URL}/`}?paiement=annule`;
 const PRO_DAILY_QUESTIONS = 100;
@@ -41,9 +43,10 @@ function isPro(user) {
   return user?.plan === 'pro' && (!user.pro_until || user.pro_until > new Date().toISOString());
 }
 
-function accesDeveloppeur(db, userId) {
-  return Boolean(db.prepare("SELECT 1 FROM payments WHERE user_id = ? AND plan = ? AND status = 'paid'").get(userId, PLAN_DEVELOPPEUR.id));
+function aPaye(db, userId, planId) {
+  return Boolean(db.prepare("SELECT 1 FROM payments WHERE user_id = ? AND plan = ? AND status = 'paid'").get(userId, planId));
 }
+const accesDeveloppeur = (db, userId) => aPaye(db, userId, PLAN_DEVELOPPEUR.id);
 
 function manualInfo() {
   return {
@@ -63,7 +66,7 @@ function makeActivator(db, now = () => new Date().toISOString()) {
   return db.transaction((payment, plan, note) => {
     const updated = db.prepare("UPDATE payments SET status = 'paid', paid_at = ?, note = COALESCE(?, note) WHERE id = ? AND status != 'paid'").run(now(), note || null, payment.id);
     if (!updated.changes) return false;
-    if (payment.plan === PLAN_DEVELOPPEUR.id) return true;
+    if (Object.hasOwn(PLANS_UNIQUES, payment.plan)) return true;
     const user = db.prepare('SELECT pro_until FROM users WHERE id = ?').get(payment.user_id);
     if (!user) return true;
     const start = user.pro_until && user.pro_until > now() ? new Date(user.pro_until) : new Date();
@@ -248,7 +251,7 @@ const PROVIDERS = {
   }
 };
 
-function setupPayments(app, { db, getUser, now, id, surAccesDeveloppeur = () => {} }) {
+function setupPayments(app, { db, getUser, now, id, surAccesDeveloppeur = () => {}, surAchatLivre = () => {}, livreEnVente = () => false }) {
   migrate(db);
   const active = provider();
   console.log(active ? `Paiement : ${active}${active === 'paydunya' && process.env.PAYDUNYA_MODE === 'test' ? ' (mode test)' : ''}${active === 'hub2' ? ` (${hub2Headers().Environment})` : ''}${active === 'manuel' ? ` (${manualInfo().moyens.map((m) => m.nom).join(', ')} ; validation sur /admin/paiements)` : ''}.` : 'Paiement : désactivé (PAIEMENT_PROVIDER vide ou clés manquantes). « Passer à Pro » ouvre WhatsApp.');
@@ -257,6 +260,7 @@ function setupPayments(app, { db, getUser, now, id, surAccesDeveloppeur = () => 
   const activate = (payment, plan, note) => {
     const fait = activer(payment, plan, note);
     if (fait && payment.plan === PLAN_DEVELOPPEUR.id) surAccesDeveloppeur(getUser(payment.user_id));
+    if (fait && payment.plan === PLAN_LIVRE.id) surAchatLivre(getUser(payment.user_id));
     return fait;
   };
   const ownerEmail = () => String(process.env.PAIEMENT_ADMIN || process.env.STATS_PROPRIETAIRE || process.env.GMAIL_PROPRIETAIRE || process.env.DRIVE_PROPRIETAIRE || process.env.META_PROPRIETAIRE || '').trim().toLowerCase();
@@ -293,7 +297,8 @@ function setupPayments(app, { db, getUser, now, id, surAccesDeveloppeur = () => 
       if (!user) return res.status(401).json({ error: 'Connectez-vous ou créez un compte pour payer.' });
       const plan = planDe(req.body?.plan);
       if (!plan) return res.status(400).json({ error: 'Formule inconnue.' });
-      if (plan === PLAN_DEVELOPPEUR && accesDeveloppeur(db, user.id)) return res.status(409).json({ error: 'Votre accès est déjà payé.' });
+      if (Object.hasOwn(PLANS_UNIQUES, plan.id) && aPaye(db, user.id, plan.id)) return res.status(409).json({ error: plan === PLAN_LIVRE ? 'Vous avez déjà acheté ce livre.' : 'Votre accès est déjà payé.' });
+      if (plan === PLAN_LIVRE && !livreEnVente()) return res.status(409).json({ error: 'Le livre n’est pas encore en vente.' });
       if (active === 'manuel') {
         const since = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString();
         let pending = db.prepare("SELECT reference FROM payments WHERE user_id = ? AND plan = ? AND provider = 'manuel' AND status = 'pending' AND created_at > ? ORDER BY created_at DESC").get(user.id, plan.id, since);
@@ -335,7 +340,8 @@ function setupPayments(app, { db, getUser, now, id, surAccesDeveloppeur = () => 
   app.all('/paiement/retour', (req, res) => {
     const reference = Object.values(PROVIDERS).map((p) => p.reference(req)).find(Boolean) || '';
     const paiement = reference ? db.prepare('SELECT plan, reference FROM payments WHERE reference = ? OR provider_id = ?').get(String(reference), String(reference)) : null;
-    if (paiement?.plan === PLAN_DEVELOPPEUR.id) return res.redirect(303, `${PLAN_DEVELOPPEUR.retour}?paiement=retour&ref=${encodeURIComponent(paiement.reference)}`);
+    const retour = PLANS_UNIQUES[paiement?.plan]?.retour;
+    if (retour) return res.redirect(303, `${retour}?paiement=retour&ref=${encodeURIComponent(paiement.reference)}`);
     res.redirect(303, `/?paiement=retour&ref=${encodeURIComponent(reference)}`);
   });
 
@@ -359,7 +365,7 @@ function setupPayments(app, { db, getUser, now, id, surAccesDeveloppeur = () => 
     res.json({
       mode: active || null,
       manuel: manualInfo(),
-      plans: [...Object.values(PLANS), PLAN_DEVELOPPEUR],
+      plans: [...Object.values(PLANS), ...Object.values(PLANS_UNIQUES)],
       attente: paymentRows("p.status = 'pending' AND p.provider = 'manuel' ORDER BY p.created_at DESC LIMIT 50"),
       recents: paymentRows("p.status != 'pending' ORDER BY COALESCE(p.paid_at, p.created_at) DESC LIMIT 30"),
       total
@@ -387,7 +393,7 @@ function setupPayments(app, { db, getUser, now, id, surAccesDeveloppeur = () => 
     if (!plan) return res.status(400).json({ error: 'Formule inconnue.' });
     const target = db.prepare('SELECT id FROM users WHERE email = ?').get(String(req.body?.email || '').trim().toLowerCase());
     if (!target) return res.status(404).json({ error: 'Aucun compte avec cette adresse. La personne doit d’abord créer son compte sur ia.mintaservices.com.' });
-    if (plan === PLAN_DEVELOPPEUR && accesDeveloppeur(db, target.id)) return res.status(409).json({ error: 'Ce compte a déjà l’accès développeur.' });
+    if (Object.hasOwn(PLANS_UNIQUES, plan.id) && aPaye(db, target.id, plan.id)) return res.status(409).json({ error: `Ce compte a déjà payé : ${plan.label}.` });
     const payment = { id: id(), user_id: target.id, plan: plan.id, amount: plan.price, reference: manualReference() };
     db.prepare('INSERT INTO payments (id, user_id, plan, amount, provider, reference, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)').run(payment.id, target.id, plan.id, plan.price, 'manuel', payment.reference, now());
     activate(payment, plan, cleanNote(req.body?.note));
@@ -397,4 +403,4 @@ function setupPayments(app, { db, getUser, now, id, surAccesDeveloppeur = () => 
   });
 }
 
-module.exports = { setupPayments, migrate, isPro, manualInfo, makeActivator, PLANS, PLAN_DEVELOPPEUR, planDe, accesDeveloppeur, PRO_DAILY_QUESTIONS };
+module.exports = { setupPayments, migrate, isPro, manualInfo, makeActivator, PLANS, PLAN_DEVELOPPEUR, PLAN_LIVRE, planDe, aPaye, accesDeveloppeur, PRO_DAILY_QUESTIONS };
