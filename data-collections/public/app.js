@@ -306,14 +306,14 @@
     if (m) {
       const c = m.contributeur; const n = m.compteurs;
       $('#co-pseudo').textContent = c.pseudo;
-      $('#pr-pseudo').value = c.pseudo; $('#pr-email').value = c.email || ''; $('#pr-region').value = c.region || ''; $('#pr-age').value = c.age || ''; $('#pr-genre').value = c.genre || '';
+      $('#pr-pseudo').value = c.pseudo; $('#pr-email').value = c.email || ''; $('#pr-region').value = c.region || ''; $('#pr-age').value = c.age || ''; $('#pr-genre').value = c.genre || ''; $('#pr-public').checked = c.publication;
       const items = [['Voix', n.voix], ['Phrases', n.phrases], ['Traductions', n.traductions], ['Validées', n.validees], ['Votes donnés', n.votes]];
       $('#co-compteurs').replaceChildren(...items.map(([label, v]) => { const li = document.createElement('li'); li.append(Object.assign(document.createElement('b'), { textContent: nf.format(v || 0) }), label); return li; }));
     }
   }
   async function saveProfile(event) {
     event.preventDefault();
-    const body = { pseudo: $('#pr-pseudo').value, email: $('#pr-email').value, region: $('#pr-region').value, age: $('#pr-age').value, genre: $('#pr-genre').value, majeur: $('#pr-majeur').checked, consentement: $('#pr-ok').checked };
+    const body = { pseudo: $('#pr-pseudo').value, email: $('#pr-email').value, region: $('#pr-region').value, age: $('#pr-age').value, genre: $('#pr-genre').value, majeur: $('#pr-majeur').checked, consentement: $('#pr-ok').checked, publication: $('#pr-public').checked };
     const first = !state.moi;
     try {
       const { bienvenue } = await post('/api/moi', body);

@@ -7,7 +7,7 @@
 <title>Data-Collections : administration</title>
 <link rel="icon" href="favicon.png" type="image/png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100,400;100,500;100,700;125,800&display=swap">
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
 <header class="haut">
@@ -32,6 +32,25 @@
     <ul class="diag-journal" id="d-journal"></ul>
     <p class="diag-liens"><a href="https://ia.mintaservices.com/diagnostic">Diagnostic de Mande-IA</a><a href="https://mintaservices.com/developers/dashboard/#admin">Admin du Developer Dashboard</a></p>
   </section>
+  <div class="panel terrain" id="terrain" hidden>
+    <h1>Voix du terrain</h1>
+    <p class="hint">Envoyez ici les extraits WAV découpés dans Audacity, une personne à la fois. Ils arrivent ensuite dans l'onglet Valider du site.</p>
+    <form class="profile" id="f-terrain">
+      <label>Code de la personne (jamais son vrai nom)<input id="te-pseudo" maxlength="30" required autocomplete="off" placeholder="Ex. : Ancien 01"></label>
+      <div class="three">
+        <label>Région<select id="te-region"><option value="">Non donnée</option></select></label>
+        <label>Âge<select id="te-age"><option value="">Non donné</option></select></label>
+        <label>Genre<select id="te-genre"><option value="">Non donné</option></select></label>
+      </div>
+      <label class="check"><input type="checkbox" id="te-ok" required> Cette personne a 18 ans ou plus et m'a donné son accord, écrit ou enregistré, pour que sa voix serve à Mande-IA.</label>
+      <label class="check"><input type="checkbox" id="te-public"> Elle accepte aussi que sa voix soit publiée en libre accès (Hugging Face), sans son nom.</label>
+      <label>Extraits audio (WAV)<input id="te-sons" type="file" accept=".wav,audio/wav" multiple></label>
+      <label>Tableau des textes (facultatif : metadata.csv avec file_name, bambara, francais)<input id="te-csv" type="file" accept=".csv,text/csv"></label>
+      <ol class="te-liste" id="te-liste"></ol>
+      <button class="btn btn-teal" type="submit" id="te-envoyer" disabled>Envoyer les voix</button>
+      <p class="status" id="te-status" role="status"></p>
+    </form>
+  </div>
   <div class="panel" id="tableau" hidden>
     <div class="admin-tete"><h1>Membres</h1></div>
     <p class="hint" id="total" role="status"></p>
@@ -40,6 +59,6 @@
     <p class="empty" id="vide" hidden></p>
   </div>
 </main>
-<script src="admin.js?v=2" defer></script>
+<script src="admin.js?v=3" defer></script>
 </body>
 </html>

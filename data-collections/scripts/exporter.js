@@ -11,12 +11,15 @@ const args = process.argv.slice(2);
 if (args.includes('--aide') || args.includes('--help')) {
   console.log('Usage : node scripts/exporter.js                    exporte les contributions validées dans data/exports/AAAA-MM-JJ');
   console.log('        node scripts/exporter.js /chemin/dossier    exporte dans ce dossier');
+  console.log('        ajoutez --public pour n’exporter que les personnes qui ont accepté la publication (dossier AAAA-MM-JJ-public)');
   console.log('        ajoutez --sans-conversion pour garder le format audio d’origine (sinon WAV 16 kHz mono avec ffmpeg)');
   process.exit(0);
 }
 
+const ouvert = args.includes('--public');
+const accord = ouvert ? 'AND c.publication_at IS NOT NULL' : '';
 const jour = new Date().toISOString().slice(0, 10);
-const sortie = path.resolve(args.find((a) => !a.startsWith('--')) || path.join(DATA_DIR, 'exports', jour));
+const sortie = path.resolve(args.find((a) => !a.startsWith('--')) || path.join(DATA_DIR, 'exports', ouvert ? `${jour}-public` : jour));
 const conversion = !args.includes('--sans-conversion') && (() => {
   try { execFileSync('ffmpeg', ['-version'], { stdio: 'ignore' }); return true; } catch { return false; }
 })();
@@ -41,7 +44,7 @@ fs.mkdirSync(path.join(sortie, 'voix', 'audio'), { recursive: true });
 
 const voix = db.prepare(`SELECT i.id, i.bm, i.fr, i.audio_file, i.duration_ms, i.contributor_id, c.region, c.age_range, c.gender
   FROM items i JOIN contributors c ON c.id = i.contributor_id
-  WHERE i.kind = 'voix' AND i.status = 'validee' AND i.audio_file IS NOT NULL ORDER BY i.id`).all();
+  WHERE i.kind = 'voix' AND i.status = 'validee' AND i.audio_file IS NOT NULL ${accord} ORDER BY i.id`).all();
 
 const lignesVoix = [];
 let manquants = 0;
@@ -61,7 +64,7 @@ ecrireCsv(path.join(sortie, 'voix', 'metadata.csv'), ['file_name', 'bambara', 'f
 
 const textes = db.prepare(`SELECT i.id, i.kind, i.bm, i.fr, i.contributor_id, c.region, c.age_range, c.gender
   FROM items i JOIN contributors c ON c.id = i.contributor_id
-  WHERE i.kind IN ('phrase', 'traduction') AND i.status = 'validee' ORDER BY i.id`).all();
+  WHERE i.kind IN ('phrase', 'traduction') AND i.status = 'validee' ${accord} ORDER BY i.id`).all();
 ecrireCsv(path.join(sortie, 'textes.csv'), ['id', 'type', 'bambara', 'francais', 'auteur', 'region', 'age', 'genre'],
   textes.map((t) => [t.id, t.kind, t.bm, t.fr, locuteur(t.contributor_id), t.region, t.age_range, t.gender]));
 
@@ -71,7 +74,7 @@ fs.writeFileSync(path.join(sortie, 'README.md'), `---
 language:
 - bm
 - fr
-pretty_name: Data-Collections by Minta Services
+${ouvert ? 'license: cc-by-4.0\n' : ''}pretty_name: Data-Collections by Minta Services
 task_categories:
 - automatic-speech-recognition
 - text-to-speech
@@ -98,7 +101,7 @@ Colonnes : \`bambara\` est le texte lu ou écrit, \`francais\` sa traduction qua
 
 Chaque contributeur a 18 ans ou plus et a accepté que ses enregistrements et ses textes soient utilisés par Minta Services pour développer Mande-IA et des outils en langues africaines. Il peut tout supprimer à tout moment : chaque nouvel export retire ses contributions.
 
-Jeu de données privé de Minta Services. Ne pas le rendre public ni le partager sans l'accord de Minta Services.
+${ouvert ? 'Cet export contient seulement les contributions des personnes qui ont aussi accepté leur publication en libre accès, sous licence CC BY 4.0. Il est interdit d’essayer d’identifier les locuteurs.' : "Jeu de données privé de Minta Services. Ne pas le rendre public ni le partager sans l'accord de Minta Services."}
 `);
 
 console.log(`Export terminé : ${sortie}`);
