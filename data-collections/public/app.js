@@ -184,7 +184,7 @@
     if (rec.blob) $('#v-send').disabled = rec.envoi || !pret || rec.ms < 1000;
   }
   function setSource(source) {
-    if (rec.media?.state === 'recording' || source === state.source) return;
+    if (rec.media?.state === 'recording' || rec.envoi || source === state.source) return;
     state.source = source;
     $$('[data-source]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.source === source)));
     $('#v-lire').hidden = source !== 'lire'; $('#v-libre').hidden = source !== 'libre'; $('#v-skip').hidden = source !== 'lire'; $('#v-aide').hidden = source !== 'libre';
@@ -264,17 +264,17 @@
     form.append('audio', rec.blob, nomAudio(rec.blob));
     if (libre) { const p = phraseLibre(); form.append('bm', p.bm); form.append('fr', p.fr); if (rec.auto) form.append('auto', rec.auto); } else form.append('consigne', String(c.id));
     form.append('duree', String(Math.min(rec.ms, 16000)));
-    // Pendant l'envoi, taper dans les textes ne doit pas réactiver le bouton (sinon la voix part deux fois).
-    rec.envoi = true; $('#v-send').disabled = true;
+    // Pendant l'envoi, rien ne doit réactiver le bouton (sinon la voix part deux fois),
+    // et « Recommencer » reste bloqué : la fin de l'envoi effacerait la nouvelle voix.
+    rec.envoi = true; $('#v-send').disabled = true; $('#v-redo').disabled = true;
     say($('#c-status'), 'Envoi…');
-    try {
-      await api('/api/voix', { method: 'POST', body: form });
-      rec.envoi = false;
-      say($('#c-status'), libre ? 'Merci ! Votre voix et votre texte sont envoyés ensemble. Dites la phrase suivante.' : 'Merci ! Votre voix est envoyée. Voici la phrase suivante.', 'ok');
-      if (libre) { $('#l-bm').value = ''; $('#l-fr').value = ''; resetRecording(); majMicro(); }
-      await loadMoi();
-      if (!libre) nextConsigne('voix');
-    } catch (e) { rec.envoi = false; say($('#c-status'), e.message, 'err'); majMicro(); }
+    try { await api('/api/voix', { method: 'POST', body: form }); }
+    catch (e) { rec.envoi = false; $('#v-redo').disabled = false; say($('#c-status'), e.message, 'err'); majMicro(); return; }
+    say($('#c-status'), libre ? 'Merci ! Votre voix et votre texte sont envoyés ensemble. Dites la phrase suivante.' : 'Merci ! Votre voix est envoyée. Voici la phrase suivante.', 'ok');
+    if (libre) { $('#l-bm').value = ''; $('#l-fr').value = ''; resetRecording(); }
+    try { await loadMoi(); if (!libre) await nextConsigne('voix'); }
+    catch { /* La voix est envoyée : un compteur pas à jour n'empêche pas de continuer. */ }
+    finally { rec.envoi = false; $('#v-redo').disabled = false; majMicro(); }
   }
 
   // Valider
@@ -412,7 +412,7 @@
   $$('.keys button').forEach((b) => b.addEventListener('mousedown', (e) => e.preventDefault()));
   $$('.keys button').forEach((b) => b.addEventListener('click', () => insertChar(b)));
   $('#v-rec').addEventListener('click', toggleRecording);
-  $('#v-redo').addEventListener('click', () => { resetRecording(); say($('#c-status'), ''); });
+  $('#v-redo').addEventListener('click', () => { if (rec.envoi) return; resetRecording(); say($('#c-status'), ''); });
   $('#v-send').addEventListener('click', sendVoice);
   $('#v-skip').addEventListener('click', () => nextConsigne('voix'));
   $('#t-skip').addEventListener('click', () => nextConsigne('traduction'));
