@@ -177,17 +177,18 @@
   }
 
   const phraseLibre = () => ({ bm: $('#l-bm').value.trim(), fr: $('#l-fr').value.trim() });
+  // « Écrire ma phrase » : on enregistre d'abord, puis on écrit en dessous ce qu'on a dit, en bambara et en français.
   function majMicro() {
-    const p = phraseLibre();
-    const pret = state.source === 'libre' ? p.bm.length > 1 && p.fr.length > 1 : Boolean(state.consigne.voix);
-    $('#v-rec').disabled = !pret && rec.media?.state !== 'recording';
-    if (rec.blob) $('#v-send').disabled = !pret || rec.ms < 1000;
+    const libre = state.source === 'libre'; const p = phraseLibre();
+    const textes = libre ? p.bm.length > 1 && p.fr.length > 1 : Boolean(state.consigne.voix);
+    $('#v-rec').disabled = !libre && !textes && rec.media?.state !== 'recording';
+    $('#v-send').disabled = !rec.blob || rec.ms < 1000 || !textes;
   }
   function setSource(source) {
     if (rec.media?.state === 'recording' || source === state.source) return;
     state.source = source;
     $$('[data-source]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.source === source)));
-    $('#v-lire').hidden = source !== 'lire'; $('#v-libre').hidden = source !== 'libre'; $('#v-skip').hidden = source !== 'lire';
+    $('#v-lire').hidden = source !== 'lire'; $('#v-libre').hidden = source !== 'libre'; $('#v-libre-aide').hidden = source !== 'libre'; $('#v-skip').hidden = source !== 'lire';
     resetRecording(); majMicro(); say($('#c-status'), '');
   }
 
@@ -225,8 +226,9 @@
       $('#v-rec').classList.remove('is-rec'); $('#v-rec').hidden = true;
       $('#v-redo').hidden = false;
       const ok = rec.ms >= 1000;
-      $('#v-send').disabled = !ok;
-      say($('#c-status'), ok ? 'Écoutez-vous, puis envoyez ou recommencez.' : 'Trop court : lisez toute la phrase.', ok ? '' : 'err');
+      majMicro();
+      const suite = state.source === 'libre' ? 'Écoutez-vous, écrivez en dessous ce que vous avez dit, en bambara et en français, puis envoyez.' : 'Écoutez-vous, puis envoyez ou recommencez.';
+      say($('#c-status'), ok ? suite : 'Trop court : dites toute la phrase.', ok ? '' : 'err');
     };
     rec.start = Date.now();
     rec.media.start();
@@ -250,7 +252,7 @@
     say($('#c-status'), 'Envoi…');
     try {
       await api('/api/voix', { method: 'POST', body: form });
-      say($('#c-status'), libre ? 'Merci ! Votre voix et votre texte sont envoyés ensemble. Écrivez la phrase suivante.' : 'Merci ! Votre voix est envoyée. Voici la phrase suivante.', 'ok');
+      say($('#c-status'), libre ? 'Merci ! Votre voix et votre texte sont envoyés ensemble. Enregistrez la phrase suivante.' : 'Merci ! Votre voix est envoyée. Voici la phrase suivante.', 'ok');
       if (libre) { $('#l-bm').value = ''; $('#l-fr').value = ''; resetRecording(); majMicro(); }
       await loadMoi();
       if (!libre) nextConsigne('voix');

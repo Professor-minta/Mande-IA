@@ -108,17 +108,17 @@
         <p class="hint">Lisez la phrase clairement, à votre rythme normal, dans un endroit calme.</p>
         <div class="sentence"><p class="bm" id="v-bm">…</p><p class="fr" id="v-fr"></p></div>
       </div>
-      <form id="v-libre" class="saisie" hidden>
-        <p class="hint">Écrivez votre phrase et ce qu'elle signifie. Ensuite, enregistrez-la exactement comme vous l'avez écrite.</p>
-        <label>Ma phrase en bambara<textarea id="l-bm" rows="2" maxlength="300" placeholder="Ex. : Sini n bɛna taa sugu la."></textarea></label>
-        <p class="keys">Lettres du bambara : <button type="button" data-car="ɛ">ɛ</button><button type="button" data-car="ɔ">ɔ</button><button type="button" data-car="ɲ">ɲ</button><button type="button" data-car="ŋ">ŋ</button><button type="button" data-car="Ɛ">Ɛ</button><button type="button" data-car="Ɔ">Ɔ</button><button type="button" data-car="Ɲ">Ɲ</button></p>
-        <label>Ce qu'elle signifie en français<textarea id="l-fr" rows="2" maxlength="300" placeholder="Ex. : Demain, j'irai au marché."></textarea></label>
-      </form>
+      <p class="hint" id="v-libre-aide" hidden>Dites une phrase en bambara, comme vous parlez. Ensuite, écrivez en dessous ce que vous avez dit, en bambara et en français.</p>
       <div class="recorder">
         <button class="rec" id="v-rec" type="button" aria-label="Enregistrer"><span></span></button>
         <p class="rec-time" id="v-time">0:00 / 0:15</p>
       </div>
       <audio id="v-player" controls hidden></audio>
+      <form id="v-libre" class="saisie" hidden>
+        <label>Ce que j'ai dit, en bambara<textarea id="l-bm" rows="2" maxlength="300" placeholder="Ex. : Sini n bɛna taa sugu la."></textarea></label>
+        <p class="keys">Lettres du bambara : <button type="button" data-car="ɛ">ɛ</button><button type="button" data-car="ɔ">ɔ</button><button type="button" data-car="ɲ">ɲ</button><button type="button" data-car="ŋ">ŋ</button><button type="button" data-car="Ɛ">Ɛ</button><button type="button" data-car="Ɔ">Ɔ</button><button type="button" data-car="Ɲ">Ɲ</button></p>
+        <label>Ce que cela veut dire en français<textarea id="l-fr" rows="2" maxlength="300" placeholder="Ex. : Demain, j'irai au marché."></textarea></label>
+      </form>
       <div class="row-btns">
         <button class="btn btn-teal" id="v-send" type="button" disabled>Envoyer ma voix</button>
         <button class="btn btn-line" id="v-redo" type="button" hidden>Recommencer</button>
@@ -269,6 +269,6 @@
   <p>Vous créez des sites web ? <a href="https://mintaservices.com/developers/dashboard/">Rejoignez le Developer Dashboard</a>.</p>
   <p><a href="mailto:contact@mintaservices.com">contact@mintaservices.com</a> <a href="https://wa.me/22377295259">WhatsApp +223 77 29 52 59</a></p>
 </footer>
-<script src="app.js?v=6" defer></script>
+<script src="app.js?v=7" defer></script>
 </body>
 </html>
