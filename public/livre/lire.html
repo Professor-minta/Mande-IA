@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b1f4d">
+<title>Lire le livre · Minta Services</title>
+<link rel="icon" href="/icons/icon-192.png">
+<link rel="stylesheet" href="/livre/lecteur.css?v=1">
+</head>
+<body>
+<header>
+  <a class="retour" id="retour" href="https://mintaservices.com/developers/livre/" aria-label="Revenir à la page du livre">←</a>
+  <button type="button" id="ouvrir-sommaire" disabled>Sommaire</button>
+  <form id="aller"><label>Page <input id="numero" inputmode="numeric" autocomplete="off" value="1" disabled></label> <span id="total"></span></form>
+  <span class="zoom"><button type="button" id="moins" aria-label="Réduire" disabled>−</button><button type="button" id="plus" aria-label="Agrandir" disabled>+</button></span>
+  <a class="telecharger" id="telecharger" href="/api/livre/pdf?telecharger=1" hidden>Télécharger</a>
+</header>
+<main id="pages" tabindex="-1"><p class="message" id="message" role="status">Ouverture du livre…</p></main>
+<dialog id="sommaire" aria-labelledby="titre-sommaire"><div class="tete"><h1 id="titre-sommaire">Sommaire</h1><button type="button" id="fermer">Fermer</button></div><nav id="chapitres"></nav></dialog>
+<noscript><p class="message">Activez JavaScript pour lire en ligne, ou <a href="/api/livre/pdf?telecharger=1">téléchargez le PDF</a>.</p></noscript>
+<script type="module" src="/livre/lecteur.js?v=1"></script>
+</body>
+</html>
