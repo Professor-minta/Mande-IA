@@ -180,7 +180,7 @@
     const p = phraseLibre();
     const pret = state.source === 'libre' ? p.bm.length > 1 && p.fr.length > 1 : Boolean(state.consigne.voix);
     $('#v-rec').disabled = state.source === 'lire' && !pret && rec.media?.state !== 'recording';
-    if (rec.blob) $('#v-send').disabled = !pret || rec.ms < 1000;
+    if (rec.blob) $('#v-send').disabled = rec.envoi || !pret || rec.ms < 1000;
   }
   function setSource(source) {
     if (rec.media?.state === 'recording' || source === state.source) return;
@@ -192,7 +192,7 @@
     if (source === 'lire' && !state.consigne.voix) nextConsigne('voix');
   }
 
-  const rec = { media: null, chunks: [], blob: null, start: 0, timer: 0, ms: 0 };
+  const rec = { media: null, chunks: [], blob: null, start: 0, timer: 0, ms: 0, envoi: false };
   const MAX_MS = 15000;
   function fmt(ms) { const s = Math.floor(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }
   function resetRecording() {
@@ -248,15 +248,17 @@
     form.append('audio', rec.blob, `voix.${ext}`);
     if (libre) { const p = phraseLibre(); form.append('bm', p.bm); form.append('fr', p.fr); } else form.append('consigne', String(c.id));
     form.append('duree', String(Math.min(rec.ms, 16000)));
-    $('#v-send').disabled = true;
+    // Pendant l'envoi, taper dans les textes ne doit pas réactiver le bouton (sinon la voix part deux fois).
+    rec.envoi = true; $('#v-send').disabled = true;
     say($('#c-status'), 'Envoi…');
     try {
       await api('/api/voix', { method: 'POST', body: form });
+      rec.envoi = false;
       say($('#c-status'), libre ? 'Merci ! Votre voix et votre texte sont envoyés ensemble. Dites la phrase suivante.' : 'Merci ! Votre voix est envoyée. Voici la phrase suivante.', 'ok');
       if (libre) { $('#l-bm').value = ''; $('#l-fr').value = ''; resetRecording(); majMicro(); }
       await loadMoi();
       if (!libre) nextConsigne('voix');
-    } catch (e) { say($('#c-status'), e.message, 'err'); $('#v-send').disabled = false; }
+    } catch (e) { rec.envoi = false; say($('#c-status'), e.message, 'err'); majMicro(); }
   }
 
   // Valider
