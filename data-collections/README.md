@@ -143,6 +143,16 @@ cd /www/wwwroot/data.mintaservices.com && npm install --omit=dev
 
 Puis **Restart** du projet. Le dossier `data/` et le fichier `.env` ne sont jamais écrasés.
 
+## Texte automatique en bambara
+
+Dans « Ma phrase », la voix devient un texte proposé ; la personne corrige les mots faux et écrit le français. Tout se passe sur le serveur : aucune voix ne part chez un autre service. À installer une seule fois, puis **Restart** du projet :
+
+```bash
+cd /www/wwwroot/data.mintaservices.com && node scripts/installer-ecoute.js
+```
+
+Le modèle est « Soloni 114M v3 » de RobotsMali (CC BY 4.0), converti en ONNX int8 (131 Mo). Il se trompe sur environ un mot sur trois : la correction humaine est obligatoire. Il est chargé à la première voix et rend sa mémoire (environ 400 Mo) après dix minutes sans demande. Le texte proposé est gardé dans `items.texte_auto`, à côté du texte corrigé `items.bm`. Sans installation, le site marche comme avant.
+
 ## E-mail de bienvenue
 
 Il part par Brevo, avec la même clé et le même expéditeur que Mande-IA. Une seule fois, copiez ces deux lignes du `.env` de Mande-IA, puis **Restart** du projet :

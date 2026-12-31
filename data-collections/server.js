@@ -9,6 +9,7 @@ const multer = require('multer');
 const { openDb, now, DATA_DIR, AUDIO_DIR } = require('./lib/db');
 const { creerMembres } = require('./lib/membres');
 const { creerTerrain } = require('./lib/terrain');
+const { creerEcoute } = require('./lib/ecoute');
 const { creerBienvenue, lireEmail, verifierMail, mailActif, envoyer, messageCode } = require('./lib/bienvenue');
 
 const PORT = Number(process.env.PORT || 3002);
@@ -68,12 +69,15 @@ const masquer = (pseudo) => {
 };
 const membres = creerMembres(db, { secret: SECRET, masquer });
 
+const ecoute = creerEcoute();
+
 const app = express();
 app.set('trust proxy', 1);
 app.use(helmet({ contentSecurityPolicy: { directives: { defaultSrc: ["'self'"], imgSrc: ["'self'", 'data:'], mediaSrc: ["'self'", 'blob:'], styleSrc: ["'self'", 'https://fonts.googleapis.com'], fontSrc: ["'self'", 'https://fonts.gstatic.com'], scriptSrc: ["'self'"], connectSrc: ["'self'"] } } }));
 app.use(express.json({ limit: '64kb' }));
 app.use('/api', rateLimit({ windowMs: 15 * 60 * 1000, limit: 300, standardHeaders: true, legacyHeaders: false, skip: (req) => req.path === '/admin/terrain' && estAdmin(req) }));
 const contributeLimit = rateLimit({ windowMs: 60 * 60 * 1000, limit: 120, standardHeaders: true, legacyHeaders: false, message: { error: 'Beaucoup de contributions en peu de temps. Faites une pause et revenez dans un moment.' } });
+const ecouteLimit = rateLimit({ windowMs: 60 * 60 * 1000, limit: 150, standardHeaders: true, legacyHeaders: false, message: { error: 'Le texte automatique se repose. Écrivez la phrase vous-même.' } });
 const profilLimit = rateLimit({ windowMs: 60 * 60 * 1000, limit: 20, standardHeaders: true, legacyHeaders: false, message: { error: 'Beaucoup de demandes en peu de temps. Réessayez dans une heure.' } });
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: MAX_AUDIO_BYTES, files: 1 } });
 const uploadTerrain = multer({ storage: multer.memoryStorage(), limits: { fileSize: 12 * 1024 * 1024, files: 1 } });
@@ -126,10 +130,10 @@ app.get('/api/options', (req, res) => res.json({ regions: REGIONS, ages: AGES, g
 
 app.get('/api/moi', (req, res) => {
   const c = contributor(req);
-  if (!c) return res.json({ contributeur: null, retour: mailActif() });
+  if (!c) return res.json({ contributeur: null, retour: mailActif(), ecoute: ecoute.active() });
   const counts = db.prepare(`SELECT COUNT(*) AS total, SUM(kind = 'voix') AS voix, SUM(kind = 'phrase') AS phrases, SUM(kind = 'traduction') AS traductions, SUM(status = 'validee') AS validees FROM items WHERE contributor_id = ?`).get(c.id);
   const votes = db.prepare('SELECT COUNT(*) AS n FROM votes WHERE contributor_id = ?').get(c.id).n;
-  res.json({ retour: mailActif(), contributeur: { pseudo: c.pseudo, region: c.region, age: c.age_range, genre: c.gender, email: c.email, publication: Boolean(c.publication_at), depuis: c.created_at }, compteurs: { ...counts, votes } });
+  res.json({ retour: mailActif(), ecoute: ecoute.active(), contributeur: { pseudo: c.pseudo, region: c.region, age: c.age_range, genre: c.gender, email: c.email, publication: Boolean(c.publication_at), depuis: c.created_at }, compteurs: { ...counts, votes } });
 });
 
 app.post('/api/moi', profilLimit, (req, res) => {
@@ -217,6 +221,14 @@ app.get('/api/consigne', requireContributor, (req, res) => {
   res.json({ consigne: { id: prompt.id, bm: kind === 'lire' ? prompt.bm : null, fr: prompt.fr } });
 });
 
+app.post('/api/ecoute', ecouteLimit, requireContributor, upload.single('audio'), async (req, res) => {
+  if (!ecoute.active()) return res.status(404).json({ error: 'Le texte automatique n’est pas installé.' });
+  const type = String(req.file?.mimetype || '').split(';')[0];
+  if (!req.file || !AUDIO_TYPES[type] || req.file.size < 2000) return res.status(400).json({ error: 'Enregistrement vide ou format non pris en charge.' });
+  try { res.json({ texte: clean(await ecoute.transcrire(req.file.buffer), 300) }); }
+  catch (error) { console.error('Texte automatique :', error.message); res.status(503).json({ error: 'Le texte automatique n’a pas répondu.' }); }
+});
+
 app.post('/api/voix', contributeLimit, requireContributor, upload.single('audio'), (req, res) => {
   const file = req.file;
   const libre = req.body?.bm != null;
@@ -229,7 +241,7 @@ app.post('/api/voix', contributeLimit, requireContributor, upload.single('audio'
   if (duration < 700 || duration > 16000) return res.status(400).json({ error: 'L’enregistrement doit durer entre 1 et 15 secondes.' });
   const name = `${new Date().toISOString().slice(0, 10)}-${crypto.randomBytes(9).toString('hex')}.${AUDIO_TYPES[type]}`;
   fs.writeFileSync(path.join(AUDIO_DIR, name), file.buffer);
-  db.prepare("INSERT INTO items (kind, contributor_id, prompt_id, bm, fr, audio_file, duration_ms, created_at) VALUES ('voix', ?, ?, ?, ?, ?, ?, ?)").run(req.contributor.id, prompt.id, prompt.bm, prompt.fr, name, duration, now());
+  db.prepare("INSERT INTO items (kind, contributor_id, prompt_id, bm, fr, audio_file, duration_ms, texte_auto, created_at) VALUES ('voix', ?, ?, ?, ?, ?, ?, ?, ?)").run(req.contributor.id, prompt.id, prompt.bm, prompt.fr, name, duration, libre ? clean(req.body.auto, 300) || null : null, now());
   res.json({ ok: true });
 });
 
