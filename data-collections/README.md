@@ -29,7 +29,7 @@ grep ADMIN_TOKEN /www/wwwroot/data.mintaservices.com/.env
 
 ## Voix du terrain (Audacity)
 
-Pour les rencontres sans internet : enregistrez avec Audacity ou un enregistreur, découpez en extraits WAV de 0,3 à 30 secondes, puis ouvrez `/admin`, bloc **Voix du terrain**. Une personne à la fois : un code (« Ancien 01 »), son accord, les fichiers WAV et le texte bambara de chacun. Un `metadata.csv` (`file_name,bambara,francais`) remplit les textes tout seul. Les extraits attendent ensuite la validation comme les autres voix, et un fichier déjà envoyé n'est jamais ajouté deux fois. Pour retirer une personne et toutes ses voix : **Supprimer ce membre**.
+Pour les rencontres sans internet : enregistrez avec Audacity ou un enregistreur, découpez en extraits WAV de 0,3 à 30 secondes, puis ouvrez `/admin`, bloc **Voix du terrain**. Une personne à la fois : un code (« Ancien 01 »), son propre accord (les cases se décochent pour chaque nouvelle personne), les fichiers WAV et le texte bambara de chacun. Un `metadata.csv` (`file_name,bambara,francais`) remplit les textes tout seul. Les extraits attendent ensuite la validation comme les autres voix, et un fichier déjà envoyé n'est jamais ajouté deux fois. Pour retirer une personne et toutes ses voix : **Supprimer ce membre**.
 
 ## Où sont les données
 

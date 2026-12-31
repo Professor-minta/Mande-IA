@@ -122,6 +122,14 @@
     for (const l of lignes) if (l.file_name) textes.set(cle(l.file_name), l);
     completer();
   });
+  // L'accord se donne personne par personne : un autre code efface les cases cochées pour la personne d'avant.
+  const effacerAccords = () => { $('#te-ok').checked = false; $('#te-public').checked = false; };
+  $('#te-pseudo').addEventListener('input', effacerAccords);
+  function nouvellePersonne() {
+    for (const id of ['#te-pseudo', '#te-region', '#te-age', '#te-genre', '#te-csv']) $(id).value = '';
+    textes = new Map();
+    effacerAccords();
+  }
   $('#f-terrain').addEventListener('submit', async (event) => {
     event.preventDefault();
     const reste = extraits.filter((x) => !x.envoye);
@@ -141,7 +149,8 @@
         x.etat.textContent = res.ok ? 'Envoyé' : 'Déjà envoyé avant'; x.etat.className = 'te-etat ok';
       } catch (e) { x.etat.textContent = e.message; x.etat.className = 'te-etat err'; }
     }
-    direTerrain(faits === reste.length ? `${faits} voix sur le serveur. Étape suivante : l'onglet Valider du site.` : `${faits} sur ${reste.length} envoyées. Corrigez les lignes en rouge, puis renvoyez : seules celles qui manquent partiront.`, faits === reste.length ? 'ok' : 'err');
+    if (faits === reste.length) nouvellePersonne();
+    direTerrain(faits === reste.length ? `${faits} voix sur le serveur. Étape suivante : l'onglet Valider du site. Pour une autre personne, entrez son code et cochez son propre accord.` : `${faits} sur ${reste.length} envoyées. Corrigez les lignes en rouge, puis renvoyez : seules celles qui manquent partiront.`, faits === reste.length ? 'ok' : 'err');
     montrerExtraits(); charger();
   });
   $('#f-entree').addEventListener('submit', async (event) => {
